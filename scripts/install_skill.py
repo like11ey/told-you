@@ -27,8 +27,12 @@ MANAGED_ITEMS = (
     "assets",
 )
 EXCLUDE_NAMES = {".git", "__pycache__", ".pytest_cache", ".DS_Store"}
-EXCLUDE_GLOBS = ("*.pyc", "*.local.json", "user_profile.json", "dashboard.html")
-TARGETS = ("auto", "claude", "antigravity", "cursor", "codex", "pi", "workbuddy", "all")
+EXCLUDE_GLOBS = (
+    "*.pyc", "*.local.json", "user_profile.json", "dashboard.html",
+    ".env*", "*.pem", "*.key", "secrets*", "credentials*",
+)
+INSTALL_TARGETS = ("claude", "antigravity", "cursor", "codex", "pi", "workbuddy")
+TARGETS = ("auto", *INSTALL_TARGETS, "all")
 
 
 def ignore_names(_directory: str, names: list[str]) -> set[str]:
@@ -93,10 +97,12 @@ def target_path(target: str, home: Path, workspace: Path) -> Path:
 
 
 def resolve_targets(target: str, home: Path, workspace: Path) -> list[str]:
+    if target == "all":
+        return list(INSTALL_TARGETS)
     if target != "auto":
-        return list(TARGETS[1:]) if target == "all" else [target]
+        return [target]
     detected: list[str] = []
-    for name in TARGETS[1:]:
+    for name in INSTALL_TARGETS:
         destination = target_path(name, home, workspace)
         if destination.parent.parent.exists():
             detected.append(name)
@@ -104,8 +110,10 @@ def resolve_targets(target: str, home: Path, workspace: Path) -> list[str]:
 
 
 def install_one(source: Path, destination: Path, mode: str, force: bool) -> None:
-    if destination.resolve() == source.resolve() and not is_link(destination):
-        raise ValueError(f"Refusing to install onto the source skill directory: {destination}")
+    src = source.resolve()
+    dst = destination.resolve()
+    if dst == src or src.is_relative_to(dst) or dst.is_relative_to(src):
+        raise ValueError(f"Refusing overlapping source and destination paths: {source} -> {destination}")
     exists = destination.exists() or destination.is_symlink()
     if exists and not force and (is_link(destination) or is_nonempty(destination)):
         raise FileExistsError(
@@ -150,6 +158,12 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Iterable[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
     args = parse_args(argv)
     source = Path(__file__).resolve().parent.parent
     if not (source / "SKILL.md").is_file():

@@ -86,6 +86,8 @@ def validate_value(value: Any, schema: dict[str, Any], path: str) -> list[str]:
     if isinstance(value, list):
         if len(value) < schema.get("minItems", 0):
             errors.append(f"{path}: too few items")
+        if "maxItems" in schema and len(value) > schema["maxItems"]:
+            errors.append(f"{path}: too many items")
         if schema.get("uniqueItems"):
             serialized = [json.dumps(item, sort_keys=True, ensure_ascii=False) for item in value]
             if len(serialized) != len(set(serialized)):

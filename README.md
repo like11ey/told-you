@@ -32,7 +32,7 @@ py -B scripts/install_skill.py --target pi --mode copy
 py -B scripts/install_skill.py --target workbuddy --mode copy
 ```
 
-`--target all` 可安装到所有支持的目标。复制模式会排除 `.git`、`__pycache__`、`user_profile.json`、`dashboard.html`、`*.pyc` 与 `*.local.json`，不会把个人数据带进技能目录。
+`--target all` 可安装到所有支持的目标。复制模式会排除 `.git`、`__pycache__`、`user_profile.json`、`dashboard.html`、`*.pyc`、`*.local.json`、`.env*`、`*.pem`、`*.key`、`secrets*` 与 `credentials*`，不会把个人数据或密钥带进技能目录。
 
 Windows 需要安装后实时同步源码，可使用 Junction：
 
@@ -44,6 +44,18 @@ macOS / Linux 可使用符号链接：
 
 ```bash
 python3 -B scripts/install_skill.py --target codex --mode symlink
+```
+
+macOS / Linux 快捷安装：
+
+```bash
+python3 -B "<repo-path>/scripts/install_skill.py" --target auto --mode copy
+python3 -B "<repo-path>/scripts/install_skill.py" --target claude --mode copy
+python3 -B "<repo-path>/scripts/install_skill.py" --target antigravity --mode copy
+python3 -B "<repo-path>/scripts/install_skill.py" --target cursor --mode copy --workspace "<workspace>"
+python3 -B "<repo-path>/scripts/install_skill.py" --target codex --mode copy
+python3 -B "<repo-path>/scripts/install_skill.py" --target pi --mode copy
+python3 -B "<repo-path>/scripts/install_skill.py" --target workbuddy --mode copy
 ```
 
 ## 怎么在 Agent 里使用

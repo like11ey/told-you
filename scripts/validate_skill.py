@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -78,6 +79,7 @@ def validate_skill_md() -> None:
     check(bool(compatibility), "SKILL.md compatibility is required")
     check(len(compatibility) <= 500, "SKILL.md compatibility exceeds 500 characters")
     check("metadata" in meta, "SKILL.md metadata is required")
+    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.2\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.2.0")
     for phrase in [
         "一次只问一组聚焦问题",
         "未确认学历",
@@ -191,6 +193,8 @@ def validate_evals() -> None:
             "behavior-session-repair",
             "behavior-direction-pivot",
             "behavior-growth-rule-distillation",
+            "behavior-no-forced-coaching",
+            "behavior-offline-research-refusal",
         ]:
             check(required_id in eval_ids, f"behavior_evals.json missing scenario: {required_id}")
         check(isinstance(evals, list) and len(evals) >= 4, "Need at least 4 behavior evals")
@@ -217,13 +221,20 @@ def validate_template() -> None:
         'data-copy="win"', 'data-copy="mac"', 'id="habit-editors"',
     ]:
         check(marker in text, f"Template missing interaction marker: {marker}")
-    check('key === "text"' in text and "node.textContent = String(value" in text, "SVG make() must assign textContent")
+    make_svg = re.search(r"function makeSvg\([^)]*\)\s*\{(.*?)\n\}", text, re.S)
+    check(bool(make_svg), "Could not locate makeSvg function")
+    if make_svg:
+        body = make_svg.group(1)
+        check('if (key === "textContent") node.textContent = String(value ?? "");' in body, "makeSvg must assign textContent inside the function")
+        check('else if (value !== null && value !== undefined) node.setAttribute(key, String(value));' in body, "makeSvg must use setAttribute for ordinary attributes")
     check('py "<skill-root>/scripts/render_dashboard.py"' in text and 'python3 "<skill-root>/scripts/render_dashboard.py"' in text, "Exported rules must use cross-platform skill-root paths")
     check('"- 修改画像后运行 scripts/render_dashboard.py' not in text, "Exported rules must not use a bare render script path")
 
     check(not re.search(r"\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b", text), "Dashboard must not use unsafe HTML insertion APIs")
     for marker in ["实测相关性", "先验结构传导", "pearson", "learned_rules", "habits_snapshot"]:
         check(marker in text, f"Dashboard missing growth/correlation marker: {marker}")
+    check('class="graph-mobile-hint"' in text and "窄屏可左右滑动查看完整图谱" in text, "Dashboard must include the narrow-screen graph hint")
+
 def validate_branding() -> None:
     legacy_terms = ["student" + "-ai-coach", "端" + "砚", "书" + "生", "墨" + "砚"]
     result = subprocess.run(
@@ -274,6 +285,15 @@ def validate_invalid_profile() -> None:
     naive_datetime = copy.deepcopy(profile)
     naive_datetime["updated_at"] = "2026-12-08T00:00"
     invalid_cases.append(("date-time without timezone", naive_datetime))
+    too_many_rules = copy.deepcopy(profile)
+    too_many_rules["learned_rules"] = [{
+        "id": f"rule-{index}", "rule": "先附材料再提问", "habit_target": "prompt_clarity",
+        "source_evidence": "validator maxItems regression", "status": "active", "added_at": "2026-12-08"
+    } for index in range(41)]
+    max_items_errors = validate_profile(too_many_rules, ROOT / "schemas" / "profile.schema.json")
+    check(any("learned_rules" in error and "too many items" in error for error in max_items_errors), "learned_rules maxItems must be enforced")
+    invalid_cases.append(("learned_rules exceeds maxItems", too_many_rules))
+
     for label, invalid in invalid_cases:
         with tempfile.TemporaryDirectory(prefix="told-you-invalid-") as temp:
             temp_path = Path(temp)
@@ -361,6 +381,9 @@ def validate_readme() -> None:
     for phrase in ["一键让你的 AI Agent 自动安装", "install_skill.py", "首次建档", "日常复盘与规则沉淀", "方向切换", "模糊指令改写", "dashboard.html", "L1", "L3", "知识图谱"]:
         check(phrase in text, f"README.md missing required usage content: {phrase}")
     check(not re.search(r"变更历史|修订记录|Changelog", text, re.I), "README.md must not contain a change history")
+    check('python3 -B "<repo-path>/scripts/install_skill.py"' in text, "README must include macOS/Linux installer commands")
+    for pattern in [".env*", "*.pem", "*.key", "secrets*", "credentials*"]:
+        check(pattern in text, f"README missing sensitive exclusion: {pattern}")
 
 
 def validate_install_skill() -> None:
@@ -368,25 +391,90 @@ def validate_install_skill() -> None:
     check(script.is_file(), "Missing scripts/install_skill.py")
     if not script.is_file():
         return
+    source_text = script.read_text(encoding="utf-8")
+    targets_match = re.search(r"INSTALL_TARGETS\s*=\s*\(([^)]*)\)", source_text)
+    check(bool(targets_match), "install_skill.py must define INSTALL_TARGETS")
+    if targets_match:
+        declared = re.findall(r"[\"']([a-z]+)[\"']", targets_match.group(1))
+        check(declared == ["claude", "antigravity", "cursor", "codex", "pi", "workbuddy"], "INSTALL_TARGETS must contain exactly six installable targets")
+    for pattern in [".env*", "*.pem", "*.key", "secrets*", "credentials*"]:
+        check(pattern in source_text, f"install_skill.py missing sensitive exclusion: {pattern}")
+
     with tempfile.TemporaryDirectory(prefix="told-you-install-") as temp:
         temp_path = Path(temp)
         home = temp_path / "home"
         workspace = temp_path / "workspace"
         workspace.mkdir()
-        base = [sys.executable, "-B", str(script), "--home", str(home), "--workspace", str(workspace), "--target", "claude"]
-        dry = subprocess.run(base + ["--dry-run"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-        check(dry.returncode == 0, f"install_skill.py --dry-run failed: {dry.stderr.strip()}")
-        check(not (home / ".claude" / "skills" / "told-you").exists(), "--dry-run must not write to disk")
-        first = subprocess.run(base, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        check(first.returncode == 0, f"First install failed: {first.stderr.strip()}")
+        base = [sys.executable, "-B", str(script), "--home", str(home), "--workspace", str(workspace)]
+
+        def run(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(base + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+        auto_empty = run("--target", "auto")
+        check(auto_empty.returncode == 2, "--target auto must fail clearly when no Agent root exists")
+        check("KeyError" not in auto_empty.stderr, "--target auto must not raise KeyError")
+
+        (home / ".claude").mkdir(parents=True)
+        auto_detected = run("--target", "auto")
+        check(auto_detected.returncode == 0, f"--target auto did not select claude: {auto_detected.stderr.strip()}")
         installed = home / ".claude" / "skills" / "told-you"
-        check((installed / "SKILL.md").is_file(), "First install did not create SKILL.md")
-        check(not list(installed.rglob("__pycache__")), "Installed skill must not contain __pycache__")
-        repeated = subprocess.run(base, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check((installed / "SKILL.md").is_file(), "--target auto did not install claude")
+
+        all_dry = run("--target", "all", "--dry-run")
+        check(all_dry.returncode == 0, f"--target all --dry-run failed: {all_dry.stderr.strip()}")
+        check("KeyError" not in all_dry.stderr, "--target all must not raise KeyError")
+        for target in ["claude", "antigravity", "cursor", "codex", "pi", "workbuddy"]:
+            check(target in all_dry.stdout, f"--target all --dry-run missing target: {target}")
+
+        repeated = run("--target", "claude")
         check(repeated.returncode != 0, "Repeated install without --force must fail")
         check("--force" in repeated.stderr + repeated.stdout, "Repeated install error must mention --force")
-        forced = subprocess.run(base + ["--force"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        forced = run("--target", "claude", "--force")
         check(forced.returncode == 0, f"Forced reinstall failed: {forced.stderr.strip()}")
+        check(not list(installed.rglob("__pycache__")), "Installed skill must not contain __pycache__")
+
+        sensitive_source = temp_path / "sensitive-source"
+        (sensitive_source / "scripts").mkdir(parents=True)
+        shutil.copy2(script, sensitive_source / "scripts" / "install_skill.py")
+        (sensitive_source / "SKILL.md").write_text("# Told You\n", encoding="utf-8")
+        (sensitive_source / ".env").write_text("SECRET=1", encoding="utf-8")
+        (sensitive_source / "scripts" / ".env.local").write_text("SECRET=2", encoding="utf-8")
+        (sensitive_source / "scripts" / "private.key").write_text("PRIVATE", encoding="utf-8")
+        sensitive_home = temp_path / "sensitive-home"
+        sensitive = subprocess.run(
+            [sys.executable, "-B", str(sensitive_source / "scripts" / "install_skill.py"), "--home", str(sensitive_home), "--workspace", str(workspace), "--target", "claude"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        check(sensitive.returncode == 0, f"Sensitive-source install failed: {sensitive.stderr.strip()}")
+        sensitive_target = sensitive_home / ".claude" / "skills" / "told-you"
+        for relative in [".env", "scripts/.env.local", "scripts/private.key"]:
+            check(not (sensitive_target / relative).exists(), f"Sensitive file leaked into install: {relative}")
+
+        nested_home = temp_path / "nested-home"
+        nested_destination = nested_home / ".claude" / "skills" / "told-you"
+        nested_source = nested_destination / "source"
+        (nested_source / "scripts").mkdir(parents=True)
+        shutil.copy2(script, nested_source / "scripts" / "install_skill.py")
+        (nested_source / "SKILL.md").write_text("# Nested source\n", encoding="utf-8")
+        nested = subprocess.run(
+            [sys.executable, "-B", str(nested_source / "scripts" / "install_skill.py"), "--home", str(nested_home), "--workspace", str(workspace), "--target", "claude", "--force"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        check(nested.returncode != 0, "Installer must reject a source inside the destination")
+        check("overlapping" in nested.stderr, "Nested-source rejection must explain the path overlap")
+        check((nested_source / "SKILL.md").is_file(), "Nested source must survive rejected --force install")
+
+        outer_source = temp_path / "outer-source"
+        (outer_source / "scripts").mkdir(parents=True)
+        shutil.copy2(script, outer_source / "scripts" / "install_skill.py")
+        (outer_source / "SKILL.md").write_text("# Outer source\n", encoding="utf-8")
+        outer = subprocess.run(
+            [sys.executable, "-B", str(outer_source / "scripts" / "install_skill.py"), "--home", str(outer_source / "fake-home"), "--workspace", str(workspace), "--target", "claude", "--force"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        check(outer.returncode != 0, "Installer must reject a destination inside the source")
+        check("overlapping" in outer.stderr, "Inner-destination rejection must explain the path overlap")
+        check((outer_source / "SKILL.md").is_file(), "Outer source must survive rejected --force install")
 
 def main() -> int:
     validate_skill_md()

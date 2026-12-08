@@ -130,6 +130,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 @media(max-width:760px){.topbar{padding:12px 16px}.top-meta .optional{display:none}.layout{display:block}.sidebar{position:static;width:100%;height:auto;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line)}.nav{display:flex;overflow:auto;gap:4px}.nav button{width:auto;white-space:nowrap;padding:8px 10px}.nav .num{display:none}.side-note{display:none}main{padding:18px 14px 40px}.hero-main,.hero-side,.card{padding:18px}.grid.two,.grid.three{grid-template-columns:1fr}.section-head{align-items:start;flex-direction:column;gap:4px}.habit-editor{grid-template-columns:minmax(100px,1fr) minmax(90px,1.4fr) 26px}.hero-main:after{display:none}}
 .graph-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:16px}
 .graph-wrap{min-width:0;border:1px solid var(--line);border-radius:14px;background:radial-gradient(circle at center,#fff 0,#fff 60%,#FAF9F6 100%);overflow:hidden}
+.graph-mobile-hint{display:none;grid-column:1/-1;margin:0 0 8px;color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:720px){.graph-mobile-hint{display:block}}
 #knowledge-graph{display:block;width:100%;height:auto;min-height:320px}
 .graph-node{cursor:pointer;transition:opacity .15s ease}
 .graph-node.dim{opacity:.16}
@@ -193,7 +195,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       </div>
       <article class="bento card">
         <div class="section-head"><div><div class="eyebrow">KNOWLEDGE GRAPH</div><h2>个人 AI 知识图谱</h2><p>点击或悬停节点，查看一跳关联与高杠杆建议。</p></div><span class="pill">五维 · 规则 · Agent · 卡点</span></div>
-        <div class="graph-layout"><div class="graph-wrap"><svg id="knowledge-graph" viewBox="0 0 760 460" role="img" aria-label="个人 AI 知识图谱"></svg></div><aside id="node-insight" class="node-insight" aria-live="polite"></aside></div>
+        <div class="graph-layout"><p class="graph-mobile-hint">窄屏可左右滑动查看完整图谱，点击任意节点查看关联</p><div class="graph-wrap"><svg id="knowledge-graph" viewBox="0 0 760 460" role="img" aria-label="个人 AI 知识图谱"></svg></div><aside id="node-insight" class="node-insight" aria-live="polite"></aside></div>
         <div class="legend"><span><i style="background:#D97757"></i>主攻方向</span><span><i style="background:#2563EB"></i>五维习惯</span><span><i style="background:#15803D"></i>个人规则</span><span><i style="background:#7C3AED"></i>常用 Agent</span><span><i style="background:#B45309"></i>环境 / 复盘卡点</span></div>
       </article>
       <div class="grid two">
