@@ -1,0 +1,90 @@
+{
+  "skill_name": "student-ai-coach",
+  "description": "正负例触发测试：验证 Skill 在学生 AI 使用教练意图下触发，在普通单步任务或无关请求下不触发。",
+  "evals": [
+    {
+      "id": "trigger-01",
+      "prompt": "我刚上大一，计算机专业，想让你帮我建立一个个人 AI 使用画像，告诉我写作业时该用哪个模型。",
+      "should_trigger": true,
+      "reason": "首次建档与模型选择是核心入口。"
+    },
+    {
+      "id": "trigger-02",
+      "prompt": "帮我复盘一下这周和 AI 的对话，看看我是不是经常乱问，然后更新我的学习画像。",
+      "should_trigger": true,
+      "reason": "日常复盘并要求更新画像。"
+    },
+    {
+      "id": "trigger-03",
+      "prompt": "为什么我让模型做数学题时开高思考还是错？是不是应该换模型？",
+      "should_trigger": true,
+      "reason": "模型能力分档与思考深度选择。"
+    },
+    {
+      "id": "trigger-04",
+      "prompt": "我的课程项目文件夹全是‘最终版2’‘新建文件夹’，帮我设计一个 AI 项目目录。",
+      "should_trigger": true,
+      "reason": "目录卫生与空间治理。"
+    },
+    {
+      "id": "trigger-05",
+      "prompt": "昨天和 Claude 的会话断了，今天想换到 Cursor 继续，怎么交代上下文？",
+      "should_trigger": true,
+      "reason": "跨 Agent 会话交接。"
+    },
+    {
+      "id": "trigger-06",
+      "prompt": "我每次只说‘帮我做个 PPT’，结果很差。能不能教我把指令写清楚？",
+      "should_trigger": true,
+      "reason": "模糊指令改写。"
+    },
+    {
+      "id": "trigger-07",
+      "prompt": "研一电子信息，做复杂网络韧性，帮我找相关论文并给真实链接。",
+      "should_trigger": true,
+      "reason": "科研赛道与真实来源要求。"
+    },
+    {
+      "id": "trigger-08",
+      "prompt": "不能联网了，请按我的专业给我一个科研方法检查清单，并标明不是最新文献结论。",
+      "should_trigger": true,
+      "reason": "离线学科基线与显式标记。"
+    },
+    {
+      "id": "trigger-09",
+      "prompt": "请把这段 300 字摘要压缩到 100 字。",
+      "should_trigger": false,
+      "reason": "普通单步文字处理，不需要建档或教练状态机。"
+    },
+    {
+      "id": "trigger-10",
+      "prompt": "写一个 Python 函数计算斐波那契数列。",
+      "should_trigger": false,
+      "reason": "普通编码任务，没有学生画像或 AI 使用指导意图。"
+    },
+    {
+      "id": "trigger-11",
+      "prompt": "把这张图片转成 PDF。",
+      "should_trigger": false,
+      "reason": "文件格式转换，与 Skill 无关。"
+    },
+    {
+      "id": "trigger-12",
+      "prompt": "我们团队要做一个企业知识库 RAG 系统，请直接给架构图。",
+      "should_trigger": false,
+      "reason": "专业架构交付，不是学生 AI 使用教练。"
+    },
+    {
+      "id": "trigger-13",
+      "prompt": "我已经有 user_profile.json，帮我根据今天的实验记录刷新 dashboard.html。",
+      "should_trigger": true,
+      "reason": "画像更新与可视化工作台。"
+    },
+    {
+      "id": "trigger-14",
+      "prompt": "给我生成一份给老板看的项目周报模板。",
+      "should_trigger": false,
+      "reason": "通用周报模板，不是学习画像、模型选择或会话治理。"
+    }
+  ]
+}

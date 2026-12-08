@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.0",
+  "updated_at": "2026-12-08T16:10:00+08:00",
+  "stage": "master",
+  "major": "电子信息",
+  "sub_direction": "复杂网络韧性与信息—物理耦合建模",
+  "os": "windows",
+  "agents": ["Antigravity", "Claude Code", "pi", "WorkBuddy"],
+  "track_weights": {
+    "homework": 0.15,
+    "ppt_writing": 0.25,
+    "research": 0.6
+  },
+  "habits_radar": {
+    "model_selection": 3,
+    "thinking_control": 3,
+    "workspace_hygiene": 4,
+    "session_context": 2,
+    "prompt_clarity": 4
+  },
+  "research_sources": [
+    {
+      "title": "NetworkX 官方文档：网络建模与分析工具",
+      "url": "https://networkx.org/documentation/stable/",
+      "accessed_at": "2026-12-08",
+      "is_offline_baseline": false,
+      "notes": "用于核对图结构、算法接口与可复现实验实现；不是论文结论来源。"
+    },
+    {
+      "title": "Crossref 检索入口：interdependent networks resilience",
+      "url": "https://search.crossref.org/?q=interdependent+networks+resilience",
+      "accessed_at": "2026-12-08",
+      "is_offline_baseline": false,
+      "notes": "用于发现候选文献；具体论文必须逐篇打开并核实标题与标识符。"
+    },
+    {
+      "title": "复杂网络级联失效离线方法基线",
+      "url": "",
+      "accessed_at": "2026-12-08",
+      "is_offline_baseline": true,
+      "notes": "离线框架：相依渗流、级联触发条件、韧性指标、强基线与敏感性分析；未声称覆盖最新文献。"
+    }
+  ],
+  "daily_reflections": [
+    {
+      "date": "2026-12-07",
+      "summary": "仿真实验跨天后缺少交接，导致重新确认参数和文件位置。",
+      "changes": {
+        "session_context": -1,
+        "workspace_hygiene": 1
+      },
+      "next_step": "每次结束实验前写 3 行交接单，并固定随机种子与配置文件路径。"
+    },
+    {
+      "date": "2026-12-08",
+      "summary": "把科研任务拆成检索、建模、实验、写作四个独立会话，开始记录真实来源。",
+      "changes": {
+        "session_context": 1,
+        "research_sources_added": 3
+      },
+      "next_step": "用强基线和消融实验检查当前韧性指标，先列出可复现实验矩阵。"
+    }
+  ],
+  "prescription": {
+    "primary_track": "research",
+    "focus_habits": ["session_context", "model_selection"],
+    "next_actions": [
+      "科研建议逐条附真实 URL；不能联网时明确标记离线学科基线。",
+      "实验结束前保存配置、随机种子、运行命令和 3 行交接单。",
+      "任何‘是否有人做过’的判断都限定检索范围，不把未检索到等同于不存在。"
+    ],
+    "directory_plan": [
+      "01_raw/：原始数据与文献 PDF",
+      "02_notes/：文献矩阵与研究假设",
+      "03_work/：仿真代码、配置、日志",
+      "04_outputs/：图表、论文段落、组会材料",
+      "05_archive/：旧实验与废弃方案"
+    ],
+    "session_plan": [
+      "检索会话只负责来源与文献矩阵，不混入代码调试。",
+      "实验会话只围绕一个假设，结束必须写可复现交接单。",
+      "写作会话只使用已验证结果，不边写边编数据。"
+    ],
+    "prompt_templates": [
+      "围绕〔研究问题〕先给 8 个检索词和纳入排除标准，再给真实论文标题、年份、URL 与相关性；无法核实就明确说无法核实。",
+      "审查〔方法〕的创新性风险与强基线缺口，先列可验证问题，不生成‘没人做过’式结论。",
+      "根据〔配置与日志〕复现上次实验，先核对参数、随机种子和文件路径，再运行；不要覆盖原始数据。"
+    ],
+    "model_policy": {
+      "default_tier": "flagship",
+      "default_depth": "high",
+      "upgrade_when": "日常格式整理和机械抽取改用均衡主力或轻量档；只有方法审查、证明和复杂实验设计保持高思考档。"
+    }
+  }
+}
