@@ -476,6 +476,25 @@ def validate_install_skill() -> None:
         check("overlapping" in outer.stderr, "Inner-destination rejection must explain the path overlap")
         check((outer_source / "SKILL.md").is_file(), "Outer source must survive rejected --force install")
 
+        link_mode = "junction" if sys.platform == "win32" else "symlink"
+        link_home = temp_path / "link-home"
+        link_first = subprocess.run(
+            [sys.executable, "-B", str(script), "--home", str(link_home), "--workspace", str(workspace), "--target", "claude", "--mode", link_mode],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        check(link_first.returncode == 0, f"Initial {link_mode} install failed: {link_first.stderr.strip()}")
+        link_rebuild = subprocess.run(
+            [sys.executable, "-B", str(script), "--home", str(link_home), "--workspace", str(workspace), "--target", "claude", "--mode", link_mode, "--force"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        check(link_rebuild.returncode == 0, f"Forced {link_mode} rebuild failed: {link_rebuild.stderr.strip()}")
+        link_to_copy = subprocess.run(
+            [sys.executable, "-B", str(script), "--home", str(link_home), "--workspace", str(workspace), "--target", "claude", "--mode", "copy", "--force"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        check(link_to_copy.returncode == 0, f"Forced {link_mode}-to-copy reinstall failed: {link_to_copy.stderr.strip()}")
+        check((ROOT / "SKILL.md").is_file(), "Source repository must survive forced link rebuild")
+
 def main() -> int:
     validate_skill_md()
     validate_references()
