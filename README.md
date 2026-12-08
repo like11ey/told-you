@@ -2,6 +2,8 @@
 
 面向大学生与研究生的跨 Agent「AI 使用教练」Skill。先探测真实环境，再用带推荐答案的动态前沿追问建立 `user_profile.json`，日常复盘更新，并生成无外部依赖的浅色现代编辑部风格 `dashboard.html`。
 
+![Told You 工作台预览](assets/dashboard-preview.png)
+
 ## 能力
 
 - 环境先行自探：OS、当前目录、目录杂乱度、`AGENTS.md` / `CLAUDE.md` / `.cursorrules`。
@@ -19,7 +21,13 @@
 
 ## 安装
 
-先将本仓库复制或软链接到目标 Agent 的技能目录，目录名保持 `told-you`。下面示例中的 `<repo-path>` 替换为本仓库实际路径。
+先克隆公开仓库，克隆目录天然为 `told-you`：
+
+```bash
+git clone https://github.com/like11ey/told-you.git
+```
+
+再将仓库复制或软链接到目标 Agent 的技能目录，目录名保持 `told-you`。下面示例中的 `<repo-path>` 替换为本仓库实际路径。
 
 ### Claude Code
 

@@ -4,7 +4,7 @@ description: "面向大学生与研究生的 AI usage coach（AI 使用教练）
 license: MIT
 compatibility: "Python 3.9+，仅标准库；支持 Claude Code、Antigravity、Cursor、Codex、pi、WorkBuddy。科研检索需要宿主 Agent 具备联网能力；离线时明确标记 baseline。"
 metadata:
-  version: 0.2.0
+  version: 0.1.0
   category: education
   profile: user_profile.json
   dashboard: dashboard.html
