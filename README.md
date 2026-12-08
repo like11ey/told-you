@@ -92,8 +92,15 @@ python3 "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_p
 没有个人画像时，可先用示例预览：
 
 ```powershell
-py scripts/render_dashboard.py --profile examples/undergrad_cs_profile.json --out preview.html
-py scripts/render_dashboard.py --profile examples/grad_research_profile.json --out preview_grad.html
+py "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/undergrad_cs_profile.json" --out "<workspace>/preview_undergrad.html"
+py "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/grad_research_profile.json" --out "<workspace>/preview_grad.html"
+```
+
+macOS / Linux：
+
+```bash
+python3 "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/undergrad_cs_profile.json" --out "<workspace>/preview_undergrad.html"
+python3 "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/grad_research_profile.json" --out "<workspace>/preview_grad.html"
 ```
 
 渲染器在写入前严格校验画像；缺少必填字段、 habits 分数非法或存在未知键时返回非 0，不生成坏页。`user_profile.json` 与 `dashboard.html` 是个人数据，默认不提交版本库。复制到其他 Agent 时，只带经过确认的学习偏好，不要附带密钥、令牌或完整聊天记录。

@@ -127,7 +127,7 @@ python3 "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_p
 - **隐私最小化**：画像只存学习偏好与必要专业信息，不存密码、令牌、完整聊天记录。
 - **安全渲染**：用户字段只通过 `scripts/render_dashboard.py` 注入；前端动态内容用 `textContent`/DOM 构造，禁止未转义 `innerHTML`。
 - **可恢复**：写入前保留用户已确认字段；复盘只追加有依据的变更，不清空历史。
-- **可验证**：交付前运行 `py scripts/validate_skill.py`，并确保渲染与负向测试符合预期。
+- **可验证**：交付前运行 Windows `py "<skill-root>/scripts/validate_skill.py"` 或 macOS/Linux `python3 "<skill-root>/scripts/validate_skill.py"`，并确保渲染与负向测试符合预期。
 
 ## 输出与文件
 

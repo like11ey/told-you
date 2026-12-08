@@ -13,9 +13,9 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from .profile_contract import is_type, validate_value
+    from .profile_contract import is_type, validate_profile, validate_value
 except ImportError:  # direct script execution
-    from profile_contract import is_type, validate_value
+    from profile_contract import is_type, validate_profile, validate_value
 ROOT = Path(__file__).resolve().parent.parent
 ERRORS: list[str] = []
 CHECKS = 0
@@ -197,7 +197,9 @@ def validate_template() -> None:
         'data-copy="win"', 'data-copy="mac"', 'id="habit-editors"',
     ]:
         check(marker in text, f"Template missing interaction marker: {marker}")
-
+    check('key === "textContent"' in text and "node.textContent = String(value)" in text, "SVG make() must assign textContent")
+    check('py "<skill-root>/scripts/render_dashboard.py"' in text and 'python3 "<skill-root>/scripts/render_dashboard.py"' in text, "Exported rules must use cross-platform skill-root paths")
+    check('"- 修改画像后运行 scripts/render_dashboard.py' not in text, "Exported rules must not use a bare render script path")
 
 def validate_branding() -> None:
     legacy_terms = ["student" + "-ai-coach", "端" + "砚", "书" + "生", "墨" + "砚"]
@@ -238,6 +240,11 @@ def validate_invalid_profile() -> None:
     bad_habit_value = copy.deepcopy(profile)
     bad_habit_value["habits_radar"]["model_selection"] = "<script>alert(1)</script>"
     invalid_cases.append(("malicious habit value", bad_habit_value))
+    bad_datetime = copy.deepcopy(profile)
+    bad_datetime["updated_at"] = "not-a-dateTbad"
+    datetime_errors = validate_profile(bad_datetime, ROOT / "schemas" / "profile.schema.json")
+    check(any("updated_at" in error and "invalid date-time" in error for error in datetime_errors), "Invalid updated_at must be rejected by validate_profile")
+    invalid_cases.append(("invalid updated_at", bad_datetime))
     for label, invalid in invalid_cases:
         with tempfile.TemporaryDirectory(prefix="told-you-invalid-") as temp:
             temp_path = Path(temp)

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -56,7 +56,11 @@ def validate_value(value: Any, schema: dict[str, Any], path: str) -> list[str]:
             except ValueError:
                 errors.append(f"{path}: invalid date")
         elif schema.get("format") == "date-time":
-            if "T" not in value:
+            try:
+                if "T" not in value:
+                    raise ValueError
+                datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except ValueError:
                 errors.append(f"{path}: invalid date-time")
         elif schema.get("format") == "uri":
             parsed = urlparse(value)

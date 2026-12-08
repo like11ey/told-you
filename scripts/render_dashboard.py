@@ -7,7 +7,6 @@ import argparse
 import json
 from pathlib import Path
 from typing import Any
-from typing import Any
 
 try:
     from .profile_contract import validate_profile

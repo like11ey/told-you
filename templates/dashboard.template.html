@@ -327,7 +327,10 @@ function renderRadar() {
   };
   const make = (tag, attrs) => {
     const node = document.createElementNS(ns, tag);
-    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key === "textContent") node.textContent = String(value);
+      else node.setAttribute(key, String(value));
+    }
     return node;
   };
   for (const level of [1,2,3,4,5]) {
@@ -445,7 +448,9 @@ function ruleText(kind) {
     `- 主赛道：${TRACKS[state.prescription.primary_track]}；下一步：${state.prescription.next_actions?.[0] || "确认任务"}。`,
     "- 每轮只问一组前沿问题，并给推荐答案；能探测的环境事实不询问。",
     "- 科研必须附真实 URL；不能联网时明确标注离线学科基线，不编造论文或 DOI。",
-    "- 修改画像后运行 scripts/render_dashboard.py 刷新 dashboard.html。",
+    "- 修改画像后刷新 dashboard.html（将 <skill-root> 与 <workspace> 替换为绝对路径）。",
+    `- Windows: py "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"`,
+    `- macOS/Linux: python3 "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"`,
     "- 一会话一目标，跨天使用 3 行交接单。"
   ].join("\n");
 }
