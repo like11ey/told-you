@@ -1,0 +1,10 @@
+﻿# Personal user profile and rendered dashboard (never commit personal data)
+user_profile.json
+dashboard.html
+*.local.json
+.env
+.env.*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
