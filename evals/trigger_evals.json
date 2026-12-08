@@ -1,5 +1,5 @@
 {
-  "skill_name": "student-ai-coach",
+  "skill_name": "told-you",
   "description": "正负例触发测试：验证 Skill 在学生 AI 使用教练意图下触发，在普通单步任务或无关请求下不触发。",
   "evals": [
     {

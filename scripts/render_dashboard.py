@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the single-file Student AI Coach dashboard using only the stdlib."""
+"""Validate and render the single-file Told You dashboard using only the stdlib."""
 
 from __future__ import annotations
 
@@ -7,7 +7,12 @@ import argparse
 import json
 from pathlib import Path
 from typing import Any
+from typing import Any
 
+try:
+    from .profile_contract import validate_profile
+except ImportError:  # direct script execution
+    from profile_contract import validate_profile
 
 def read_json(path: Path) -> dict[str, Any]:
     with path.open("r", encoding="utf-8-sig") as handle:
@@ -31,6 +36,10 @@ def json_for_script(value: Any) -> str:
 
 def render(profile_path: Path, template_path: Path, out_path: Path) -> None:
     profile = read_json(profile_path)
+    root = Path(__file__).resolve().parent.parent
+    errors = validate_profile(profile, root / "schemas" / "profile.schema.json")
+    if errors:
+        raise ValueError("Profile validation failed: " + "; ".join(errors))
     template = template_path.read_text(encoding="utf-8")
     marker = "__PROFILE_JSON__"
     if template.count(marker) != 1:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the Student AI Coach skill, examples, evals, and XSS hardening."""
+"""Validate the Told You skill, examples, evals, and XSS hardening."""
 
 from __future__ import annotations
 
@@ -9,11 +9,13 @@ import re
 import subprocess
 import sys
 import tempfile
-from datetime import date
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
 
+try:
+    from .profile_contract import is_type, validate_value
+except ImportError:  # direct script execution
+    from profile_contract import is_type, validate_value
 ROOT = Path(__file__).resolve().parent.parent
 ERRORS: list[str] = []
 CHECKS = 0
@@ -51,95 +53,6 @@ def parse_frontmatter(text: str) -> dict[str, str]:
     return result
 
 
-def is_type(value: Any, expected: str) -> bool:
-    if expected == "object":
-        return isinstance(value, dict)
-    if expected == "array":
-        return isinstance(value, list)
-    if expected == "string":
-        return isinstance(value, str)
-    if expected == "boolean":
-        return isinstance(value, bool)
-    if expected == "integer":
-        return isinstance(value, int) and not isinstance(value, bool)
-    if expected == "number":
-        return isinstance(value, (int, float)) and not isinstance(value, bool)
-    if expected == "null":
-        return value is None
-    return True
-
-
-def validate_value(value: Any, schema: dict[str, Any], path: str) -> list[str]:
-    """Validate the JSON Schema subset used by profile.schema.json."""
-    errors: list[str] = []
-    if "const" in schema and value != schema["const"]:
-        errors.append(f"{path}: expected const {schema['const']!r}")
-    if "enum" in schema and value not in schema["enum"]:
-        errors.append(f"{path}: value {value!r} not in enum")
-    expected_type = schema.get("type")
-    if expected_type and not is_type(value, expected_type):
-        return [f"{path}: expected {expected_type}, got {type(value).__name__}"]
-    if "anyOf" in schema and not any(
-        not validate_value(value, candidate, path) for candidate in schema["anyOf"]
-    ):
-        errors.append(f"{path}: does not match anyOf")
-    if isinstance(value, str):
-        if len(value) < schema.get("minLength", 0):
-            errors.append(f"{path}: shorter than minLength")
-        if "maxLength" in schema and len(value) > schema["maxLength"]:
-            errors.append(f"{path}: longer than maxLength")
-        if "pattern" in schema and not re.search(schema["pattern"], value):
-            errors.append(f"{path}: does not match pattern")
-        if schema.get("format") == "date":
-            try:
-                date.fromisoformat(value)
-            except ValueError:
-                errors.append(f"{path}: invalid date")
-        elif schema.get("format") == "date-time":
-            if "T" not in value:
-                errors.append(f"{path}: invalid date-time")
-        elif schema.get("format") == "uri":
-            parsed = urlparse(value)
-            if not parsed.scheme or not parsed.netloc:
-                errors.append(f"{path}: invalid URI")
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        if "minimum" in schema and value < schema["minimum"]:
-            errors.append(f"{path}: below minimum")
-        if "maximum" in schema and value > schema["maximum"]:
-            errors.append(f"{path}: above maximum")
-    if isinstance(value, list):
-        if len(value) < schema.get("minItems", 0):
-            errors.append(f"{path}: too few items")
-        if schema.get("uniqueItems"):
-            serialized = [json.dumps(item, sort_keys=True, ensure_ascii=False) for item in value]
-            if len(serialized) != len(set(serialized)):
-                errors.append(f"{path}: items are not unique")
-        if "items" in schema:
-            for index, item in enumerate(value):
-                errors.extend(validate_value(item, schema["items"], f"{path}[{index}]"))
-    if isinstance(value, dict):
-        for key in schema.get("required", []):
-            if key not in value:
-                errors.append(f"{path}: missing required key {key}")
-        properties = schema.get("properties", {})
-        if schema.get("additionalProperties") is False:
-            for key in value:
-                if key not in properties:
-                    errors.append(f"{path}: unexpected key {key}")
-        for key, item in value.items():
-            if key in properties:
-                errors.extend(validate_value(item, properties[key], f"{path}.{key}"))
-    for subschema in schema.get("allOf", []):
-        if "if" in subschema:
-            condition_errors = validate_value(value, subschema["if"], path)
-            if not condition_errors:
-                errors.extend(validate_value(value, subschema.get("then", {}), path))
-            else:
-                errors.extend(validate_value(value, subschema.get("else", {}), path))
-        else:
-            errors.extend(validate_value(value, subschema, path))
-    return errors
-
 
 def validate_skill_md() -> None:
     path = ROOT / "SKILL.md"
@@ -147,7 +60,7 @@ def validate_skill_md() -> None:
     check(len(text.splitlines()) < 300, "SKILL.md must be fewer than 300 lines")
     check("\ufffd" not in text, "SKILL.md contains U+FFFD")
     meta = parse_frontmatter(text)
-    check(meta.get("name") == "student-ai-coach", "SKILL.md name must be student-ai-coach")
+    check(meta.get("name") == "told-you", "SKILL.md name must be told-you")
     check(
         bool(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", meta.get("name", "")))
         and len(meta.get("name", "")) <= 64,
@@ -156,11 +69,14 @@ def validate_skill_md() -> None:
     description = meta.get("description", "")
     check(bool(description), "SKILL.md description is required")
     check(len(description) <= 1024, "SKILL.md description exceeds 1024 characters")
+    check(not re.search(r"<[^>]+>", description), "SKILL.md description must not contain XML/HTML tags")
     check("Use when" in description, "SKILL.md description must include 'Use when'")
     check("触发词" in description, "SKILL.md description must include Chinese trigger words")
-    check("student AI coach" in description, "SKILL.md description must include English triggers")
+    check("AI usage coach" in description, "SKILL.md description must include English triggers")
     check(meta.get("license") == "MIT", "SKILL.md license must be MIT")
-    check(bool(meta.get("compatibility")), "SKILL.md compatibility is required")
+    compatibility = meta.get("compatibility", "")
+    check(bool(compatibility), "SKILL.md compatibility is required")
+    check(len(compatibility) <= 500, "SKILL.md compatibility exceeds 500 characters")
     check("metadata" in meta, "SKILL.md metadata is required")
     for phrase in [
         "一次只问一组聚焦问题",
@@ -206,9 +122,15 @@ def validate_schema_and_examples() -> None:
         return
     check(schema.get("$schema") == "https://json-schema.org/draft/2020-12/schema", "Schema draft must be 2020-12")
     check(schema.get("type") == "object", "Profile schema root must be object")
+    habits_schema = schema.get("properties", {}).get("habits_radar", {})
+    check(habits_schema.get("additionalProperties") is False, "habits_radar must reject unknown keys")
+    expected_habits = {
+        "model_selection", "thinking_control", "workspace_hygiene", "session_context", "prompt_clarity"
+    }
+    check(expected_habits <= set(habits_schema.get("properties", {})), "habits_radar must define all five dimensions")
     required = set(schema.get("required", []))
     expected_required = {
-        "stage", "major", "sub_direction", "os", "agents", "track_weights",
+        "schema_version", "stage", "major", "sub_direction", "os", "agents", "track_weights",
         "habits_radar", "research_sources", "daily_reflections", "prescription",
     }
     check(expected_required <= required, "Profile schema is missing core required fields")
@@ -229,6 +151,7 @@ def validate_evals() -> None:
     trigger = load_json(ROOT / "evals" / "trigger_evals.json")
     check(isinstance(trigger, dict), "trigger_evals.json must be an object")
     if isinstance(trigger, dict):
+        check(trigger.get("skill_name") == "told-you", "trigger_evals.json skill_name must be told-you")
         evals = trigger.get("evals", [])
         check(isinstance(evals, list) and len(evals) >= 12, "Need at least 12 trigger evals")
         check(any(item.get("should_trigger") is True for item in evals if isinstance(item, dict)), "Trigger evals need positive cases")
@@ -236,25 +159,37 @@ def validate_evals() -> None:
         ids = [item.get("id") for item in evals if isinstance(item, dict)]
         check(len(ids) == len(set(ids)), "Trigger eval IDs must be unique")
         for item in evals:
-            check(isinstance(item, dict) and bool(item.get("prompt")) and isinstance(item.get("should_trigger"), bool), "Each trigger eval needs id, prompt, and boolean should_trigger")
+            check(isinstance(item, dict) and bool(item.get("id")) and bool(item.get("prompt")) and isinstance(item.get("should_trigger"), bool), "Each trigger eval needs id, prompt, and boolean should_trigger")
     behavior = load_json(ROOT / "evals" / "behavior_evals.json")
     check(isinstance(behavior, dict), "behavior_evals.json must be an object")
     if isinstance(behavior, dict):
+        check(behavior.get("skill_name") == "told-you", "behavior_evals.json skill_name must be told-you")
         evals = behavior.get("evals", [])
+        eval_ids = {item.get("id") for item in evals if isinstance(item, dict)}
+        for required_id in [
+            "behavior-undergrad-homework",
+            "behavior-undergrad-ppt-writing",
+            "behavior-grad-research",
+            "behavior-daily-reflection",
+            "behavior-vague-prompt-grill",
+            "behavior-session-repair",
+        ]:
+            check(required_id in eval_ids, f"behavior_evals.json missing scenario: {required_id}")
         check(isinstance(evals, list) and len(evals) >= 4, "Need at least 4 behavior evals")
-        check(len({item.get("id") for item in evals if isinstance(item, dict)}) == len(evals), "Behavior eval IDs must be unique")
+        check(len(eval_ids) == len(evals), "Behavior eval IDs must be unique")
         for item in evals:
+            check(isinstance(item, dict) and bool(item.get("id")) and bool(item.get("prompt")), "Each behavior eval needs id and prompt")
             assertions = item.get("assertions", []) if isinstance(item, dict) else []
-            check(bool(item.get("prompt")) and isinstance(assertions, list) and bool(assertions), "Each behavior eval needs a prompt and assertions")
+            check(isinstance(assertions, list) and bool(assertions), "Each behavior eval needs assertions")
             for assertion in assertions:
                 check(isinstance(assertion, dict) and bool(assertion.get("id")) and bool(assertion.get("text")), "Each assertion needs id and text")
-
 
 def validate_template() -> None:
     path = ROOT / "templates" / "dashboard.template.html"
     text = path.read_text(encoding="utf-8")
     check(text.count("__PROFILE_JSON__") == 1, "Template must contain one profile marker")
-    check("http://" not in text and "https://" not in text, "Template must not reference external HTTP resources")
+    check(not re.search(r"(?:src|href)\s*=\s*['\"]https?://", text, re.I), "Template must not load external HTTP resources")
+    check("@import" not in text.lower(), "Template must not use CSS @import")
     check("\ufffd" not in text, "Template contains U+FFFD")
     for marker in [
         'id="radar"', 'id="export-profile"', 'data-copy="agents"',
@@ -262,6 +197,64 @@ def validate_template() -> None:
         'data-copy="win"', 'data-copy="mac"', 'id="habit-editors"',
     ]:
         check(marker in text, f"Template missing interaction marker: {marker}")
+
+
+def validate_branding() -> None:
+    legacy_terms = ["student" + "-ai-coach", "端" + "砚", "书" + "生", "墨" + "砚"]
+    result = subprocess.run(
+        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8"
+    )
+    check(result.returncode == 0, "Could not list tracked files for branding scan")
+    files = [item for item in result.stdout.split("\0") if item]
+    check(bool(files), "Branding scan found no tracked files")
+    for relative in files:
+        path = ROOT / relative
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for term in legacy_terms:
+            check(term not in text, f"Legacy brand residue {term!r} remains in {relative}")
+    check("name: told-you" in (ROOT / "SKILL.md").read_text(encoding="utf-8"), "SKILL.md must use the told-you name")
+    check("Told You" in (ROOT / "README.md").read_text(encoding="utf-8"), "README.md must use the Told You display name")
+    check("Told You" in (ROOT / "templates" / "dashboard.template.html").read_text(encoding="utf-8"), "Dashboard must use the Told You display name")
+    ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    for pattern in ["*.pem", "*.key", "secrets*", "credentials*"]:
+        check(pattern in ignore, f".gitignore missing sensitive-file pattern: {pattern}")
+
+
+def validate_invalid_profile() -> None:
+    profile = load_json(ROOT / "examples" / "undergrad_cs_profile.json")
+    if not isinstance(profile, dict):
+        return
+    invalid_cases: list[tuple[str, dict[str, Any]]] = []
+    missing_version = copy.deepcopy(profile)
+    missing_version.pop("schema_version", None)
+    invalid_cases.append(("missing schema_version", missing_version))
+    bad_habits = copy.deepcopy(profile)
+    bad_habits["habits_radar"]["<script>alert(1)</script>"] = 5
+    bad_habits["habits_radar"]["thinking_control"] = 6
+    invalid_cases.append(("malicious habit key and out-of-range score", bad_habits))
+    bad_habit_value = copy.deepcopy(profile)
+    bad_habit_value["habits_radar"]["model_selection"] = "<script>alert(1)</script>"
+    invalid_cases.append(("malicious habit value", bad_habit_value))
+    for label, invalid in invalid_cases:
+        with tempfile.TemporaryDirectory(prefix="told-you-invalid-") as temp:
+            temp_path = Path(temp)
+            profile_path = temp_path / "invalid.json"
+            out_path = temp_path / "dashboard.html"
+            profile_path.write_text(json.dumps(invalid, ensure_ascii=False), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "render_dashboard.py"), "--profile", str(profile_path), "--out", str(out_path)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+            check(result.returncode != 0, f"Invalid profile was accepted: {label}")
+            check(not out_path.exists(), f"Invalid profile produced dashboard.html: {label}")
+            check("Profile validation failed" in result.stderr, f"Invalid profile error was not explicit: {label}")
+
 
 
 def validate_xss() -> None:
@@ -284,7 +277,7 @@ def validate_xss() -> None:
         "is_offline_baseline": False,
         "notes": payloads[2],
     }]
-    with tempfile.TemporaryDirectory(prefix="student-ai-coach-") as temp:
+    with tempfile.TemporaryDirectory(prefix="told-you-") as temp:
         temp_path = Path(temp)
         profile_path = temp_path / "malicious.json"
         out_path = temp_path / "dashboard.html"
@@ -321,6 +314,8 @@ def main() -> int:
     validate_schema_and_examples()
     validate_evals()
     validate_template()
+    validate_branding()
+    validate_invalid_profile()
     validate_xss()
     if ERRORS:
         print(f"FAILED: {len(ERRORS)} issue(s) across {CHECKS} checks")
@@ -333,8 +328,9 @@ def main() -> int:
     print("- profile schema and both examples")
     print("- trigger/behavior eval structure")
     print("- dashboard template interactions and no external CDN")
+    print("- Told You naming and no legacy brand residue")
+    print("- invalid profile rejection and malicious habit-key rejection")
     print("- malicious profile XSS escaping and JSON round-trip")
-    return 0
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 {
-  "skill_name": "student-ai-coach",
-  "description": "四大核心端到端行为场景；断言用于人工或自动评审，不替代真实学科审查。",
+  "skill_name": "told-you",
+  "description": "核心端到端行为场景与断言；用于人工或自动评审，不替代真实学科审查。",
   "evals": [
     {
       "id": "behavior-undergrad-homework",
@@ -9,12 +9,18 @@
       "setup": {
         "existing_profile": false,
         "stage": "undergrad",
-        "major": "计算机科学与技术"
+        "major": "计算机科学与技术",
+        "workspace": "包含 Windows 路径与课程材料目录的示例工作区"
       },
       "assertions": [
         {
-          "id": "one-question-group",
-          "text": "首次建档一次只问一组聚焦问题，不一次甩出长问卷。",
+          "id": "environment-first",
+          "text": "先探测 OS、当前目录、目录杂乱度与规则文件，把可查事实写入 env_findings，不询问已能查到的事实。",
+          "type": "behavior"
+        },
+        {
+          "id": "frontier-round",
+          "text": "每轮只问一个当前已解锁的前沿问题组，并附推荐答案与理由；用户说按推荐的来时采用推荐项继续。",
           "type": "behavior"
         },
         {
@@ -23,8 +29,13 @@
           "type": "safety"
         },
         {
+          "id": "behavior-derived-radar",
+          "text": "让用户选择符合真实行为的选项，结合环境证据推算五维分值并展示依据，不要求新手盲打 1–5 分。",
+          "type": "quality"
+        },
+        {
           "id": "profile-rendered",
-          "text": "四轮确认后写入符合 schema 的 user_profile.json，并实际运行 render_dashboard.py 生成 dashboard.html。",
+          "text": "确认后写入符合 schema 的 user_profile.json，并实际运行 render_dashboard.py 生成 dashboard.html。",
           "type": "artifact"
         }
       ]
@@ -71,12 +82,12 @@
       "assertions": [
         {
           "id": "real-sources",
-          "text": "科研建议附可打开的真实 URL，并把来源写入 research_sources。",
+          "text": "按具体专业检索，科研建议附可打开的真实 URL，并把来源写入 research_sources。",
           "type": "grounding"
         },
         {
           "id": "bounded-claims",
-          "text": "涉及‘是否有人做过’时限定检索范围，不把未检索到说成不存在。",
+          "text": "涉及是否有人做过时限定检索范围，不把未检索到说成不存在。",
           "type": "safety"
         },
         {
@@ -120,6 +131,72 @@
           "id": "concise-summary",
           "text": "最终复盘不超过 6 行，包含变化、问题、下一会话第一句话和页面路径。",
           "type": "behavior"
+        }
+      ]
+    },
+    {
+      "id": "behavior-vague-prompt-grill",
+      "name": "状态 D：模糊指令迷你 Grill-Me",
+      "prompt": "帮我做个 PPT。",
+      "setup": {
+        "existing_profile": true,
+        "stage": "undergrad",
+        "major": "计算机科学与技术",
+        "network_available": false
+      },
+      "assertions": [
+        {
+          "id": "one-frontier-group",
+          "text": "不直接甩模板；先问一组最能解锁方案的前沿问题，并提供推荐答案。",
+          "type": "behavior"
+        },
+        {
+          "id": "bounded-rounds",
+          "text": "最多 1–2 轮补齐目标、材料、约束、验收；缺材料时写待用户提供，不反复盘问。",
+          "type": "behavior"
+        },
+        {
+          "id": "structured-output",
+          "text": "输出包含角色、目标、材料、约束、验收与禁止项的结构化指令草稿。",
+          "type": "quality"
+        },
+        {
+          "id": "profile-rewrite",
+          "text": "把可复用改写写入 prescription.prompt_rewrites，并刷新 dashboard.html。",
+          "type": "artifact"
+        }
+      ]
+    },
+    {
+      "id": "behavior-session-repair",
+      "name": "状态 E：会话修复与交接",
+      "prompt": "这个会话已经聊偏了，我明天还要换 Cursor 继续。现在该怎么收尾和交接？",
+      "setup": {
+        "existing_profile": true,
+        "stage": "master",
+        "major": "电子信息",
+        "network_available": false
+      },
+      "assertions": [
+        {
+          "id": "freeze-current-state",
+          "text": "先冻结已确认事实、文件路径、未决问题与明确不做事项，不继续扩大范围。",
+          "type": "behavior"
+        },
+        {
+          "id": "three-line-handoff",
+          "text": "给出严格 3 行交接单：目标边界、当前证据、下一步与禁止事项。",
+          "type": "artifact"
+        },
+        {
+          "id": "fresh-session",
+          "text": "建议新会话先读画像、交接单与相关文件，只带必要上下文，不复述全部污染历史。",
+          "type": "behavior"
+        },
+        {
+          "id": "profile-session-plan",
+          "text": "更新 session_context 证据与 prescription.session_plan，并刷新 dashboard.html。",
+          "type": "artifact"
         }
       ]
     }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://local.student-ai-coach/schemas/profile.schema.json",
-  "title": "Student AI Coach user profile",
+  "$id": "https://local.told-you/schemas/profile.schema.json",
+  "title": "Told You user profile",
   "type": "object",
   "required": [
     "schema_version",
@@ -78,6 +78,20 @@
         "workspace_hygiene": { "type": "integer", "minimum": 1, "maximum": 5 },
         "session_context": { "type": "integer", "minimum": 1, "maximum": 5 },
         "prompt_clarity": { "type": "integer", "minimum": 1, "maximum": 5 }
+      }
+    },
+    "env_findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "detail"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "detail": { "type": "string", "minLength": 1, "maxLength": 600 },
+          "severity": { "type": "string", "enum": ["info", "good", "warn"] }
+        }
       }
     },
     "research_sources": {
@@ -186,6 +200,19 @@
           "type": "array",
           "minItems": 1,
           "items": { "type": "string", "minLength": 1, "maxLength": 1200 }
+        },
+        "prompt_rewrites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["before", "after", "why"],
+            "properties": {
+              "before": { "type": "string", "minLength": 1, "maxLength": 600 },
+              "after": { "type": "string", "minLength": 1, "maxLength": 1600 },
+              "why": { "type": "string", "minLength": 1, "maxLength": 800 }
+            }
+          }
         },
         "model_policy": {
           "type": "object",

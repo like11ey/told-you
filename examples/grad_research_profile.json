@@ -18,6 +18,20 @@
     "session_context": 2,
     "prompt_clarity": 4
   },
+  "env_findings": [
+    {
+      "id": "research-workspace",
+      "title": "科研目录已分层",
+      "detail": "示例画像假设 raw、notes、work、outputs 已分离，仍需固定配置与随机种子。",
+      "severity": "good"
+    },
+    {
+      "id": "session-gap",
+      "title": "跨天实验需要交接",
+      "detail": "最近一次实验跨天后重新确认参数；优先补齐 3 行交接单。",
+      "severity": "warn"
+    }
+  ],
   "research_sources": [
     {
       "title": "NetworkX 官方文档：网络建模与分析工具",
@@ -85,6 +99,13 @@
       "围绕〔研究问题〕先给 8 个检索词和纳入排除标准，再给真实论文标题、年份、URL 与相关性；无法核实就明确说无法核实。",
       "审查〔方法〕的创新性风险与强基线缺口，先列可验证问题，不生成‘没人做过’式结论。",
       "根据〔配置与日志〕复现上次实验，先核对参数、随机种子和文件路径，再运行；不要覆盖原始数据。"
+    ],
+    "prompt_rewrites": [
+      {
+        "before": "帮我找论文。",
+        "after": "我的专业是电子信息，方向是复杂网络韧性。请先给 8 个检索词和纳入排除标准，再检索真实论文；每篇附标题、年份、真实 URL 与一句相关性，不编造 DOI。",
+        "why": "把泛化请求限定到专业、问题、检索流程、来源与诚实边界。"
+      }
     ],
     "model_policy": {
       "default_tier": "flagship",

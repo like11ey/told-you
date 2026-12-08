@@ -85,8 +85,16 @@
 1. 是否把高思考深度用在了低价值任务上。
 2. 是否在缺来源时让模型“凭记忆 research”。
 
-更新 `user_profile.json` 的 `prescription.model_policy` 后，运行：
+更新 `user_profile.json` 的 `prescription.model_policy` 后，从实际工作区运行（将 `<skill-root>` 与 `<workspace>` 替换为绝对路径）：
+
+Windows：
+
+```powershell
+py "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
+```
+
+macOS / Linux：
 
 ```bash
-py scripts/render_dashboard.py --profile user_profile.json --out dashboard.html
+python3 "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
 ```

@@ -18,6 +18,20 @@
     "session_context": 2,
     "prompt_clarity": 3
   },
+  "env_findings": [
+    {
+      "id": "os-windows",
+      "title": "操作系统已探测",
+      "detail": "Windows；可直接使用 py 运行渲染与校验脚本。",
+      "severity": "info"
+    },
+    {
+      "id": "workspace-hygiene",
+      "title": "目录需要分层",
+      "detail": "示例画像假设课程材料集中在桌面；建议先建立 00_inbox 到 05_archive。",
+      "severity": "warn"
+    }
+  ],
   "research_sources": [],
   "daily_reflections": [
     {
@@ -53,6 +67,13 @@
     "prompt_templates": [
       "你是我的课程助教。请先让我复述题意，只给提示，不给可提交的完整答案；按题意检查、关键思路、常见陷阱、自检四步进行。",
       "请读取我的项目目录，只建议移动方案，不自动删除或覆盖文件；输出每项变更的理由。"
+    ],
+    "prompt_rewrites": [
+      {
+        "before": "帮我做一下这道题。",
+        "after": "你是算法助教。请先让我复述题意，只给提示不给完整答案；按题意检查、关键思路、常见陷阱、自检四步进行。题目：〔粘贴题目〕。",
+        "why": "补齐角色、材料、流程与禁止直接提交答案的边界。"
+      }
     ],
     "model_policy": {
       "default_tier": "balanced",

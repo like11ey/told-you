@@ -4,6 +4,10 @@ dashboard.html
 *.local.json
 .env
 .env.*
+*.pem
+*.key
+secrets*
+credentials*
 __pycache__/
 *.pyc
 .DS_Store
