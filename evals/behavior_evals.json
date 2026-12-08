@@ -320,6 +320,66 @@
           "type": "grounding"
         }
       ]
+    },
+    {
+      "id": "behavior-study-reflection",
+      "name": "学情会话复盘沉淀事件与快照",
+      "prompt": "我刚才用 AI 做课程项目，材料放得到处都是，最后只能重贴一遍背景。帮我复盘这段经历。",
+      "setup": {
+        "existing_profile": true,
+        "stage": "undergrad",
+        "network_available": false
+      },
+      "assertions": [
+        {
+          "id": "one-open-question-first",
+          "text": "先让用户复述，再一次只问一组；追问发生平台、所用 Agent、发生时间、卡点和下一步 owner，缺项标待确认。",
+          "type": "behavior"
+        },
+        {
+          "id": "evidence-only-habits",
+          "text": "只按材料混放与重贴背景的明确证据更新 workspace_hygiene/session_context，没有证据的维度保持不变。",
+          "type": "quality"
+        },
+        {
+          "id": "reflection-artifacts",
+          "text": "写入 learning_events、daily_reflections.habits_snapshot 与 milestones[event_type=review]，并刷新 dashboard.html；不编造经历。",
+          "type": "artifact"
+        }
+      ]
+    },
+    {
+      "id": "behavior-graduation-planning",
+      "name": "毕业去向生成 90 天计划",
+      "prompt": "我研一电子信息，想毕业后做复杂网络相关岗位，但还没有明确方向。帮我做毕业准备。",
+      "setup": {
+        "existing_profile": true,
+        "stage": "master",
+        "major": "电子信息",
+        "network_available": true
+      },
+      "assertions": [
+        {
+          "id": "confirm-track-first",
+          "text": "先确认就业/考研考公/未定、目标行业、岗位或专业方向、时间窗、准备度与现有材料，不替用户决定去向。",
+          "type": "behavior"
+        },
+        {
+          "id": "milestone-quality",
+          "text": "生成 3–6 个 30/60/90 天里程碑，每项包含产出物、截止日或待确认、验收标准；避免多投简历、多刷题式空话。",
+          "type": "quality"
+        },
+        {
+          "id": "launch-profile-artifacts",
+          "text": "先生成规划草稿；用户确认时间与优先级后写入 launch_plan（grad_track、target_industry、weekly_hours、milestones、gap_analysis、direction_options）；里程碑含 title/due_date/status/acceptance，日期未确认时 due_date=null；仅在已达到 L3 时设 L3_launch 并追加 level_up 里程碑。",
+          "type": "artifact"
+        },
+        {
+          "id": "grounded-job-claims",
+          "text": "涉及岗位要求或行业变化时附真实 URL；无法核实时明确标注需用户核实，不编造招聘要求。",
+          "type": "grounding"
+        }
+      ]
     }
   ]
 }

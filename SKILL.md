@@ -1,10 +1,10 @@
 ---
 name: told-you
-description: "面向大学生与研究生的 AI usage coach（AI 使用教练）：先探测真实环境，再用带推荐答案的动态前沿追问建立学习画像，支持 L1→L2→L3 阶段跃迁、方向切换、规则沉淀与个人知识图谱相关性分析，日常复盘更新 user_profile.json，并生成浅色现代编辑部风格的本地 dashboard.html。解决盲选模型、盲调思考深度、目录混乱、会话断层与模糊指令。Use when a student asks which AI model or reasoning level to use, how to organize AI project folders, how to continue a polluted or interrupted chat, how to rewrite a vague prompt, or asks for a personal AI usage plan, growth, maturity, direction pivot, learned rules, or knowledge graph. 触发词：AI 教练、学习画像、模型选择、思考深度、提示词改写、目录整理、会话续接、上下文交接、按推荐、环境自探、阶段跃迁、方向切换、规则沉淀、知识图谱、Told You、model selection、reasoning effort、prompt rewrite、session handoff、growth、pivot。"
+description: "面向大学生与研究生的 AI usage coach（AI 使用教练）：先探测真实环境，再用带推荐答案的动态前沿追问建立学习画像，支持 L1→L2→L3 阶段跃迁、方向切换、规则沉淀、个人知识图谱相关性分析、结构化学习会话复盘与毕业去向规划，持续更新 user_profile.json，并生成浅色现代编辑部风格的本地 dashboard.html。解决盲选模型、盲调思考深度、目录混乱、会话断层与模糊指令。Use when a student asks which AI model or reasoning level to use, how to organize AI project folders, how to continue a polluted or interrupted chat, how to rewrite a vague prompt, or asks for a personal AI usage plan, growth, maturity, direction pivot, learned rules, knowledge graph, study reflection, or graduation planning. 触发词：AI 教练、学习画像、模型选择、思考深度、提示词改写、目录整理、会话续接、上下文交接、按推荐、环境自探、阶段跃迁、方向切换、规则沉淀、知识图谱、学情复盘、毕业去向、90 天计划、Told You、model selection、reasoning effort、prompt rewrite、session handoff、growth、pivot、study reflection、graduation planning。"
 license: MIT
 compatibility: "Python 3.9+，仅标准库；支持 Claude Code、Antigravity、Cursor、Codex、pi、WorkBuddy。科研检索需要宿主 Agent 具备联网能力；离线时明确标记 baseline。"
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   category: education
   profile: user_profile.json
   dashboard: dashboard.html
@@ -29,6 +29,8 @@ metadata:
 | 换学期/目标，从作业转求职、考研、毕设、竞赛或科研 | Direction Pivot | `references/growth_playbook.md` |
 | 问“我的问题根源在哪/哪些习惯相关” | 知识图谱诊断 | `references/growth_playbook.md`、画像复盘快照 |
 
+| 聊完一段学习经历、想整理收获/卡点/下一步 | 学情会话复盘 | `references/review_playbook.md`、`docs/tell-you-command.md` |
+| 问毕业去向、求职/考研考公、先就业还是继续读书 | 毕业去向规划 | `references/growth_playbook.md` 第 9 节、`templates/launch_plan.template.md` |
 ## 环境先行自探（Ground Before Asking）
 
 启动后先用宿主可用的只读命令检查，再开口提问。凡能查到的绝不问用户。
@@ -117,6 +119,22 @@ metadata:
 3. **明确保留既有 `habits_radar` 与 `learned_rules`，不归零、不清空**；只把不再适用的规则标记为 `paused`。
 4. 重新渲染 Dashboard，说明哪些能力可迁移、哪些旧规则暂停、下一阶段最先补哪一项。
 
+
+### H. 学情会话复盘（Study Reflection）
+
+1. 读取 `references/review_playbook.md`，一次只问一个开放问题；先让用户复述，再追问发生平台、所用 Agent、发生时间、具体卡点与下一步 owner，缺项标「待确认」。
+2. 用结构化选项追问收获/卡点，只记录用户明确提到的习惯变化；没有证据的五维分值保持不变。
+3. 按关键词给出有限的行为映射（不编因果）：方向不清→指令清晰度，漏证据/格式检查→会话上下文，材料混放→目录卫生，全盘接收→模型选择，格式依赖深度推理→思考控制，反复无效指令→指令清晰度。
+4. 写入 `learning_events[]` 与 `daily_reflections[]`（含 `habits_snapshot`），追加 `milestones.event_type=review`；不足 3 个快照时不伪造相关系数。
+5. 用户粘贴本地会话时，可运行 `scripts/distill_conversation.py --transcript <path> --profile <path> --date <YYYY-MM-DD> --out <brief.md>` 生成确定性草稿；必须经用户确认后才写正式事件。
+6. 输出「发生什么 → 卡点/收获 → 最小下一步」，重新渲染 Dashboard；普通写代码请求不进入复盘状态机。
+### I. 毕业去向规划（Graduation Planning）
+
+1. 先确认去向（`employment` / `further_study` / `civil_service` / `undecided`）、目标行业、岗位/专业方向、时间窗、当前准备度与现有材料。
+2. 优先按用户真实材料与差距给出 3–6 个里程碑；岗位信息可能变化时联网核验并附真实 URL，否则标注需用户核实。
+3. 先生成规划草稿；用户确认时间与优先级后写入 `launch_plan`（`grad_track`、`employment`、`current_offer`、`current_internship`、`current_project`、`target_industry`、`weekly_hours`、`horizon_days`、`milestones`、`gap_analysis`、`direction_options`）。里程碑必须含 `title/due_date/status/acceptance`，日期未确认时 `due_date=null`；阶段达到 L3 时设 `maturity_level=L3_launch`，并追加 `level_up` 里程碑。
+4. 生成 30/60/90 天模板；未决定时给两个方向对比与验证动作，不替用户决定。
+5. 不空泛建议「多投简历/多刷题」；每项必须含产出物与验收标准，日期未确认时明确留待确认。刷新 Dashboard，让用户先确认时间与优先级。
 ## 渲染命令契约
 
 `<skill-root>` 是本 Skill 所在目录，`<workspace>` 是用户学习/项目工作区。脚本必须基于自身位置解析模板，不依赖当前目录。
@@ -155,7 +173,10 @@ python3 "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_p
 - 渲染：`scripts/render_dashboard.py`
 - 契约：`scripts/profile_contract.py`
 - 自检：`scripts/validate_skill.py`
-- 示例：`examples/undergrad_cs_profile.json`、`examples/grad_research_profile.json`
+- 示例：`examples/undergrad_cs_profile.json`、`examples/grad_research_profile.json`、`examples/career_launch_profile.json`
+- 命令：`commands/tell-you.md`（Claude Code `/tell-you` 等 Agent 的斜杠命令入口）
+- 复盘：`references/review_playbook.md`、`docs/tell-you-command.md`、`templates/learning_brief.template.md`、`templates/launch_plan.template.md`
+- 会话导入：`scripts/distill_conversation.py`（纯标准库，生成简报与待确认事件）
 - 评测：`evals/trigger_evals.json`、`evals/behavior_evals.json`
 
-页面内可微调五维自评、常用 Agent、专业标签与个人规则，查看交互式知识图谱和相关性诊断，切换规则状态，导出画像 JSON，复制包含生效规则的跨 Agent 规则包、Win/Mac 建目录命令和 3 行交接单。页面只是工作台；真正的状态以用户确认后的 `user_profile.json` 为准。
+页面内可微调五维自评、常用 Agent、专业标签与个人规则，查看交互式知识图谱和相关性诊断，切换规则状态，导出画像 JSON，复制包含生效规则的跨 Agent 规则包、Win/Mac 建目录命令和 3 行交接单。`06 学情会话复盘` 把一次真实学习经历沉淀为事件与复盘快照；`07 毕业去向规划` 生成 90 天里程碑模板并保留待确认项。页面只是工作台；真正的状态以用户确认后的 `user_profile.json` 为准。

@@ -82,7 +82,7 @@
     },
     "maturity_level": {
       "type": "string",
-      "enum": ["L1_starter", "L2_builder", "L3_architect"]
+      "enum": ["L1_starter", "L2_builder", "L3_architect", "L3_launch"]
     },
     "active_focus": {
       "type": "object",
@@ -124,6 +124,11 @@
             ]
           },
           "source_evidence": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "evidence_type": {
+            "type": "string",
+            "enum": ["user_confirmed", "coach_inferred"],
+            "default": "user_confirmed"
+          },
           "status": { "type": "string", "enum": ["active", "graduated", "paused"] },
           "added_at": { "type": "string", "format": "date" }
         }
@@ -140,10 +145,11 @@
           "date": { "type": "string", "format": "date" },
           "event_type": {
             "type": "string",
-            "enum": ["level_up", "direction_pivot", "rule_milestone"]
+            "enum": ["level_up", "direction_pivot", "rule_milestone", "review"]
           },
           "title": { "type": "string", "minLength": 1, "maxLength": 120 },
-          "detail": { "type": "string", "minLength": 1, "maxLength": 240 }
+          "detail": { "type": "string", "minLength": 1, "maxLength": 240 },
+          "status": { "type": "string", "enum": ["pending", "done"] }
         }
       }
     },
@@ -236,6 +242,82 @@
         }
       }
     },
+    "learning_events": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "source", "platform", "agent", "notes", "takeaways", "blocks", "evidence", "next_step"],
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "source": { "type": "string", "enum": ["manual", "conversation"] },
+          "platform": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "agent": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "notes": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "takeaways": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 300 } },
+          "blocks": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 300 } },
+          "evidence": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 300 } },
+          "next_step": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["action", "owner", "due_date", "status"],
+            "properties": {
+              "action": { "type": "string", "minLength": 1, "maxLength": 500 },
+              "owner": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "due_date": { "type": "string", "format": "date" },
+              "status": { "type": "string", "enum": ["pending", "done"] }
+            }
+          }
+        }
+      }
+    },
+    "launch_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grad_track", "employment", "current_offer", "current_internship", "current_project", "target_industry", "weekly_hours", "horizon_days", "milestones", "gap_analysis", "direction_options"],
+      "properties": {
+        "grad_track": { "type": "string", "enum": ["employment", "further_study", "civil_service", "undecided"] },
+        "employment": { "type": "boolean" },
+        "current_offer": { "type": "boolean" },
+        "current_internship": { "type": "boolean" },
+        "current_project": { "type": "boolean" },
+        "target_industry": { "type": "string", "maxLength": 120 },
+        "weekly_hours": { "type": "integer", "minimum": 0, "maximum": 80 },
+        "horizon_days": { "type": "integer", "minimum": 7, "maximum": 365 },
+        "milestones": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "due_date", "status", "acceptance"],
+            "properties": {
+              "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+              "due_date": { "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }] },
+              "status": { "type": "string", "enum": ["pending", "done"] },
+              "acceptance": { "type": "string", "minLength": 1, "maxLength": 300 }
+            }
+          }
+        },
+        "gap_analysis": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 300 } },
+        "direction_options": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "fit", "next_step"],
+            "properties": {
+              "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "fit": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "next_step": { "type": "string", "minLength": 1, "maxLength": 300 }
+            }
+          }
+        }
+      }
+    },
+
     "prescription": {
       "type": "object",
       "additionalProperties": false,

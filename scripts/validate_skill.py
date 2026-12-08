@@ -79,7 +79,7 @@ def validate_skill_md() -> None:
     check(bool(compatibility), "SKILL.md compatibility is required")
     check(len(compatibility) <= 500, "SKILL.md compatibility exceeds 500 characters")
     check("metadata" in meta, "SKILL.md metadata is required")
-    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.2\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.2.0")
+    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.3\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.3.0")
     for phrase in [
         "一次只问一组聚焦问题",
         "未确认学历",
@@ -92,7 +92,7 @@ def validate_skill_md() -> None:
 
 
 def validate_references() -> None:
-    for name in ["tracks_student.md", "model_thinking_guide.md", "growth_playbook.md"]:
+    for name in ["tracks_student.md", "model_thinking_guide.md", "growth_playbook.md", "review_playbook.md"]:
         path = ROOT / "references" / name
         check(path.is_file(), f"Missing reference: {path}")
         if not path.is_file():
@@ -116,7 +116,7 @@ def validate_references() -> None:
         check(phrase in tracks, f"tracks_student.md missing section: {phrase}")
 
     growth = (ROOT / "references" / "growth_playbook.md").read_text(encoding="utf-8")
-    for phrase in ["L1", "L2", "L3", "方向切换", "learned_rules", "个人 Skill", "Pearson"]:
+    for phrase in ["L1", "L2", "L3", "L3_launch", "方向切换", "learned_rules", "个人 Skill", "Pearson", "学情会话复盘", "毕业去向规划", "30/60/90"]:
         check(phrase in growth, f"growth_playbook.md missing section: {phrase}")
 
 def validate_schema_and_examples() -> None:
@@ -139,12 +139,17 @@ def validate_schema_and_examples() -> None:
         "habits_radar", "research_sources", "daily_reflections", "prescription",
     }
     check(expected_required <= required, "Profile schema is missing core required fields")
-    for optional in ["maturity_level", "active_focus", "learned_rules", "milestones"]:
+    for optional in ["maturity_level", "active_focus", "learned_rules", "milestones", "learning_events", "launch_plan"]:
         check(optional in schema.get("properties", {}), f"Profile schema missing growth field: {optional}")
         check(optional not in required, f"Growth field must remain optional for v0.1 compatibility: {optional}")
     reflection_props = schema.get("properties", {}).get("daily_reflections", {}).get("items", {}).get("properties", {})
     check("habits_snapshot" in reflection_props, "daily_reflections must support habits_snapshot")
-    for name in ["undergrad_cs_profile.json", "grad_research_profile.json"]:
+    launch = schema.get("properties", {}).get("launch_plan", {})
+    launch_milestone = launch.get("properties", {}).get("milestones", {}).get("items", {})
+    check("acceptance" in launch_milestone.get("required", []), "launch_plan milestones must require acceptance")
+    check("acceptance" in launch_milestone.get("properties", {}), "launch_plan milestones must define acceptance")
+    check({"string", "null"} <= {item.get("type") for item in launch_milestone.get("properties", {}).get("due_date", {}).get("anyOf", [])}, "launch_plan due_date must allow null")
+    for name in ["undergrad_cs_profile.json", "grad_research_profile.json", "career_launch_profile.json"]:
         path = ROOT / "examples" / name
         profile = load_json(path)
         check(isinstance(profile, dict), f"{name} must contain an object")
@@ -159,12 +164,17 @@ def validate_schema_and_examples() -> None:
     undergrad = load_json(ROOT / "examples" / "undergrad_cs_profile.json")
     grad = load_json(ROOT / "examples" / "grad_research_profile.json")
     check(isinstance(undergrad, dict) and "maturity_level" not in undergrad, "Undergrad example must remain a v0.1.0 profile")
-    check(isinstance(grad, dict) and grad.get("maturity_level") == "L2_builder", "Grad example must demonstrate L2_builder growth")
+    check(isinstance(grad, dict) and grad.get("maturity_level") == "L3_launch", "Grad example must demonstrate L3_launch growth")
     if isinstance(grad, dict):
         check(len(grad.get("learned_rules", [])) >= 3, "Grad example needs at least 3 learned rules")
         check(len(grad.get("milestones", [])) >= 2, "Grad example needs at least 2 milestones")
         check(sum("habits_snapshot" in item for item in grad.get("daily_reflections", [])) >= 4, "Grad example needs at least 4 habit snapshots")
 
+        check(len(grad.get("learning_events", [])) >= 3, "Grad example needs at least 3 learning events")
+        check(bool(grad.get("launch_plan")), "Grad example needs a launch plan")
+    career = load_json(ROOT / "examples" / "career_launch_profile.json")
+    check(isinstance(career, dict) and career.get("maturity_level") == "L3_launch", "Career example must demonstrate L3_launch growth")
+    check(isinstance(career, dict) and len(career.get("launch_plan", {}).get("milestones", [])) >= 6, "Career example needs 30/60/90 day milestones")
 def validate_evals() -> None:
     trigger = load_json(ROOT / "evals" / "trigger_evals.json")
     check(isinstance(trigger, dict), "trigger_evals.json must be an object")
@@ -195,6 +205,8 @@ def validate_evals() -> None:
             "behavior-growth-rule-distillation",
             "behavior-no-forced-coaching",
             "behavior-offline-research-refusal",
+            "behavior-study-reflection",
+            "behavior-graduation-planning",
         ]:
             check(required_id in eval_ids, f"behavior_evals.json missing scenario: {required_id}")
         check(isinstance(evals, list) and len(evals) >= 4, "Need at least 4 behavior evals")
@@ -219,6 +231,8 @@ def validate_template() -> None:
         'id="export-profile"', 'data-copy="agents"',
         'data-copy="claude"', 'data-copy="cursorrules"', 'data-copy="handoff"',
         'data-copy="win"', 'data-copy="mac"', 'id="habit-editors"',
+        'id="review-form"', 'id="review-events"',
+        'id="future-form"', 'id="future-status"', 'id="future-milestones"',
     ]:
         check(marker in text, f"Template missing interaction marker: {marker}")
     make_svg = re.search(r"function makeSvg\([^)]*\)\s*\{(.*?)\n\}", text, re.S)
@@ -231,7 +245,11 @@ def validate_template() -> None:
     check('"- 修改画像后运行 scripts/render_dashboard.py' not in text, "Exported rules must not use a bare render script path")
 
     check(not re.search(r"\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b", text), "Dashboard must not use unsafe HTML insertion APIs")
-    for marker in ["实测相关性", "先验结构传导", "pearson", "learned_rules", "habits_snapshot"]:
+    check('inferHabitSnapshot' not in text, "Review form must not infer habit-score changes without explicit evidence")
+    check('const snapshot = {...state.habits_radar};' in text, "Review form must keep habit scores unchanged")
+    check('evidence_type:"user_confirmed"' in text, "Manual rules must use a schema-valid evidence_type")
+    check('if (state.maturity_level === "L3_architect") state.maturity_level = "L3_launch";' in text, "Launch planning must not promote L2 users automatically")
+    for marker in ["实测相关性", "先验结构传导", "pearson", "learned_rules", "habits_snapshot", "learning_events", "launch_plan", "L3_launch", "launchDraft", "confirm-future", "日期已留待确认", "复盘记录或里程碑已达上限", "state.milestones.length < 30"]:
         check(marker in text, f"Dashboard missing growth/correlation marker: {marker}")
     check('class="graph-mobile-hint"' in text and "窄屏可左右滑动查看完整图谱" in text, "Dashboard must include the narrow-screen graph hint")
 
@@ -344,6 +362,19 @@ def validate_xss() -> None:
     malicious["milestones"] = [{
         "date": "2026-12-08", "event_type": "rule_milestone", "title": payloads[0], "detail": payloads[1]
     }]
+    malicious["learning_events"] = [{
+        "date": "2026-12-08", "source": "conversation", "platform": payloads[0], "agent": payloads[1],
+        "notes": payloads[2], "takeaways": [payloads[0]], "blocks": [payloads[1]],
+        "evidence": [payloads[2]], "next_step": {"action": payloads[0], "owner": "我", "due_date": "2026-12-09", "status": "pending"}
+    }]
+    malicious["launch_plan"] = {
+        "grad_track": "employment", "employment": True, "current_offer": False,
+        "current_internship": False, "current_project": True, "target_industry": payloads[0],
+        "weekly_hours": 8, "horizon_days": 90,
+        "milestones": [{"title": payloads[0], "due_date": None, "status": "pending", "acceptance": payloads[1]}],
+        "gap_analysis": [payloads[1]],
+        "direction_options": [{"title": payloads[0], "fit": payloads[1], "next_step": payloads[2]}]
+    }
     with tempfile.TemporaryDirectory(prefix="told-you-") as temp:
         temp_path = Path(temp)
         profile_path = temp_path / "malicious.json"
@@ -378,7 +409,7 @@ def validate_xss() -> None:
 
 def validate_readme() -> None:
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    for phrase in ["一键让你的 AI Agent 自动安装", "install_skill.py", "首次建档", "日常复盘与规则沉淀", "方向切换", "模糊指令改写", "dashboard.html", "L1", "L3", "知识图谱"]:
+    for phrase in ["一键让你的 AI Agent 自动安装", "install_skill.py", "首次建档", "日常复盘与规则沉淀", "方向切换", "模糊指令改写", "学情会话复盘", "毕业去向规划", "dashboard.html", "L1", "L3_launch", "知识图谱", "commands/tell-you.md", "/tell-you", "distill_conversation.py", "review_playbook.md", "career_launch_profile.json"]:
         check(phrase in text, f"README.md missing required usage content: {phrase}")
     check(not re.search(r"变更历史|修订记录|Changelog", text, re.I), "README.md must not contain a change history")
     check('python3 -B "<repo-path>/scripts/install_skill.py"' in text, "README must include macOS/Linux installer commands")
@@ -432,6 +463,19 @@ def validate_install_skill() -> None:
         forced = run("--target", "claude", "--force")
         check(forced.returncode == 0, f"Forced reinstall failed: {forced.stderr.strip()}")
         check(not list(installed.rglob("__pycache__")), "Installed skill must not contain __pycache__")
+        check((installed / "docs" / "tell-you-command.md").is_file(), "Installed skill must include command documentation")
+        check((installed / "templates" / "learning_brief.template.md").is_file(), "Installed skill must include the learning brief template")
+        check((installed / "templates" / "launch_plan.template.md").is_file(), "Installed skill must include the launch plan template")
+        check((installed / "references" / "review_playbook.md").is_file(), "Installed skill must include the review playbook")
+        command_file = home / ".claude" / "commands" / "tell-you.md"
+        check(command_file.is_file(), "Claude install must copy the /tell-you command entry")
+        shutil.rmtree(installed)
+        command_file.write_text("USER CUSTOM COMMAND\n", encoding="utf-8")
+        preserved = run("--target", "claude")
+        check(preserved.returncode == 0, f"Install with existing custom command failed: {preserved.stderr.strip()}")
+        check(command_file.read_text(encoding="utf-8") == "USER CUSTOM COMMAND\n", "Installer must preserve an existing /tell-you command without --force")
+        replaced = run("--target", "claude", "--force")
+        check(replaced.returncode == 0 and command_file.read_text(encoding="utf-8") != "USER CUSTOM COMMAND\n", "--force must replace an existing /tell-you command")
 
         sensitive_source = temp_path / "sensitive-source"
         (sensitive_source / "scripts").mkdir(parents=True)
@@ -476,6 +520,89 @@ def validate_install_skill() -> None:
         check("overlapping" in outer.stderr, "Inner-destination rejection must explain the path overlap")
         check((outer_source / "SKILL.md").is_file(), "Outer source must survive rejected --force install")
 
+def validate_review_assets() -> None:
+    required = [
+        ROOT / "references" / "review_playbook.md",
+        ROOT / "docs" / "tell-you-command.md",
+        ROOT / "templates" / "learning_brief.template.md",
+        ROOT / "templates" / "launch_plan.template.md",
+        ROOT / "scripts" / "distill_conversation.py",
+    ]
+    for path in required:
+        check(path.is_file(), f"Missing v0.3 review asset: {path}")
+    if all(path.is_file() for path in required[:4]):
+        for path in required[:2]:
+            text = path.read_text(encoding="utf-8")
+            check("## TOC" in "\n".join(text.splitlines()[:8]), f"{path.name} must start with a TOC")
+            check("\ufffd" not in text, f"{path.name} contains U+FFFD")
+        playbook = required[0].read_text(encoding="utf-8")
+        for phrase in ["收获", "卡点", "证据", "下一步", "复盘", "追问禁区", "无内容兜底", "脱敏", "learning_events"]:
+            check(phrase in playbook, f"review_playbook.md missing section: {phrase}")
+    script = ROOT / "scripts" / "distill_conversation.py"
+    if not script.is_file():
+        return
+    check("due_date = date_from_text(action)" in script.read_text(encoding="utf-8") and "date_from_text(transcript)" not in script.read_text(encoding="utf-8"), "Importer must only derive due dates from the next action")
+    with tempfile.TemporaryDirectory(prefix="told-you-distill-") as temp:
+        temp_path = Path(temp)
+        profile_path = temp_path / "user_profile.json"
+        profile = load_json(ROOT / "examples" / "undergrad_cs_profile.json")
+        if not isinstance(profile, dict):
+            return
+        profile_path.write_text(json.dumps(profile, ensure_ascii=False), encoding="utf-8")
+        profile_before = profile_path.read_bytes()
+        transcript = temp_path / "session.txt"
+        transcript.write_text(
+            "user: 今天学会了先拆问题再复现，完成了实验日志。\n"
+            "assistant: 已记录。\n"
+            "user: 卡在第二组参数，下一步是补齐对照实验。课程作业截止日期：2026-12-01。\n",
+            encoding="utf-8",
+        )
+        brief = temp_path / "learning_brief.md"
+        command = [sys.executable, "-B", str(script), "--transcript", str(transcript), "--profile", str(profile_path), "--date", "2026-12-09", "--out", str(brief)]
+        first = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(first.returncode == 0, f"distill_conversation.py failed: {first.stderr.strip()}")
+        check(brief.is_file(), "distill_conversation.py must write a learning brief")
+        check(profile_path.read_bytes() == profile_before, "distill_conversation.py must not persist an unconfirmed event")
+        draft_path = temp_path / "learning_event_draft.json"
+        check(draft_path.is_file(), "distill_conversation.py must write a pending event draft")
+        if draft_path.is_file():
+            draft = load_json(draft_path)
+            check(isinstance(draft, dict) and draft.get("pending_confirmation") is True, "Event draft must be marked pending_confirmation")
+            check(isinstance(draft, dict) and draft.get("platform") == "待确认" and draft.get("agent") == "待确认", "Importer must not fabricate platform or agent metadata")
+            check(isinstance(draft, dict) and draft.get("next_step", {}).get("due_date") is None, "Importer must not fabricate a due date")
+        second = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(second.returncode == 0, f"distill_conversation.py repeat failed: {second.stderr.strip()}")
+        check(profile_path.read_bytes() == profile_before, "Repeated import must leave the profile unchanged")
+        jsonl = temp_path / "session.jsonl"
+        jsonl.write_text(
+            json.dumps({"role": "user", "content": "今天完成了复现实验。"}, ensure_ascii=False) + "\n" +
+            json.dumps({"role": "assistant", "content": "已记录。"}, ensure_ascii=False) + "\n" +
+            json.dumps({"role": "user", "content": "下一步是补充消融实验。"}, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        jsonl_brief = temp_path / "learning_brief_jsonl.md"
+        imported = subprocess.run(
+            [sys.executable, "-B", str(script), "--transcript", str(jsonl), "--profile", str(profile_path), "--date", "2026-12-09", "--out", str(jsonl_brief)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        check(imported.returncode == 0, f"JSONL import failed: {imported.stderr.strip()}")
+        check(jsonl_brief.is_file() and "今天完成了复现实验" in jsonl_brief.read_text(encoding="utf-8"), "JSONL user messages must be extracted")
+        check(profile_path.read_bytes() == profile_before, "JSONL import must also leave the profile unchanged")
+        nested = temp_path / "nested.jsonl"
+        nested.write_text(
+            json.dumps({"message":{"role":"user","content":[{"type":"text","text":"今天完成嵌套会话复盘。"}]}}, ensure_ascii=False) + "\n" +
+            json.dumps({"message":{"role":"assistant","content":[{"type":"text","text":"已记录。"}]}}, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        nested_brief = temp_path / "nested_brief.md"
+        nested_run = subprocess.run(
+            [sys.executable, "-B", str(script), "--transcript", str(nested), "--profile", str(profile_path), "--date", "2026-12-09", "--out", str(nested_brief)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        check(nested_run.returncode == 0 and nested_brief.is_file() and "今天完成嵌套会话复盘" in nested_brief.read_text(encoding="utf-8"), "Nested Claude JSONL message/content blocks must be supported")
+
+
+
 def main() -> int:
     validate_skill_md()
     validate_references()
@@ -487,6 +614,7 @@ def main() -> int:
     validate_xss()
     validate_readme()
     validate_install_skill()
+    validate_review_assets()
     if ERRORS:
         print(f"FAILED: {len(ERRORS)} issue(s) across {CHECKS} checks")
         for error in ERRORS:
@@ -502,9 +630,10 @@ def main() -> int:
     print("- invalid profile rejection and malicious habit-key rejection")
     print("- malicious profile XSS escaping and JSON round-trip")
 
-    print("- v0.1 backward compatibility and v0.2 growth examples")
-    print("- knowledge graph, Pearson/prior markers, and safe DOM rendering")
+    print("- v0.1 backward compatibility, v0.2 growth, and v0.3 launch examples")
+    print("- knowledge graph, review, graduation planning, and safe DOM rendering")
     print("- README one-click install and isolated installer safety tests")
+    print("- review playbook, command docs, templates, and deterministic conversation import")
 
 if __name__ == "__main__":
     raise SystemExit(main())

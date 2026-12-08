@@ -132,6 +132,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .graph-wrap{min-width:0;border:1px solid var(--line);border-radius:14px;background:radial-gradient(circle at center,#fff 0,#fff 60%,#FAF9F6 100%);overflow:hidden}
 .graph-mobile-hint{display:none;grid-column:1/-1;margin:0 0 8px;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:720px){.graph-mobile-hint{display:block}}
+.review-event{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#FCFBF8;min-width:0}.review-event p{margin:0;line-height:1.7}.review-meta,.review-chips{display:flex;flex-wrap:wrap;gap:6px;color:var(--muted);font-size:12px}.review-chips .pill{max-width:100%}#coach-prompt{padding:14px;border-left:3px solid var(--accent);background:#F5F1EA;border-radius:0 12px 12px 0;margin-bottom:14px;display:grid;gap:6px}#coach-prompt p{margin:0;line-height:1.7}.future-status-card{display:grid;gap:6px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#FCFBF8}.direction-option{padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}.direction-option p,.direction-option small{display:block;margin:6px 0 0;line-height:1.6}
 #knowledge-graph{display:block;width:100%;height:auto;min-height:320px}
 .graph-node{cursor:pointer;transition:opacity .15s ease}
 .graph-node.dim{opacity:.16}
@@ -168,6 +169,27 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .timeline p{margin:3px 0 0;color:var(--muted);font-size:12px}
 @media(max-width:1050px){.graph-layout{grid-template-columns:1fr}.growth-grid{grid-template-columns:1fr}.correlation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.correlation-grid{grid-template-columns:1fr}.rule-row{grid-template-columns:1fr}.graph-wrap{overflow:auto}#knowledge-graph{min-width:620px}.top-meta{flex-wrap:wrap;justify-content:flex-end}}
+.review-grid,.future-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:18px}
+.review-form{display:grid;gap:12px}
+.review-form .field{display:grid;gap:6px}
+.review-form label{color:var(--muted);font-size:12px}
+.review-form input,.review-form select,.review-form textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:#FCFBF8;color:var(--ink);padding:10px 12px;outline:none}
+.review-form textarea{min-height:92px;resize:vertical}
+.review-form input:focus,.review-form select:focus,.review-form textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(217,119,87,.12)}
+.check-row{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:12px}
+.check-row label{display:inline-flex;align-items:center;gap:6px}
+.coach-card{border:1px solid #E8C8BA;background:#F8EAE3;border-radius:14px;padding:18px}
+.coach-card h3{margin:6px 0 8px}
+.coach-card p{margin:0;color:#6B4A3E;line-height:1.7}
+.future-status{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.future-milestones{display:grid;gap:10px}
+.future-milestone{display:grid;grid-template-columns:minmax(0,1fr) 150px 110px;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:#FCFBF8}
+.future-milestone input[type=date]{width:150px;border:1px solid var(--line);border-radius:8px;padding:7px;background:#fff;color:var(--ink)}
+.future-milestone select{width:110px;border:1px solid var(--line);border-radius:8px;padding:7px;background:#fff;color:var(--ink)}
+.future-milestone strong{overflow-wrap:anywhere}
+@media(max-width:1050px){.review-grid,.future-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.future-milestone{grid-template-columns:1fr}.future-milestone input[type=date],.future-milestone select{width:100%}.review-meta,.review-chips{flex-direction:column}}
+
 </style>
 </head>
 <body>
@@ -183,7 +205,9 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       <button data-view="models"><span class="num">03</span>模型与思考矩阵</button>
       <button data-view="prompts"><span class="num">04</span>模糊指令改写</button>
       <button data-view="growth"><span class="num">05</span>生长与规则</button>
-      <button data-view="rules"><span class="num">06</span>规则包与画像导出</button>
+      <button data-view="review"><span class="num">06</span>学情会话复盘</button>
+      <button data-view="future"><span class="num">07</span>毕业去向规划</button>
+      <button data-view="rules"><span class="num">08</span>规则包与画像导出</button>
     </nav>
     <div class="side-note">先探测，再追问。页面只保存你确认的偏好，不替你做决定。</div>
   </aside>
@@ -263,6 +287,69 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       <article class="bento card"><strong>规则生命周期</strong><p>active 表示正在执行；paused 表示暂时停用；graduated 表示已内化。状态变化会立即重绘知识图谱，并同步到导出的规则包与画像。</p></article>
     </section>
 
+    <section class="view" id="view-review">
+      <div class="section-head"><div><h2>学情会话复盘舱</h2><p>一次只记一条真实学习事件：收获、卡点、证据与下一步。保存后同步画像、图谱和规则包。</p></div><span class="pill">/tell-you</span></div>
+      <div class="review-grid">
+        <article class="bento card">
+          <form id="review-form" class="review-form">
+            <div class="grid three">
+              <div class="field"><label for="review-date">日期</label><input id="review-date" type="date" required></div>
+              <div class="field"><label for="review-source">来源</label><select id="review-source"><option value="manual">手动复盘</option><option value="conversation">会话导入</option></select></div>
+              <div class="field"><label for="review-platform">平台</label><input id="review-platform" maxlength="60" placeholder="例如：Claude Code"></div>
+            </div>
+            <div class="field"><label for="review-agent">Agent</label><input id="review-agent" maxlength="80" placeholder="例如：Codex"></div>
+            <div class="field"><label for="review-experience">今天经历了什么</label><textarea id="review-experience" maxlength="4000" required placeholder="只写事实：做了什么、卡在哪里、看到什么结果"></textarea></div>
+            <div class="check-row">
+              <label><input type="checkbox" id="takeaway-enabled"> 追加一条收获</label>
+              <label><input type="checkbox" id="block-enabled"> 追加一个卡点</label>
+              <label><input type="checkbox" id="evidence-enabled"> 追加一条证据</label>
+            </div>
+            <div class="field"><label for="review-chip">收获 / 卡点 / 证据</label><input id="review-chip" maxlength="300" placeholder="例如：完成复现实验；日志在 outputs/run-12.log"></div>
+            <div class="grid two">
+              <div class="field"><label for="review-next-action">下一步动作</label><input id="review-next-action" maxlength="500" placeholder="例如：核对 5 个岗位 JD"></div>
+              <div class="field"><label for="review-next-owner">Owner</label><input id="review-next-owner" maxlength="80" value="我"></div>
+            </div>
+            <div class="field"><label for="review-next-due">截止日</label><input id="review-next-due" type="date"></div>
+            <button class="btn accent" type="submit">保存本次复盘并更新档案</button>
+          </form>
+        </article>
+        <article class="bento card">
+          <div class="kicker">ADAPTIVE COACH</div><h3>先回答一个诊断问题</h3>
+          <div id="coach-prompt" class="coach-card" aria-live="polite"></div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+          <div class="kicker">RECENT EVENTS</div><div id="review-events" class="stack"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="view" id="view-future">
+      <div class="section-head"><div><h2>毕业去向规划舱</h2><p>先选去向与目标行业，再生成 90 天差距分析与里程碑；日期未确认前不写入档案。</p></div><span class="pill">L3 launch</span></div>
+      <article class="bento card">
+        <form id="future-form" class="review-form">
+          <div class="grid three">
+            <div class="field"><label for="future-track">毕业去向</label><select id="future-track"><option value="employment">就业</option><option value="further_study">考研 / 留学</option><option value="civil_service">考公</option><option value="undecided">尚未决定</option></select></div>
+            <div class="field"><label for="future-industry">目标行业 / 岗位</label><input id="future-industry" maxlength="120" placeholder="例如：工业软件 / 算法工程"></div>
+            <div class="field"><label for="future-hours">每周可投入小时</label><input id="future-hours" type="number" min="0" max="80" value="8"></div>
+          </div>
+          <div class="check-row">
+            <label><input type="checkbox" id="future-offer"> 已有 offer</label>
+            <label><input type="checkbox" id="future-internship"> 已有实习</label>
+            <label><input type="checkbox" id="future-project"> 已有可展示项目</label>
+          </div>
+          <button class="btn accent" type="submit">生成毕业计划草稿</button>
+        </form>
+        <button class="btn primary" id="confirm-future" type="button">确认并写入画像</button>
+      </article>
+      <div class="section-head"><div><h2>差距、选项与里程碑</h2><p>里程碑日期可留待确认；确认写入画像前，所有修改只作用于草稿。</p></div></div>
+      <div id="future-status" class="future-status"></div>
+      <div class="future-grid">
+        <article class="bento card"><div class="kicker">GAP ANALYSIS</div><h3>当前差距</h3><div id="future-gaps" class="stack"></div></article>
+        <article class="bento card"><div class="kicker">DIRECTION OPTIONS</div><h3>备选路径</h3><div id="future-options" class="stack"></div></article>
+      </div>
+      <article class="bento card" style="margin-top:18px"><div class="kicker">90-DAY MILESTONES</div><h3>里程碑时间线</h3><div id="future-milestones" class="future-milestones"></div></article>
+    </section>
+
+
     <section class="view" id="view-rules">
       <div class="grid two">
         <article class="bento card">
@@ -301,15 +388,24 @@ const HABIT_LABELS = {model_selection:"模型选择",thinking_control:"思考控
 const TRACKS = {homework:"写作业讲题",ppt_writing:"PPT 与文字",research:"学术科研"};
 const TIERS = {light:"轻量速答",balanced:"均衡主力",flagship:"深度推理旗舰"};
 const DEPTHS = {off:"关",low:"低",medium:"中",high:"高"};
-const MATURITY_LABELS = {L1_starter:"L1 入门",L2_builder:"L2 熟练",L3_architect:"L3 进阶"};
+const MATURITY_LABELS = {L1_starter:"L1 入门",L2_builder:"L2 熟练",L3_architect:"L3 进阶",L3_launch:"L3 毕业准备"};
+const REVIEW_SOURCE_LABELS = {manual:"手动复盘",conversation:"会话导入"};
+const LAUNCH_TRACK_LABELS = {employment:"就业",further_study:"考研 / 留学",civil_service:"考公",undecided:"尚未决定"};
+const MILESTONE_STATUS_LABELS = {pending:"未完成",done:"已完成"};
+const REVIEW_KEYS = ["takeaways","blocks","evidence","next_steps"];
+const HABIT_FIELDS = [...HABITS];
 const NODE_COLORS = {direction:"#D97757",habit:"#2563EB",rule:"#15803D",agent:"#7C3AED",env:"#B45309"};
 const PRIOR_COUPLINGS = [["workspace_hygiene","session_context",0.9],["session_context","prompt_clarity",0.85],["model_selection","thinking_control",0.8],["thinking_control","model_selection",0.7]];
 const HABIT_ADVICE = {model_selection:"先按任务风险选能力档，再决定是否升级模型。",thinking_control:"简单任务关思考，复杂任务给验证标准而不是盲目拉满。",workspace_hygiene:"先建 raw / work / outputs 三层目录，再开始找材料。",session_context:"一会话一目标，跨天用 3 行交接单恢复状态。",prompt_clarity:"把目标、材料、约束、验收写全，再让 Agent 先复述。"};
 state.maturity_level ||= "L1_starter";
 state.active_focus ||= null;
 state.learned_rules ||= [];
+state.learned_rules.forEach(rule => { rule.evidence_type ||= "user_confirmed"; });
 state.milestones ||= [];
+state.milestones.forEach(m => { m.status ||= "pending"; });
+state.learning_events ||= [];
 state.daily_reflections ||= [];
+let launchDraft = null;
 let dirty = false;
 let toastTimer;
 const $ = (id) => document.getElementById(id);
@@ -361,7 +457,7 @@ function renderHeader() {
   $("primary-track").textContent = TRACKS[state.prescription.primary_track] || "待确认";
   $("primary-track-note").textContent = `赛道权重 ${trackWeight(state.prescription.primary_track)} · 先完成一个可验收的小闭环`;
   $("next-move").textContent = state.prescription.next_actions?.[0] || "确认今天最重要的一项任务";
-  $("growth-title").textContent = state.maturity_level === "L3_architect" ? "把高频流程孵化成个人 Skill" : state.maturity_level === "L2_builder" ? "稳定复用方法，继续减少基础提醒" : "先跑通一个小闭环，再沉淀第一条规则";
+  $("growth-title").textContent = state.maturity_level === "L3_launch" ? "用毕业去向牵引能力证据" : state.maturity_level === "L3_architect" ? "把高频流程孵化成个人 Skill" : state.maturity_level === "L2_builder" ? "稳定复用方法，继续减少基础提醒" : "先跑通一个小闭环，再沉淀第一条规则";
   $("growth-copy").textContent = state.active_focus?.switch_reason || "每次复盘只记录可观察的行为变化；方向切换时保留已有习惯与规则，不归零。";
   $("growth-focus").textContent = focusTitle;
   $("growth-horizon").textContent = state.active_focus?.horizon || "本阶段";
@@ -599,6 +695,184 @@ function renderFocus() {
     el("span", {class:"dot"}), el("div", {}, [el("strong", {text:HABIT_LABELS[key] || key}), el("span", {text:`当前 ${state.habits_radar[key] || 1}/5；先做一个可观察的小改变。`})])
   ]))));
 }
+function localDate(date = new Date()) {
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+function addDays(dateText, days) {
+  const date = new Date(`${dateText}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  return localDate(date);
+}
+function renderReview() {
+  const dateInput = $("review-date");
+  if (!dateInput.value) dateInput.value = localDate();
+  const coach = $("coach-prompt");
+  coach.replaceChildren();
+  const latest = state.learning_events[state.learning_events.length - 1];
+  if (!latest) {
+    coach.append(el("p", {text:"先记录今天一次真实学习经历。你当时最想解决的一个问题是什么？"}));
+  } else {
+    const focus = latest.blocks[0] || latest.takeaways[0] || latest.next_step.action;
+    coach.append(el("p", {text:`关于「${focus}」，你当时试到哪一步？如果重来一次，你会先改哪一个动作？`}));
+    coach.append(el("small", {class:"muted", text:`依据 ${latest.date} · ${REVIEW_SOURCE_LABELS[latest.source] || latest.source} · ${latest.platform} / ${latest.agent}`}));
+  }
+  const host = $("review-events");
+  host.replaceChildren();
+  if (!state.learning_events.length) {
+    host.append(el("div", {class:"empty", text:"暂无复盘事件。保存第一条后，这里会显示来源、平台、Agent、收获、卡点与下一步。"}));
+    return;
+  }
+  for (const item of [...state.learning_events].reverse().slice(0, 6)) {
+    const chips = [
+      ...item.takeaways.map((value) => el("span", {class:"pill good", text:`收获 · ${value}`})),
+      ...item.blocks.map((value) => el("span", {class:"pill warm", text:`卡点 · ${value}`})),
+      ...item.evidence.map((value) => el("span", {class:"pill", text:`证据 · ${value}`}))
+    ];
+    host.append(el("article", {class:"review-event"}, [
+      el("div", {class:"review-meta"}, [el("time", {text:item.date}), el("span", {text:REVIEW_SOURCE_LABELS[item.source] || item.source}), el("span", {text:item.platform}), el("span", {text:item.agent})]),
+      el("p", {text:item.notes}),
+      el("div", {class:"review-chips"}, chips),
+      el("p", {class:"muted", text:`下一步：${item.next_step.action} · ${item.next_step.owner} · ${item.next_step.due_date} · ${MILESTONE_STATUS_LABELS[item.next_step.status] || item.next_step.status}`})
+    ]));
+  }
+}
+function saveReview(event) {
+  event.preventDefault();
+  const date = $("review-date").value;
+  const notes = $("review-experience").value.trim();
+  if (!date || !notes) { toast("日期和真实经历必填", true); return; }
+  if (state.learning_events.length >= 200 || state.milestones.length >= 30) { toast("复盘记录或里程碑已达上限；请先归档旧档案", true); return; }
+  const source = $("review-source").value;
+  const platform = $("review-platform").value.trim().slice(0, 60) || "本地工作台";
+  const agent = $("review-agent").value.trim().slice(0, 80) || state.agents[0] || "Told You";
+  const chip = $("review-chip").value.trim().slice(0, 300);
+  const takeaways = [], blocks = [], evidence = [];
+  if ($("takeaway-enabled").checked && chip) takeaways.push(chip);
+  if ($("block-enabled").checked && chip) blocks.push(chip);
+  if ($("evidence-enabled").checked && chip) evidence.push(chip);
+  const action = $("review-next-action").value.trim().slice(0, 500) || "确认下一次复盘重点";
+  const owner = $("review-next-owner").value.trim().slice(0, 80) || "我";
+  const due = $("review-next-due").value || addDays(date, 7);
+  const item = {date, source, platform, agent, notes, takeaways, blocks, evidence, next_step:{action, owner, due_date:due, status:"pending"}};
+  const snapshot = {...state.habits_radar};
+  state.learning_events.push(item);
+  state.daily_reflections.push({date, summary:`${source === "conversation" ? "会话导入" : "手动复盘"}：${notes.slice(0, 240)}`, habits_snapshot:{...snapshot}, changes:{learning_event:item}, next_step:`${action}（${owner}，${due}）`.slice(0,500)});
+  state.milestones.push({date, event_type:"review", title:"学习复盘", detail:notes.slice(0, 240)});
+  setDirty();
+  $("review-experience").value = ""; $("review-chip").value = ""; $("review-next-action").value = ""; $("review-next-due").value = "";
+  ["takeaway-enabled", "block-enabled", "evidence-enabled"].forEach((id) => { $(id).checked = false; });
+  renderReview(); renderHeader(); renderKnowledgeGraph(); renderHabitBars(); renderCorrelation(); renderHabitEditors(); renderFocus(); renderGrowth();
+  toast("复盘已更新到内存档案；导出 JSON 后落盘");
+}
+function launchMilestones(track, start) {
+  const plans = {
+    employment: [[7,"完成 5 个目标岗位 JD 对照"],[30,"产出 1 个可展示项目"],[60,"完成 2 轮模拟面试"],[90,"投递并复盘 10 个目标岗位"]],
+    further_study: [[7,"确认 3 所目标院校与科目"],[30,"完成基础能力诊断"],[60,"完成一轮真题或作品集"],[90,"完成一次全真模拟申请"]],
+    civil_service: [[7,"确认目标岗位与考试科目"],[30,"完成行测 / 申论基础诊断"],[60,"完成 4 套专项练习"],[90,"完成一次全真模考"]],
+    undecided: [[7,"列出 3 个候选方向"],[30,"访谈 2 位从业者或学长"],[60,"完成 2 个两周小实验"],[90,"基于证据确定主方向"]]
+  };
+  const acceptance = {
+    employment:["形成 5 个岗位要求与自身证据的对照表","完成一个可展示项目与复现说明","完成 2 轮模拟面试并更新表达","完成 10 个岗位投递与反馈复盘"],
+    further_study:["形成 3 所目标院校与科目要求清单","完成基础能力诊断与差距清单","完成一轮真题或作品集并复盘","完成一次全真模拟申请并复盘"],
+    civil_service:["形成目标岗位与考试科目清单","完成行测 / 申论基础诊断","完成 4 套专项练习并复盘","完成一次全真模考与复盘"],
+    undecided:["列出 3 个候选方向与证据","完成 2 位从业者或学长访谈","完成 2 个两周小实验","基于证据确定主方向"]
+  };
+  return (plans[track] || plans.undecided).map(([day, title], index) => ({title, due_date:null, status:"pending", acceptance:(acceptance[track] || acceptance.undecided)[index]}));
+}
+function buildLaunchPlan(track, industry, hours, flags) {
+  const start = localDate();
+  const gaps = HABITS.filter((key) => state.habits_radar[key] < 3).map((key) => `${HABIT_LABELS[key]}仅 ${state.habits_radar[key]}/5：${HABIT_ADVICE[key]}`);
+  if (track === "employment") {
+    if (!flags.project) gaps.push("尚无可展示项目：先做一个能体现目标岗位能力的小成果。");
+    if (!flags.internship) gaps.push("缺少实习证据：用项目、竞赛或开源贡献补足可验证经历。");
+    if (!flags.offer) gaps.push(" Offer 尚未确认：先扩大岗位样本，再据反馈调整策略。");
+  }
+  if (!gaps.length) gaps.push("当前五维基础较好；下一步聚焦目标行业证据与真实反馈。");
+  const options = track === "employment" ? [
+    {title:"本专业直接就业", fit:`依托 ${state.major} 与 ${state.sub_direction || "现有方向"} 的项目证据。`, next_step:"整理 3 个最相关项目与岗位关键词。"},
+    {title:"相邻技术 / 产品岗位", fit:"复用分析与执行能力，补足行业工具链。", next_step:"访谈 1 位目标岗位从业者并记录技能差距。"},
+    {title:"科研 / 深造作为备选", fit:"保留研究训练路径，避免单一选择风险。", next_step:"列出 2 个可联系导师与 1 份研究计划草案。"}
+  ] : [
+    {title:LAUNCH_TRACK_LABELS[track], fit:"与当前专业方向和可投入时间匹配。", next_step:"先完成一次基础诊断，再确定周计划。"},
+    {title:"先就业再转向目标方向", fit:"用真实工作验证兴趣与能力。", next_step:"寻找 2 个入门岗位并记录要求。"},
+    {title:"延长准备周期", fit:"当周投入不足 6 小时时优先保证基础。", next_step:"把周投入提高到 6 小时后再扩展任务。"}
+  ];
+  return {
+    grad_track:track, employment:track === "employment", current_offer:flags.offer, current_internship:flags.internship, current_project:flags.project,
+    target_industry:industry, weekly_hours:hours, horizon_days:90, milestones:launchMilestones(track, start), gap_analysis:gaps.slice(0, 20), direction_options:options
+  };
+}
+function renderFuture() {
+  const plan = launchDraft || state.launch_plan;
+  const isDraft = Boolean(launchDraft);
+  const status = $("future-status");
+  const gaps = $("future-gaps");
+  const options = $("future-options");
+  const milestones = $("future-milestones");
+  $("confirm-future").disabled = !launchDraft;
+  status.replaceChildren(); gaps.replaceChildren(); options.replaceChildren(); milestones.replaceChildren();
+  if (!plan) {
+    status.append(el("div", {class:"empty", text:"尚未生成毕业计划。选择去向与目标行业后，先获得一版 90 天差距分析。"}));
+    gaps.append(el("p", {class:"muted", text:"生成后会结合当前五维习惯给出差距。"}));
+    options.append(el("p", {class:"muted", text:"至少保留主路径与两个备选方向。"}));
+    milestones.append(el("p", {class:"muted", text:"日期可留待确认，状态可在此直接调整。"}));
+    return;
+  }
+  $("future-track").value = plan.grad_track;
+  $("future-industry").value = plan.target_industry || "";
+  $("future-hours").value = plan.weekly_hours;
+  $("future-offer").checked = Boolean(plan.current_offer);
+  $("future-internship").checked = Boolean(plan.current_internship);
+  $("future-project").checked = Boolean(plan.current_project);
+  const done = plan.milestones.filter((item) => item.status === "done").length;
+  status.append(el("div", {class:"future-status-card"}, [
+    el("span", {class:"pill warm", text:isDraft ? "草稿 · 未写入画像" : (LAUNCH_TRACK_LABELS[plan.grad_track] || plan.grad_track)}),
+    el("strong", {text:plan.target_industry || "目标行业待确认"}),
+    el("span", {text:`每周 ${plan.weekly_hours} 小时 · ${plan.horizon_days} 天 · 已完成 ${done}/${plan.milestones.length}`})
+  ]));
+  for (const gap of plan.gap_analysis) gaps.append(el("div", {class:"finding warn"}, [el("span", {class:"dot"}), el("span", {text:gap})]));
+  for (const option of plan.direction_options) options.append(el("article", {class:"direction-option"}, [el("strong", {text:option.title}), el("p", {text:option.fit}), el("small", {text:`下一步：${option.next_step}`})]));
+  for (const [index, item] of plan.milestones.entries()) {
+    const date = el("input", {type:"date", value:item.due_date || "", "aria-label":`${item.title} 日期`});
+    date.addEventListener("change", () => {
+      item.due_date = date.value || null;
+      if (!isDraft) setDirty();
+      toast(item.due_date ? "里程碑日期已更新" : "日期已留待确认");
+    });
+    const checkbox = el("input", {type:"checkbox", checked:item.status === "done" ? "checked" : null, "aria-label":`${item.title} 完成状态`});
+    checkbox.addEventListener("change", () => { item.status = checkbox.checked ? "done" : "pending"; if (!isDraft) setDirty(); renderFuture(); });
+    milestones.append(el("div", {class:"future-milestone"}, [
+      el("time", {text:`D${index + 1}`}),
+      el("div", {}, [el("strong", {text:item.title}), el("small", {text:item.acceptance || "验收标准待补充"}), date]),
+      el("span", {class:`pill ${item.status === "done" ? "good" : ""}`, text:MILESTONE_STATUS_LABELS[item.status]}),
+      checkbox
+    ]));
+  }
+}
+function saveFuture(event) {
+  event.preventDefault();
+  const track = $("future-track").value;
+  const industry = $("future-industry").value.trim().slice(0, 120) || "待确认";
+  const hours = Math.max(0, Math.min(80, Number($("future-hours").value) || 0));
+  const flags = {offer:$("future-offer").checked, internship:$("future-internship").checked, project:$("future-project").checked};
+  launchDraft = buildLaunchPlan(track, industry, hours, flags);
+  renderFuture(); toast("毕业计划草稿已生成；确认后才写入画像");
+}
+function confirmFuture() {
+  if (!launchDraft) return;
+  state.launch_plan = structuredClone(launchDraft);
+  launchDraft = null;
+  if (state.maturity_level === "L3_architect") state.maturity_level = "L3_launch";
+  state.active_focus = {title:`毕业去向准备：${LAUNCH_TRACK_LABELS[state.launch_plan.grad_track]}`, custom_track:state.launch_plan.target_industry.slice(0,60), horizon:"90 天", updated_at:new Date().toISOString()};
+  let milestoneAdded = false;
+  if (state.maturity_level === "L3_launch" && state.milestones.length < 30 && !state.milestones.some((item) => item.event_type === "level_up" && item.title === "进入 L3 毕业准备")) {
+    state.milestones.push({date:localDate(), event_type:"level_up", title:"进入 L3 毕业准备", detail:`确认 ${LAUNCH_TRACK_LABELS[state.launch_plan.grad_track]} 90 天计划。`, status:"pending"});
+    milestoneAdded = true;
+  }
+  setDirty(); renderHeader(); renderKnowledgeGraph(); renderGrowth(); renderFuture(); toast(milestoneAdded ? "毕业计划已写入画像；导出 JSON 后落盘" : "毕业计划已写入；里程碑已满，未追加晋级记录");
+}
+
 function renderGrowth() {
   const ruleHost = $("rule-list");
   ruleHost.replaceChildren();
@@ -697,7 +971,10 @@ function ruleText(kind) {
     `- 用户：${stageLabel(state.stage)}，${state.major}，方向 ${state.sub_direction || "待细化"}。`,
     `- 成长等级：${MATURITY_LABELS[state.maturity_level] || MATURITY_LABELS.L1_starter}；主攻：${state.active_focus?.title || TRACKS[state.prescription.primary_track]}。`,
     `- 主赛道：${TRACKS[state.prescription.primary_track]}；下一步：${state.prescription.next_actions?.[0] || "确认任务"}。`,
-    "- 每轮只问一组前沿问题，并给推荐答案；能探测的环境事实不询问。",
+    "- 复盘从真实经历开始：先问一个问题，再按复述、收获 / 卡点标签、最小下一步推进；一次只问一组。",
+    "- 复盘必须附发生平台、所用 Agent、发生时间与下一步 owner；不要凭空补全经历。",
+    "- 普通写代码或日常请求不强行拦截；仅在用户请求教练、复盘、成长诊断或规则沉淀时进入状态机。",
+    `- 毕业准备：${state.launch_plan ? `${LAUNCH_TRACK_LABELS[state.launch_plan.grad_track] || state.launch_plan.grad_track} / ${state.launch_plan.target_industry || "行业待定"}；90 天里程碑以 user_profile.json 为准。` : "尚未生成；需要时先确认就业 / 考研考公 / 未定与现状。"}`,
     "- 科研必须附真实 URL；不能联网时明确标注离线学科基线，不编造论文或 DOI。",
     "- 修改画像后刷新 dashboard.html（将 <skill-root> 与 <workspace> 替换为绝对路径）。",
     `- Windows: py "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"`,
@@ -739,7 +1016,7 @@ function exportProfile() {
   if (dirty) {
     const today = new Date().toISOString().slice(0,10);
     state.daily_reflections = state.daily_reflections || [];
-    state.daily_reflections.push({date:today, summary:"在 Told You 工作台中微调了画像。", habits_snapshot:{...state.habits_radar}, changes:{habits_radar:{...state.habits_radar}, agents:[...state.agents], major:state.major, sub_direction:state.sub_direction, learned_rules:state.learned_rules.length, milestones:state.milestones.length, maturity_level:state.maturity_level}, next_step:state.prescription.next_actions?.[0] || "确认下一步任务"});
+    state.daily_reflections.push({date:today, summary:"在 Told You 工作台中微调了画像。", habits_snapshot:{...state.habits_radar}, changes:{habits_radar:{...state.habits_radar}, agents:[...state.agents], major:state.major, sub_direction:state.sub_direction, learned_rules:state.learned_rules.length, milestones:state.milestones.length, learning_events:state.learning_events.length, launch_plan:Boolean(state.launch_plan), maturity_level:state.maturity_level}, next_step:state.prescription.next_actions?.[0] || "确认下一步任务"});
     dirty = false;
   }
   const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
@@ -764,7 +1041,10 @@ function resetEdits() {
   state.learned_rules = structuredClone(PROFILE.learned_rules || []);
   state.milestones = structuredClone(PROFILE.milestones || []);
   state.daily_reflections = structuredClone(PROFILE.daily_reflections || []);
-  dirty = false; renderEditors(); renderHeader(); renderKnowledgeGraph(); renderHabitBars(); renderCorrelation(); renderFocus(); renderGrowth(); toast("已撤销未导出改动");
+  state.learning_events = structuredClone(PROFILE.learning_events || []);
+  state.launch_plan = PROFILE.launch_plan ? structuredClone(PROFILE.launch_plan) : null;
+  launchDraft = null;
+  dirty = false; renderEditors(); renderHeader(); renderKnowledgeGraph(); renderHabitBars(); renderCorrelation(); renderFocus(); renderGrowth(); renderReview(); renderFuture(); toast("已撤销未导出改动");
 }
 function bind() {
   document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => {
@@ -785,7 +1065,7 @@ function bind() {
     const rule = $("new-rule").value.trim().slice(0,200);
     if (!rule) { toast("先写一条具体规则", true); return; }
     const evidence = $("new-rule-evidence").value.trim().slice(0,200) || "工作台手动添加";
-    state.learned_rules.push({id:`rule-${Date.now()}`, rule, habit_target:$("new-rule-target").value, source_evidence:evidence, status:"active", added_at:new Date().toISOString().slice(0,10)});
+    state.learned_rules.push({id:`rule-${Date.now()}`, rule, habit_target:$("new-rule-target").value, evidence_type:"user_confirmed", source_evidence:evidence, status:"active", added_at:new Date().toISOString().slice(0,10)});
     $("add-rule-form").reset();
     setDirty(); renderGrowth(); renderKnowledgeGraph(); toast("已加入个人规则；active 规则会进入跨 Agent 规则包");
   });
@@ -799,10 +1079,15 @@ function bind() {
       "验收：输出结构、格式、长度与检查清单；完成后用 3 条标准自检，并标出仍需我决定的事项。"
     ].join("\n");
   });
+  $("review-form").addEventListener("submit", saveReview);
+  $("future-form").addEventListener("submit", saveFuture);
+  $("confirm-future").addEventListener("click", confirmFuture);
+  $("future-offer").addEventListener("change", () => { $("future-internship").checked = false; $("future-project").checked = false; });
+  $("future-internship").addEventListener("change", () => { $("future-offer").checked = false; });
 }
 function init() {
   renderHeader(); renderFindings(); renderKnowledgeGraph(); renderHabitBars(); renderCorrelation(); renderHabitEditors(); renderFocus(); renderGrowth();
-  renderTracks(); renderModels(); renderRewrites(); renderEditors(); bind();
+  renderTracks(); renderModels(); renderRewrites(); renderReview(); renderFuture(); renderEditors(); bind();
 }
 init();
 </script>

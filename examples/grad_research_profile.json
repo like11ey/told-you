@@ -18,13 +18,13 @@
     "session_context": 2,
     "prompt_clarity": 4
   },
-  "maturity_level": "L2_builder",
+  "maturity_level": "L3_launch",
   "active_focus": {
-    "title": "完成可复现的复杂网络韧性实验",
-    "custom_track": "research",
-    "horizon": "2026-Q4",
-    "switch_reason": "从课程作业转入科研训练，保留目录卫生与来源核查习惯，不再从零开始。",
-    "updated_at": "2026-12-08T16:10:00+08:00"
+    "title": "完成毕业能力准备与就业选择",
+    "custom_track": "career_launch",
+    "horizon": "2027-06-30",
+    "switch_reason": "科研训练进入收尾，开始把可复现实验、项目表达与求职材料转成可验证的毕业能力证据。",
+    "updated_at": "2026-12-09T09:30:00+08:00"
   },
   "learned_rules": [
     {
@@ -32,6 +32,7 @@
       "rule": "科研建议必须逐条附真实来源 URL；无法联网时明确标注离线学科基线。",
       "habit_target": "prompt_clarity",
       "source_evidence": "多次复盘中重复出现来源核查遗漏。",
+      "evidence_type": "user_confirmed",
       "status": "active",
       "added_at": "2026-12-08"
     },
@@ -40,6 +41,7 @@
       "rule": "每次实验结束前保存配置、随机种子、运行命令和 3 行交接单。",
       "habit_target": "session_context",
       "source_evidence": "跨天实验曾因缺少交接而重复确认参数。",
+      "evidence_type": "coach_inferred",
       "status": "active",
       "added_at": "2026-12-08"
     },
@@ -48,6 +50,7 @@
       "rule": "一会话一目标：检索、建模、实验和写作分别开会话，不混入无关调试。",
       "habit_target": "workspace_hygiene",
       "source_evidence": "拆分会话后目录与上下文恢复速度改善。",
+      "evidence_type": "user_confirmed",
       "status": "active",
       "added_at": "2026-12-08"
     }
@@ -57,13 +60,22 @@
       "date": "2026-12-01",
       "event_type": "level_up",
       "title": "从 L1 入门晋级 L2 熟练",
-      "detail": "能稳定使用模型分档、目录分层和会话切分，开始把复盘偏好沉淀为个人规则。"
+      "detail": "能稳定使用模型分档、目录分层和会话切分，开始把复盘偏好沉淀为个人规则。",
+      "status": "done"
     },
     {
       "date": "2026-12-08",
       "event_type": "direction_pivot",
       "title": "主攻方向切换为科研实验",
-      "detail": "从课程作业转向复杂网络韧性实验，保留既有习惯与规则，新增来源核查和实验交接要求。"
+      "detail": "从课程作业转向复杂网络韧性实验，保留既有习惯与规则，新增来源核查和实验交接要求。",
+      "status": "done"
+    },
+    {
+      "date": "2026-12-09",
+      "event_type": "level_up",
+      "title": "从 L2 熟练晋级 L3 毕业规划",
+      "detail": "科研训练形成稳定方法后，开始以就业去向为牵引补齐项目证据、实习与求职里程碑。",
+      "status": "pending"
     }
   ],
   "env_findings": [
@@ -163,6 +175,70 @@
       "next_step": "继续积累复盘快照；至少 3 次后用实测相关性定位最高杠杆习惯。"
     }
   ],
+  "learning_events": [
+    {
+      "date": "2026-12-07",
+      "source": "conversation",
+      "platform": "Claude Code",
+      "agent": "Claude Code",
+      "notes": "围绕复杂网络韧性实验拆检索、建模、实验与写作四个会话，并核对文献来源。",
+      "takeaways": ["一会话一目标能减少上下文污染", "科研建议需要真实 URL 与离线标记"],
+      "blocks": ["跨天实验仍会重复确认参数"],
+      "evidence": ["四个独立会话目录", "三条已核实来源"],
+      "next_step": {"action": "保存配置、随机种子和 3 行交接单", "owner": "我", "due_date": "2026-12-08", "status": "done"}
+    },
+    {
+      "date": "2026-12-08",
+      "source": "manual",
+      "platform": "Told You",
+      "agent": "Codex",
+      "notes": "复盘科研训练成果，确认三条高频个人规则，并把方向切换记录为里程碑。",
+      "takeaways": ["规则在方向切换后仍应保留", "复盘快照可以用于相关性诊断"],
+      "blocks": ["求职项目表达尚未形成材料"],
+      "evidence": ["learned_rules 三条", "habits_snapshot 四次"],
+      "next_step": {"action": "整理一页项目证据与复现说明", "owner": "我", "due_date": "2026-12-12", "status": "pending"}
+    },
+    {
+      "date": "2026-12-09",
+      "source": "conversation",
+      "platform": "Codex",
+      "agent": "Codex",
+      "notes": "从科研实验转向毕业去向规划，明确就业为主、考研考公为备选，并拆出 90 天里程碑。",
+      "takeaways": ["L3 阶段要用毕业去向牵引能力证据", "下一步必须有 owner 和截止日"],
+      "blocks": ["实习经历为 0", "目标行业岗位要求尚未逐条核对"],
+      "evidence": ["90 天毕业计划", "复杂网络项目仓库"],
+      "next_step": {"action": "核对 5 个目标岗位 JD 并补项目证据矩阵", "owner": "我", "due_date": "2026-12-15", "status": "pending"}
+    }
+  ],
+  "launch_plan": {
+    "grad_track": "employment",
+    "employment": true,
+    "current_offer": false,
+    "current_internship": false,
+    "current_project": true,
+    "target_industry": "工业软件 / 数据智能",
+    "weekly_hours": 10,
+    "horizon_days": 90,
+    "milestones": [
+      {"title": "核对 5 个目标岗位 JD 并补项目证据矩阵", "due_date": "2026-12-15", "status": "pending", "acceptance": "形成 5 个岗位与项目证据的对应矩阵"},
+      {"title": "完成复杂网络项目一页纸与复现说明", "due_date": "2026-12-22", "status": "pending", "acceptance": "一页纸能说清问题、方法、结果与复现入口"},
+      {"title": "投出第一批 20 个匹配岗位并记录反馈", "due_date": "2027-01-05", "status": "pending", "acceptance": "投递追踪表包含 20 条记录与反馈状态"},
+      {"title": "完成一次模拟面试并修复项目表达", "due_date": "2027-01-19", "status": "pending", "acceptance": "完成面试录音复盘并更新项目表达"},
+      {"title": "争取一次实习或项目合作面试", "due_date": "2027-02-16", "status": "pending", "acceptance": "至少完成一次真实面试并记录反馈"},
+      {"title": "根据 offer 与面试反馈决定毕业去向", "due_date": "2027-03-09", "status": "pending", "acceptance": "形成有证据支撑的去留决策与下一轮计划"}
+    ],
+    "gap_analysis": [
+      "缺少目标行业实习证据",
+      "项目表达需要从论文语言转成岗位语言",
+      "岗位 JD 与当前能力矩阵尚未逐条对应"
+    ],
+    "direction_options": [
+      {"title": "工业软件 / 仿真开发", "fit": "复杂网络实验与可复现工程能力可迁移", "next_step": "补 C++/Python 工程化项目与系统设计案例"},
+      {"title": "数据智能 / 算法工程", "fit": "图分析与韧性指标适合作为项目主线", "next_step": "补 SQL、评测与线上服务化案例"},
+      {"title": "考研 / 考公备选", "fit": "保留选择空间，但不应挤占主线求职验证", "next_step": "每月做一次机会成本复盘再决定是否转向"}
+    ]
+  },
+
   "prescription": {
     "primary_track": "research",
     "focus_habits": ["session_context", "model_selection"],

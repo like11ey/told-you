@@ -97,6 +97,18 @@
       "prompt": "复盘我这周反复犯的 AI 使用错误，提炼成个人规则，并看看能不能从 L1 升到 L2。",
       "should_trigger": true,
       "reason": "规则沉淀、阶段跃迁与成长引擎入口。"
+    },
+    {
+      "id": "trigger-17",
+      "prompt": "帮我复盘刚才这段学习经历，记录平台、Agent、卡点和下一步，并更新我的学情画像。",
+      "should_trigger": true,
+      "reason": "学情会话复盘与画像更新入口。"
+    },
+    {
+      "id": "trigger-18",
+      "prompt": "我研一电子信息，帮我规划毕业后求职还是考研，并生成 90 天准备计划。",
+      "should_trigger": true,
+      "reason": "毕业去向规划与 90 天里程碑入口。"
     }
   ]
 }

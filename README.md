@@ -4,7 +4,7 @@
 
 ![Told You 工作台预览](assets/dashboard-preview.png)
 
-**L1 → L3 可生长进化**：从入门跑通一个小闭环，到熟练复用方法，再到把高频流程孵化成个人 Skill。方向切换不归零，既有习惯与规则继续保留。
+**L1 → L2 → L3 可生长进化**：从入门跑通一个小闭环，到熟练复用方法，再到把高频流程孵化成个人 Skill。`L3_launch` 面向毕业准备；方向切换不归零，既有习惯与规则继续保留。
 
 **个人 AI 知识图谱**：把方向、五维习惯、个人规则、常用 Agent 与环境卡点连成可点击的诊断图。积累至少 3 次带 `habits_snapshot` 的复盘后，自动实算五维 Pearson 相关系数；不足时明确标注「先验结构传导」，先找到最高杠杆根因。
 
@@ -18,6 +18,7 @@
 
 如果 Agent 无法访问本机仓库，先把它放到一个本地目录，再让 Agent 运行该目录下的安装脚本。目标已存在且非空时，安装器会拒绝覆盖；确认需要更新后再加 `--force`。
 
+仓库同时提供 `commands/tell-you.md`。Claude Code 安装后会复制为 `~/.claude/commands/tell-you.md`，可直接使用 `/tell-you`；其他 Agent 可按自身命令文件约定映射同一入口。
 ### 命令行快捷安装
 
 在本仓库根目录运行：
@@ -60,7 +61,7 @@ python3 -B "<repo-path>/scripts/install_skill.py" --target workbuddy --mode copy
 
 ## 怎么在 Agent 里使用
 
-安装完成后新开会话，让 Agent 重新加载 Skill。以下 4 句可直接复制。
+安装完成后新开会话，让 Agent 重新加载 Skill。以下 6 句可直接复制。
 
 ### 1. 首次建档
 
@@ -86,8 +87,22 @@ python3 -B "<repo-path>/scripts/install_skill.py" --target workbuddy --mode copy
 帮我把这句模糊指令改写成可直接执行的结构化指令：〔粘贴原句〕。先补齐目标、材料、约束与验收，不替我编造事实。
 ```
 
+### 5. 学情会话复盘
+
+```text
+复盘我刚才这段学习经历：先让我复述，再追问发生平台、所用 Agent、发生时间、卡点和下一步 owner。只按明确证据更新五维习惯，并把 learning_events、daily_reflections 与 milestones 写入画像。
+```
+
+### 6. 毕业去向规划
+
+```text
+帮我做毕业去向规划。先问我就业 / 考研考公 / 未定、目标行业、时间窗和现有材料；再生成 30/60/90 天里程碑，每项写清产出物、截止日与验收标准。不要替我做决定。
+```
+
 科研请求会优先检索真实来源并附 URL；不能联网时明确标注离线学科基线，不编造论文或 DOI。
 
+
+Claude Code 中也可直接输入 `/tell-you`，命令入口会按当前意图加载对应状态机。
 ## dashboard.html 双向玩法
 
 渲染后的页面不是静态报告：
@@ -98,6 +113,10 @@ python3 -B "<repo-path>/scripts/install_skill.py" --target workbuddy --mode copy
 - **画像编辑**：微调专业、方向、常用 Agent 与五维习惯自评。
 - **导出与复制**：下载 `user_profile.json`，复制 `AGENTS.md` / `CLAUDE.md` / `.cursorrules`、Win/Mac 建目录命令与 3 行跨天交接单。
 - **安全复制降级**：剪贴板不可用时会尝试离屏文本框，仍失败则展开文本供手动 Ctrl+C。
+- **学情会话复盘**：一次记录一段真实经历，自动沉淀 `learning_events`、复盘快照与里程碑；不替用户编经历。
+- **毕业去向规划**：确认就业/考研考公/未定与材料后，生成 30/60/90 天里程碑模板；时间与优先级保持待确认。
+- **Claude 斜杠入口**：安装后使用 `/tell-you`；其他 Agent 可映射 `commands/tell-you.md`。
+- **本地会话导入**：`scripts/distill_conversation.py` 从 txt/json/jsonl 提取用户消息，生成学情简报与待确认事件；不会上传记录。
 
 ## 环境
 
@@ -128,6 +147,7 @@ python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/use
 ```powershell
 py -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/undergrad_cs_profile.json" --out "<workspace>/preview_undergrad.html"
 py -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/grad_research_profile.json" --out "<workspace>/preview_grad.html"
+py -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/career_launch_profile.json" --out "<workspace>/preview_career.html"
 ```
 
 macOS / Linux：
@@ -135,6 +155,15 @@ macOS / Linux：
 ```bash
 python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/undergrad_cs_profile.json" --out "<workspace>/preview_undergrad.html"
 python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/grad_research_profile.json" --out "<workspace>/preview_grad.html"
+python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/career_launch_profile.json" --out "<workspace>/preview_career.html"
 ```
 
-渲染器在写入前严格校验画像；缺少必填字段、 habits 分数非法或存在未知键时返回非 0，不生成坏页。安装器测试只使用临时 `--home` 与 `--workspace`，不会污染真实用户目录。
+渲染器在写入前严格校验画像；缺少必填字段、habits 分数非法或存在未知键时返回非 0，不生成坏页。安装器测试只使用临时 `--home` 与 `--workspace`，不会污染真实用户目录。
+
+导入本地会话并生成简报：
+
+```powershell
+py -B "<skill-root>/scripts/distill_conversation.py" --transcript "<workspace>/session.txt" --profile "<workspace>/user_profile.json" --date 2026-12-09 --out "<workspace>/learning_brief.md"
+```
+
+macOS / Linux 将 `py` 换成 `python3`。脚本生成 `learning_brief.md` 与 `learning_event_draft.json`，不会修改画像；用户确认平台、Agent、截止日与证据后，再由宿主 Agent 合并。正式写入前请核对 `docs/tell-you-command.md` 与 `references/review_playbook.md` 的隐私和证据边界。
