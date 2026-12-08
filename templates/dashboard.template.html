@@ -120,54 +120,89 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .source small{color:var(--muted)}
 .empty{padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center}
 @media(max-width:1050px){.hero{grid-template-columns:1fr}.grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:180px minmax(0,1fr)}main{padding:22px}}
+.pill.warm{color:#9A4B32;border-color:#E8C8BA;background:#F8EAE3}
+.stack{display:grid;gap:10px;min-width:0}
+.prompt-form{display:grid;gap:10px}
+.prompt-form label{display:grid;gap:6px;color:var(--muted);font-size:12px}
+.prompt-form textarea,.prompt-form input,.prompt-form select{width:100%;border:1px solid var(--line);border-radius:10px;background:#FCFBF8;color:var(--ink);padding:10px 12px;outline:none}
+.prompt-form textarea{min-height:86px;resize:vertical}
+.prompt-form textarea:focus,.prompt-form input:focus,.prompt-form select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(217,119,87,.12)}
 @media(max-width:760px){.topbar{padding:12px 16px}.top-meta .optional{display:none}.layout{display:block}.sidebar{position:static;width:100%;height:auto;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line)}.nav{display:flex;overflow:auto;gap:4px}.nav button{width:auto;white-space:nowrap;padding:8px 10px}.nav .num{display:none}.side-note{display:none}main{padding:18px 14px 40px}.hero-main,.hero-side,.card{padding:18px}.grid.two,.grid.three{grid-template-columns:1fr}.section-head{align-items:start;flex-direction:column;gap:4px}.habit-editor{grid-template-columns:minmax(100px,1fr) minmax(90px,1.4fr) 26px}.hero-main:after{display:none}}
+.graph-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:16px}
+.graph-wrap{min-width:0;border:1px solid var(--line);border-radius:14px;background:radial-gradient(circle at center,#fff 0,#fff 60%,#FAF9F6 100%);overflow:hidden}
+#knowledge-graph{display:block;width:100%;height:auto;min-height:320px}
+.graph-node{cursor:pointer;transition:opacity .15s ease}
+.graph-node.dim{opacity:.16}
+.graph-node.active .node-ring{stroke-width:3}
+.graph-edge{transition:opacity .15s ease}
+.graph-edge.dim{opacity:.1}
+.graph-edge.active{stroke-width:3}
+.graph-label{fill:var(--ink);font-size:11px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.graph-sublabel{fill:var(--muted);font-size:9px;paint-order:stroke;stroke:#fff;stroke-width:2px}
+.node-insight{padding:18px;border:1px solid var(--line);border-radius:14px;background:#FCFBF8}
+.node-insight h3{margin:6px 0 8px;font-size:17px}
+.node-insight p{margin:0 0 10px;color:var(--muted);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:11px}
+.legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.habit-bars{display:grid;gap:12px}
+.habit-bar{display:grid;grid-template-columns:92px minmax(0,1fr) 28px;align-items:center;gap:10px}
+.habit-bar track{height:7px}
+.habit-bar progress{width:100%;height:7px;accent-color:var(--accent)}
+.correlation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.correlation-item{padding:14px;border:1px solid var(--line);border-radius:12px;background:#FCFBF8}
+.correlation-item strong{display:block;font-size:18px;letter-spacing:-.03em}
+.correlation-item span{color:var(--muted);font-size:12px}
+.growth-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:18px}
+.rule-list{display:grid;gap:10px}
+.rule-row{display:grid;grid-template-columns:minmax(0,1fr) 130px 112px;gap:10px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:12px;background:#FCFBF8}
+.rule-row p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.rule-row select{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px;color:var(--ink)}
+.timeline{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.timeline li{position:relative;padding:0 0 18px 22px;border-left:1px solid var(--line)}
+.timeline li:before{content:"";position:absolute;left:-5px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #fff}
+.timeline time{font:11px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted)}
+.timeline strong{display:block;margin-top:3px}
+.timeline p{margin:3px 0 0;color:var(--muted);font-size:12px}
+@media(max-width:1050px){.graph-layout{grid-template-columns:1fr}.growth-grid{grid-template-columns:1fr}.correlation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.correlation-grid{grid-template-columns:1fr}.rule-row{grid-template-columns:1fr}.graph-wrap{overflow:auto}#knowledge-graph{min-width:620px}.top-meta{flex-wrap:wrap;justify-content:flex-end}}
 </style>
 </head>
 <body>
 <header class="topbar">
   <div class="brand"><span class="brand-mark">TY</span><span>Told You</span></div>
-  <div class="top-meta"><span class="pill" id="stage-pill">画像</span><span class="pill optional" id="os-pill">环境</span><span class="pill good optional">本地 · 无外部依赖</span></div>
+  <div class="top-meta"><span class="pill" id="stage-pill">画像</span><span class="pill warm" id="maturity-pill">L1 入门</span><span class="pill" id="focus-pill">方向待确认</span><span class="pill optional" id="os-pill">环境</span><span class="pill good optional">本地 · 零 CDN · 双向编辑</span></div>
 </header>
 <div class="layout">
   <aside class="sidebar">
     <nav class="nav" aria-label="工作台导航">
-      <button class="active" data-view="overview"><span class="num">01</span>画像总览</button>
-      <button data-view="tracks"><span class="num">02</span>三赛道处方</button>
-      <button data-view="models"><span class="num">03</span>模型与思考</button>
-      <button data-view="prompts"><span class="num">04</span>指令改写</button>
-      <button data-view="rules"><span class="num">05</span>规则与导出</button>
+      <button class="active" data-view="overview"><span class="num">01</span>画像总览与图谱</button>
+      <button data-view="tracks"><span class="num">02</span>当前方向处方</button>
+      <button data-view="models"><span class="num">03</span>模型与思考矩阵</button>
+      <button data-view="prompts"><span class="num">04</span>模糊指令改写</button>
+      <button data-view="growth"><span class="num">05</span>生长与规则</button>
+      <button data-view="rules"><span class="num">06</span>规则包与画像导出</button>
     </nav>
     <div class="side-note">先探测，再追问。页面只保存你确认的偏好，不替你做决定。</div>
   </aside>
   <main>
     <section class="view active" id="view-overview">
       <div class="hero">
-        <article class="bento hero-main">
-          <div class="eyebrow">Your AI operating manual</div>
-          <h1 id="hero-title">把 AI 用成方法，而不是依赖。</h1>
-          <p class="lede" id="hero-lede"></p>
-        </article>
-        <article class="bento hero-side">
-          <div><div class="eyebrow">Primary track</div><strong id="primary-track">—</strong><p id="primary-track-note"></p></div>
-          <div><div class="kicker" style="color:#A9A69E">Next move</div><p id="next-move" style="color:#F2EFE9"></p></div>
-        </article>
+        <article class="bento hero-main"><div class="eyebrow">TOLD YOU · 今日训练重点</div><h1 id="hero-title">把 AI 用成方法，而不是依赖。</h1><p class="lede" id="hero-lede"></p></article>
+        <article class="bento hero-side"><div><div class="eyebrow">Primary track</div><strong id="primary-track">—</strong><p id="primary-track-note"></p></div><div><div class="kicker" style="color:#A9A69E">Next move</div><p id="next-move" style="color:#F2EFE9"></p></div></article>
       </div>
-      <div class="section-head"><div><h2>环境证据</h2><p>能查到的事实，不反过来问你。</p></div><span class="pill" id="finding-count">0 findings</span></div>
+      <article class="bento card">
+        <div class="section-head"><div><div class="eyebrow">KNOWLEDGE GRAPH</div><h2>个人 AI 知识图谱</h2><p>点击或悬停节点，查看一跳关联与高杠杆建议。</p></div><span class="pill">五维 · 规则 · Agent · 卡点</span></div>
+        <div class="graph-layout"><div class="graph-wrap"><svg id="knowledge-graph" viewBox="0 0 760 460" role="img" aria-label="个人 AI 知识图谱"></svg></div><aside id="node-insight" class="node-insight" aria-live="polite"></aside></div>
+        <div class="legend"><span><i style="background:#D97757"></i>主攻方向</span><span><i style="background:#2563EB"></i>五维习惯</span><span><i style="background:#15803D"></i>个人规则</span><span><i style="background:#7C3AED"></i>常用 Agent</span><span><i style="background:#B45309"></i>环境 / 复盘卡点</span></div>
+      </article>
       <div class="grid two">
-        <article class="bento card" id="env-findings"></article>
-        <article class="bento card">
-          <div class="card-head"><div><div class="kicker">Habit radar</div><h3>五维习惯画像</h3></div><span class="pill">1–5</span></div>
-          <div class="radar-wrap"><svg id="radar" viewBox="0 0 360 300" role="img" aria-label="五维习惯雷达图"></svg></div>
-        </article>
+        <article class="bento card"><div class="card-head"><div><div class="kicker">HABIT SIGNAL</div><h3>五维分值</h3></div><span class="pill">1–5</span></div><div id="habit-bars" class="habit-bars"></div></article>
+        <article class="bento card"><div class="card-head"><div><div class="kicker">ENV FINDINGS</div><h3>环境自探证据</h3></div><span class="pill" id="finding-count">0 findings</span></div><div id="env-findings" class="stack"></div></article>
       </div>
-      <div class="section-head"><div><h2>行为校准</h2><p>按真实行为点选，不盲打分；导出时记录改动。</p></div></div>
-      <div class="grid two">
-        <article class="bento card"><div id="habit-editors"></div></article>
-        <article class="bento card">
-          <div class="card-head"><div><div class="kicker">Focus</div><h3>先改这几件事</h3></div></div>
-          <div id="focus-list"></div>
-        </article>
-      </div>
+      <article class="bento card"><div class="section-head"><div><div class="eyebrow">CORRELATION</div><h2>相关性诊断</h2><p>样本不足时只讲先验结构，不伪造相关系数。</p></div><span class="pill">确定性计算</span></div><div id="correlation-panel" class="stack" aria-live="polite"></div></article>
+      <div class="section-head"><div><h2>行为校准</h2><p>按真实行为点选，不盲打分；导出时记录改动与快照。</p></div></div>
+      <div class="grid two"><article class="bento card"><div id="habit-editors"></div></article><article class="bento card"><div class="card-head"><div><div class="kicker">Focus</div><h3>先改这几件事</h3></div></div><div id="focus-list"></div></article></div>
     </section>
 
     <section class="view" id="view-tracks">
@@ -214,8 +249,19 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       <div id="rewrite-list"></div>
     </section>
 
+    <section class="view" id="view-growth">
+      <div class="section-head"><div><h2>把复盘变成自己的规则</h2><p>规则只来自你确认的偏好与反复踩坑；状态变化会同步图谱和规则包。</p></div><span class="pill" id="growth-stage-tag">L1 入门</span></div>
+      <article class="hero"><div class="bento hero-main"><div class="eyebrow">COMPOUNDING</div><h3 id="growth-title"></h3><p class="lede" id="growth-copy"></p></div><div class="bento hero-side"><div><div class="kicker">当前主攻方向</div><strong id="growth-focus">—</strong><p id="growth-horizon"></p></div></div></article>
+      <div class="growth-grid">
+        <article class="bento card"><div class="section-head"><div><div class="kicker">LEARNED RULES</div><h3>个人规则库</h3></div><span class="pill">active 自动进入规则包</span></div><div id="rule-list" class="rule-list"></div>
+          <form id="add-rule-form" class="prompt-form" style="margin-top:16px"><label for="new-rule">新增一条规则</label><textarea id="new-rule" maxlength="200" required placeholder="例如：每次科研提问先附方向、约束与已有材料"></textarea><div class="grid two"><label for="new-rule-target">目标习惯<select id="new-rule-target"></select></label><label for="new-rule-evidence">来源证据<input id="new-rule-evidence" maxlength="200" placeholder="例如：本周 3 次复盘"></label></div><button class="btn accent" type="submit">加入规则库</button></form>
+        </article>
+        <article class="bento card"><div class="section-head"><div><div class="kicker">MILESTONES</div><h3>成长里程碑</h3></div><span class="pill">方向切换不归零</span></div><ol id="milestone-timeline" class="timeline"></ol></article>
+      </div>
+      <article class="bento card"><strong>规则生命周期</strong><p>active 表示正在执行；paused 表示暂时停用；graduated 表示已内化。状态变化会立即重绘知识图谱，并同步到导出的规则包与画像。</p></article>
+    </section>
+
     <section class="view" id="view-rules">
-      <div class="section-head"><div><h2>规则包与画像导出</h2><p>只导出学习偏好；不要附带密钥或完整聊天记录。</p></div></div>
       <div class="grid two">
         <article class="bento card">
           <div class="kicker">Profile editor</div><h3>微调画像</h3>
@@ -253,6 +299,15 @@ const HABIT_LABELS = {model_selection:"模型选择",thinking_control:"思考控
 const TRACKS = {homework:"写作业讲题",ppt_writing:"PPT 与文字",research:"学术科研"};
 const TIERS = {light:"轻量速答",balanced:"均衡主力",flagship:"深度推理旗舰"};
 const DEPTHS = {off:"关",low:"低",medium:"中",high:"高"};
+const MATURITY_LABELS = {L1_starter:"L1 入门",L2_builder:"L2 熟练",L3_architect:"L3 进阶"};
+const NODE_COLORS = {direction:"#D97757",habit:"#2563EB",rule:"#15803D",agent:"#7C3AED",env:"#B45309"};
+const PRIOR_COUPLINGS = [["workspace_hygiene","session_context",0.9],["session_context","prompt_clarity",0.85],["model_selection","thinking_control",0.8],["thinking_control","model_selection",0.7]];
+const HABIT_ADVICE = {model_selection:"先按任务风险选能力档，再决定是否升级模型。",thinking_control:"简单任务关思考，复杂任务给验证标准而不是盲目拉满。",workspace_hygiene:"先建 raw / work / outputs 三层目录，再开始找材料。",session_context:"一会话一目标，跨天用 3 行交接单恢复状态。",prompt_clarity:"把目标、材料、约束、验收写全，再让 Agent 先复述。"};
+state.maturity_level ||= "L1_starter";
+state.active_focus ||= null;
+state.learned_rules ||= [];
+state.milestones ||= [];
+state.daily_reflections ||= [];
 let dirty = false;
 let toastTimer;
 const $ = (id) => document.getElementById(id);
@@ -294,15 +349,24 @@ function list(items) {
 function renderHeader() {
   $("stage-pill").textContent = stageLabel(state.stage);
   $("os-pill").textContent = {windows:"Windows",macos:"macOS",linux:"Linux"}[state.os] || state.os;
+  const maturity = MATURITY_LABELS[state.maturity_level] || MATURITY_LABELS.L1_starter;
+  const focusTitle = state.active_focus?.title || TRACKS[state.prescription.primary_track] || "方向待确认";
+  $("maturity-pill").textContent = maturity;
+  $("focus-pill").textContent = focusTitle;
+  $("growth-stage-tag").textContent = maturity;
   $("hero-title").textContent = `${state.major}的 AI 使用工作台`;
   $("hero-lede").textContent = `${stageLabel(state.stage)} · ${state.sub_direction || "方向待细化"}。先用环境证据定位问题，再把下一步缩小到可执行动作。`;
   $("primary-track").textContent = TRACKS[state.prescription.primary_track] || "待确认";
   $("primary-track-note").textContent = `赛道权重 ${trackWeight(state.prescription.primary_track)} · 先完成一个可验收的小闭环`;
   $("next-move").textContent = state.prescription.next_actions?.[0] || "确认今天最重要的一项任务";
+  $("growth-title").textContent = state.maturity_level === "L3_architect" ? "把高频流程孵化成个人 Skill" : state.maturity_level === "L2_builder" ? "稳定复用方法，继续减少基础提醒" : "先跑通一个小闭环，再沉淀第一条规则";
+  $("growth-copy").textContent = state.active_focus?.switch_reason || "每次复盘只记录可观察的行为变化；方向切换时保留已有习惯与规则，不归零。";
+  $("growth-focus").textContent = focusTitle;
+  $("growth-horizon").textContent = state.active_focus?.horizon || "本阶段";
 }
 function renderFindings() {
   const host = $("env-findings");
-  host.replaceChildren(el("div", {class:"kicker", text:"Environment scan"}), el("h3", {text:"先看事实，再问偏好"}));
+  host.replaceChildren();
   const findings = state.env_findings || [];
   $("finding-count").textContent = `${findings.length} findings`;
   if (!findings.length) {
@@ -315,40 +379,200 @@ function renderFindings() {
     ]));
   }
 }
-function renderRadar() {
-  const svg = $("radar");
-  svg.replaceChildren();
+function makeSvg(tag, attrs = {}, text) {
   const ns = ["http", "://", "www.w3.org", "/2000/svg"].join("");
-  const cx = 180, cy = 150, radius = 96;
-  const point = (index, value) => {
-    const angle = -Math.PI / 2 + index * Math.PI * 2 / HABITS.length;
-    const r = radius * value / 5;
-    return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r];
-  };
-  const make = (tag, attrs) => {
-    const node = document.createElementNS(ns, tag);
-    for (const [key, value] of Object.entries(attrs)) {
-      if (key === "textContent") node.textContent = String(value);
-      else node.setAttribute(key, String(value));
-    }
-    return node;
-  };
-  for (const level of [1,2,3,4,5]) {
-    const points = HABITS.map((_, index) => point(index, level).join(",")).join(" ");
-    svg.append(make("polygon", {points, class:"radar-grid"}));
+  const node = document.createElementNS(ns, tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "textContent") node.textContent = String(value ?? "");
+    else if (value !== null && value !== undefined) node.setAttribute(key, String(value));
   }
+  if (text !== undefined) node.textContent = String(text);
+  return node;
+}
+function truncate(value, max) {
+  const text = String(value || "");
+  return text.length > max ? text.slice(0, max - 1) + "…" : text;
+}
+function renderHabitBars() {
+  const host = $("habit-bars");
+  host.replaceChildren();
+  for (const key of HABITS) {
+    const value = Number(state.habits_radar?.[key]) || 1;
+    const progress = el("progress", {max:"5", value, "aria-label":HABIT_LABELS[key]});
+    host.append(el("div", {class:"habit-bar"}, [el("span", {text:HABIT_LABELS[key]}), progress, el("strong", {text:`${value}/5`})]));
+  }
+}
+function renderKnowledgeGraph() {
+  const svg = $("knowledge-graph");
+  const activeRules = state.learned_rules.filter((rule) => rule.status === "active");
+  const graphHeight = Math.max(460, 180 + activeRules.length * 58);
+  svg.setAttribute("viewBox", `0 0 760 ${graphHeight}`);
+  svg.replaceChildren();
+  const nodes = [];
+  const edges = [];
+  const focusTitle = state.active_focus?.title || TRACKS[state.prescription.primary_track] || "当前主攻方向";
+  nodes.push({id:"focus", type:"direction", label:focusTitle, sub:state.active_focus?.horizon || "本阶段", x:380, y:52, r:25});
+  const habitLayout = [
+    {x:380,y:148,labelX:380,labelY:184,anchor:"middle"},
+    {x:565,y:232,labelX:590,labelY:237,anchor:"start"},
+    {x:490,y:366,labelX:515,labelY:371,anchor:"start"},
+    {x:270,y:366,labelX:245,labelY:371,anchor:"end"},
+    {x:195,y:232,labelX:220,labelY:237,anchor:"start"}
+  ];
   HABITS.forEach((key, index) => {
-    const [x, y] = point(index, 5);
-    svg.append(make("line", {x1:cx, y1:cy, x2:x, y2:y, class:"radar-axis"}));
-    const [lx, ly] = point(index, 5.55);
-    svg.append(make("text", {x:lx, y:ly, "text-anchor": lx < cx - 10 ? "end" : lx > cx + 10 ? "start" : "middle", class:"radar-label", textContent:HABIT_LABELS[key]}));
+    const score = Number(state.habits_radar?.[key]) || 1;
+    const pos = habitLayout[index];
+    nodes.push({id:key, type:"habit", key, label:HABIT_LABELS[key], sub:`${score}/5`, x:pos.x, y:pos.y, r:13 + score * 2.4, labelX:pos.labelX, labelY:pos.labelY, anchor:pos.anchor});
+    edges.push({from:"focus", to:key, weight:state.prescription.focus_habits?.includes(key) ? 1 : 0.55, label:"方向依赖"});
   });
-  const values = HABITS.map((key) => Number(state.habits_radar?.[key]) || 1);
-  svg.append(make("polygon", {points:HABITS.map((key, index) => point(index, state.habits_radar[key]).join(",")).join(" "), class:"radar-shape"}));
-  HABITS.forEach((key, index) => {
-    const [x, y] = point(index, state.habits_radar[key]);
-    svg.append(make("circle", {cx:x, cy:y, r:4, class:"radar-dot"}));
+  activeRules.forEach((rule, index) => {
+    const id = `rule:${rule.id}`;
+    nodes.push({id, type:"rule", rule, label:truncate(rule.rule, 8), sub:"active 规则", x:72, y:112 + index * 58, r:14, labelX:94, labelY:116 + index * 58, anchor:"start"});
+    edges.push({from:id, to:rule.habit_target, weight:0.9, label:"规则改善习惯"});
   });
+  (state.agents || []).slice(0, 4).forEach((agent, index) => {
+    const id = `agent:${index}`;
+    nodes.push({id, type:"agent", agent, label:truncate(agent, 9), sub:"常用 Agent", x:688, y:130 + index * 72, r:13, labelX:666, labelY:134 + index * 72, anchor:"end"});
+    edges.push({from:id, to:"model_selection", weight:0.45, label:"模型选择入口"});
+  });
+  const envY = graphHeight - 50;
+  (state.env_findings || []).slice(0, 3).forEach((finding, index) => {
+    const id = `env:${index}`;
+    const text = `${finding.id || ""} ${finding.title || ""}`;
+    const target = /目录|directory/i.test(text) ? "workspace_hygiene" : /会话|context/i.test(text) ? "session_context" : "prompt_clarity";
+    nodes.push({id, type:"env", finding, label:truncate(finding.title, 10), sub:finding.severity || "info", x:250 + index * 130, y:envY, r:11, labelX:250 + index * 130, labelY:envY + 22, anchor:"middle"});
+    edges.push({from:id, to:target, weight:0.65, label:"环境卡点影响"});
+  });
+  for (const [from, to, weight] of PRIOR_COUPLINGS) edges.push({from, to, weight, label:"先验结构传导"});
+  const defs = makeSvg("defs");
+  const marker = makeSvg("marker", {id:"arrow", viewBox:"0 0 10 10", refX:"9", refY:"5", markerWidth:"6", markerHeight:"6", orient:"auto-start-reverse"});
+  marker.append(makeSvg("path", {d:"M 0 0 L 10 5 L 0 10 z", fill:"#A8A29E"}));
+  defs.append(marker);
+  svg.append(defs);
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  for (const edge of edges) {
+    const from = byId.get(edge.from), to = byId.get(edge.to);
+    if (!from || !to) continue;
+    const line = makeSvg("line", {x1:from.x, y1:from.y, x2:to.x, y2:to.y, stroke:"#A8A29E", "stroke-width":1 + edge.weight * 2, "stroke-opacity":0.55, "marker-end":"url(#arrow)", class:"graph-edge"});
+    line.setAttribute("data-from", edge.from);
+    line.setAttribute("data-to", edge.to);
+    line.append(makeSvg("title", {}, `${from.label} → ${to.label} · ${edge.label} · 权重 ${edge.weight.toFixed(2)}`));
+    svg.append(line);
+  }
+  const groups = new Map();
+  for (const node of nodes) {
+    const color = NODE_COLORS[node.type];
+    const group = makeSvg("g", {class:"graph-node", tabindex:"0", role:"button", "aria-label":node.label});
+    group.setAttribute("data-node", node.id);
+    group.append(makeSvg("circle", {cx:node.x, cy:node.y, r:node.r + 5, fill:"none", stroke:color, "stroke-opacity":0.28, class:"node-ring"}));
+    group.append(makeSvg("circle", {cx:node.x, cy:node.y, r:node.r, fill:color, "fill-opacity":0.92}));
+    const labelY = node.labelY ?? node.y + node.r + 17;
+    const labelX = node.labelX ?? node.x;
+    const anchor = node.anchor ?? "middle";
+    group.append(makeSvg("text", {x:labelX, y:labelY, "text-anchor":anchor, class:"graph-label", textContent:node.label}));
+    group.append(makeSvg("text", {x:labelX, y:labelY + 14, "text-anchor":anchor, class:"graph-sublabel", textContent:node.sub}));
+    group.append(makeSvg("title", {}, node.label));
+    const activate = () => highlightNode(node.id);
+    group.addEventListener("mouseenter", activate);
+    group.addEventListener("focus", activate);
+    group.addEventListener("click", activate);
+    svg.append(group);
+    groups.set(node.id, group);
+  }
+  function highlightNode(id) {
+    const neighbors = new Set([id]);
+    for (const edge of edges) {
+      if (edge.from === id) neighbors.add(edge.to);
+      if (edge.to === id) neighbors.add(edge.from);
+    }
+    for (const [nodeId, group] of groups) group.classList.toggle("dim", !neighbors.has(nodeId));
+    for (const line of svg.querySelectorAll(".graph-edge")) {
+      const active = line.getAttribute("data-from") === id || line.getAttribute("data-to") === id;
+      line.classList.toggle("active", active);
+      line.classList.toggle("dim", !active);
+    }
+    showNodeInsight(id, nodes, edges);
+  }
+  highlightNode("focus");
+}
+function showNodeInsight(id, nodes, edges) {
+  const host = $("node-insight");
+  const node = nodes.find((item) => item.id === id);
+  if (!node) { host.replaceChildren(el("p", {text:"点击任意节点查看关联。"})); return; }
+  const typeLabels = {direction:"主攻方向",habit:"五维习惯",rule:"个人规则",agent:"常用 Agent",env:"环境 / 复盘卡点"};
+  const related = edges.filter((edge) => edge.from === id || edge.to === id).map((edge) => {
+    const otherId = edge.from === id ? edge.to : edge.from;
+    const other = nodes.find((item) => item.id === otherId);
+    return `${edge.from === id ? "去向" : "来自"} ${other?.label || otherId} · ${edge.label} · 权重 ${edge.weight.toFixed(2)}`;
+  });
+  let advice = "先看关联路径，再选择最小可验证动作。";
+  if (node.type === "direction") advice = state.active_focus?.switch_reason || "方向只决定当前优先级，不重置已经形成的习惯与规则。";
+  if (node.type === "habit") advice = HABIT_ADVICE[node.key];
+  if (node.type === "rule") advice = `${node.rule.rule}；证据：${node.rule.source_evidence}。`;
+  if (node.type === "agent") advice = `把 ${node.agent} 作为常用入口；模型档位仍按任务风险选择。`;
+  if (node.type === "env") advice = node.finding.detail || "先修复环境证据，再调整习惯目标。";
+  host.replaceChildren(
+    el("span", {class:"pill", text:typeLabels[node.type]}),
+    el("h3", {text:node.label}),
+    el("p", {text:node.sub}),
+    el("strong", {text:"关联路径"}),
+    related.length ? list(related) : el("p", {text:"暂无一跳关联。"}),
+    el("strong", {text:"高杠杆建议"}),
+    el("p", {text:advice})
+  );
+}
+function habitSnapshots() {
+  return (state.daily_reflections || []).filter((item) => item.habits_snapshot && HABITS.every((key) => Number.isInteger(item.habits_snapshot[key]) && item.habits_snapshot[key] >= 1 && item.habits_snapshot[key] <= 5));
+}
+function pearson(xs, ys) {
+  const n = xs.length;
+  if (n < 2) return null;
+  const meanX = xs.reduce((sum, value) => sum + value, 0) / n;
+  const meanY = ys.reduce((sum, value) => sum + value, 0) / n;
+  let numerator = 0, denomX = 0, denomY = 0;
+  for (let index = 0; index < n; index += 1) {
+    const dx = xs[index] - meanX, dy = ys[index] - meanY;
+    numerator += dx * dy; denomX += dx * dx; denomY += dy * dy;
+  }
+  if (denomX === 0 || denomY === 0) return null;
+  return Math.max(-1, Math.min(1, numerator / Math.sqrt(denomX * denomY)));
+}
+function renderCorrelation() {
+  const host = $("correlation-panel");
+  host.replaceChildren();
+  const snapshots = habitSnapshots();
+  const n = snapshots.length;
+  if (n >= 3) {
+    host.append(el("strong", {text:`实测相关性（基于 ${n} 次复盘快照）`}));
+    const pairs = [];
+    for (let i = 0; i < HABITS.length; i += 1) {
+      for (let j = i + 1; j < HABITS.length; j += 1) {
+        const a = HABITS[i], b = HABITS[j];
+        const r = pearson(snapshots.map((item) => item.habits_snapshot[a]), snapshots.map((item) => item.habits_snapshot[b]));
+        if (r !== null && Number.isFinite(r)) pairs.push({a, b, r});
+      }
+    }
+    pairs.sort((left, right) => Math.abs(right.r) - Math.abs(left.r));
+    if (!pairs.length) {
+      host.append(el("div", {class:"empty", text:"快照中存在零方差维度，无法计算 Pearson 相关系数；不会显示 NaN。"}));
+      return;
+    }
+    const grid = el("div", {class:"correlation-grid"});
+    for (const pair of pairs.slice(0, 3)) {
+      const interpretation = pair.r > 0.15 ? "同向变化：一项提升时，另一项通常也提升。" : pair.r < -0.15 ? "反向变化：需要检查是否挤占了同一时段精力。" : "线性关系较弱，不要强行因果解释。";
+      grid.append(el("div", {class:"correlation-item"}, [el("strong", {text:`r = ${pair.r.toFixed(2)}`}), el("span", {text:`${HABIT_LABELS[pair.a]} × ${HABIT_LABELS[pair.b]}`}), el("p", {text:interpretation})]));
+    }
+    host.append(grid);
+    host.append(el("p", {class:"muted", text:"Pearson 只描述同步变化，不证明因果；样本量继续积累后再调整训练优先级。"}));
+    return;
+  }
+  host.append(el("strong", {text:"先验结构传导（积累 ≥ 3 次复盘快照后自动解锁实测相关系数）"}));
+  const outdegree = Object.fromEntries(HABITS.map((key) => [key, 0]));
+  for (const [from, , weight] of PRIOR_COUPLINGS) outdegree[from] += weight;
+  const ranked = HABITS.map((key) => ({key, score:Number(state.habits_radar?.[key]) || 1, out:outdegree[key]})).sort((a, b) => ((6 - b.score) * b.out) - ((6 - a.score) * a.out) || a.score - b.score);
+  const root = ranked[0];
+  host.append(el("div", {class:"finding warn"}, [el("span", {class:"dot"}), el("div", {}, [el("strong", {text:`最高杠杆根因：${HABIT_LABELS[root.key]}`}), el("span", {text:`当前 ${root.score}/5 · 先验出度 ${root.out.toFixed(1)} · ${HABIT_ADVICE[root.key]}`})])]));
+  host.append(el("p", {class:"muted", text:"当前使用内置耦合结构：目录卫生 → 会话上下文；会话上下文 → 指令清晰度；模型选择 ↔ 思考控制。"}));
 }
 function renderHabitEditors() {
   const host = $("habit-editors");
@@ -359,7 +583,7 @@ function renderHabitEditors() {
     input.addEventListener("input", () => {
       state.habits_radar[key] = Number(input.value);
       output.textContent = input.value;
-      setDirty(); renderRadar();
+      setDirty(); renderKnowledgeGraph(); renderHabitBars(); renderCorrelation(); renderFocus();
     });
     host.append(el("div", {class:"habit-editor"}, [el("label", {text:HABIT_LABELS[key]}), input, output]));
   }
@@ -372,6 +596,29 @@ function renderFocus() {
   host.append(el("div", {class:"grid", style:"gap:10px"}, focus.map((key) => el("div", {class:"finding warn"}, [
     el("span", {class:"dot"}), el("div", {}, [el("strong", {text:HABIT_LABELS[key] || key}), el("span", {text:`当前 ${state.habits_radar[key] || 1}/5；先做一个可观察的小改变。`})])
   ]))));
+}
+function renderGrowth() {
+  const ruleHost = $("rule-list");
+  ruleHost.replaceChildren();
+  if (!state.learned_rules.length) ruleHost.append(el("div", {class:"empty", text:"还没有个人规则。先从一条可验证的复盘结论开始。"}));
+  for (const rule of state.learned_rules) {
+    const status = el("select", {"aria-label":`规则状态：${rule.rule}`}, ["active", "paused", "graduated"].map((value) => el("option", {value, selected:rule.status === value ? "selected" : null}, {active:"active",paused:"paused",graduated:"graduated"}[value])));
+    status.addEventListener("change", () => {
+      rule.status = status.value;
+      setDirty(); renderGrowth(); renderKnowledgeGraph(); toast("规则状态已更新；导出后生效");
+    });
+    ruleHost.append(el("div", {class:"rule-row"}, [
+      el("div", {}, [el("strong", {text:rule.rule}), el("p", {text:`${HABIT_LABELS[rule.habit_target] || rule.habit_target} · ${rule.source_evidence} · ${rule.added_at}`})]),
+      el("span", {class:"pill", text:rule.status}), status
+    ]));
+  }
+  const target = $("new-rule-target");
+  if (!target.children.length) for (const key of HABITS) target.append(el("option", {value:key}, HABIT_LABELS[key]));
+  const timeline = $("milestone-timeline");
+  timeline.replaceChildren();
+  const milestones = [...state.milestones].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  if (!milestones.length) timeline.append(el("li", {}, [el("time", {text:"等待第一个里程碑"}), el("p", {text:"晋级、方向切换或规则内化后，会在这里留下记录。"})]));
+  for (const item of milestones) timeline.append(el("li", {}, [el("time", {text:item.date}), el("strong", {text:item.title}), el("p", {text:item.detail})]));
 }
 function renderTracks() {
   const host = $("track-cards");
@@ -443,15 +690,18 @@ function handoffText() {
 }
 function ruleText(kind) {
   const header = kind === "cursorrules" ? "" : "# Told You\n\n";
+  const activeRules = state.learned_rules.filter((rule) => rule.status === "active").map((rule) => `  - ${String(rule.rule).replace(/\s+/g, " ").trim().slice(0,200)}（目标：${HABIT_LABELS[rule.habit_target] || rule.habit_target}；证据：${String(rule.source_evidence).replace(/\s+/g, " ").trim().slice(0,200)}）`);
   return header + [
     `- 用户：${stageLabel(state.stage)}，${state.major}，方向 ${state.sub_direction || "待细化"}。`,
+    `- 成长等级：${MATURITY_LABELS[state.maturity_level] || MATURITY_LABELS.L1_starter}；主攻：${state.active_focus?.title || TRACKS[state.prescription.primary_track]}。`,
     `- 主赛道：${TRACKS[state.prescription.primary_track]}；下一步：${state.prescription.next_actions?.[0] || "确认任务"}。`,
     "- 每轮只问一组前沿问题，并给推荐答案；能探测的环境事实不询问。",
     "- 科研必须附真实 URL；不能联网时明确标注离线学科基线，不编造论文或 DOI。",
     "- 修改画像后刷新 dashboard.html（将 <skill-root> 与 <workspace> 替换为绝对路径）。",
     `- Windows: py "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"`,
     `- macOS/Linux: python3 "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"`,
-    "- 一会话一目标，跨天使用 3 行交接单。"
+    "- 一会话一目标，跨天使用 3 行交接单。",
+    ...(activeRules.length ? ["- 个人规则（来自复盘，仅 active）：", ...activeRules] : [])
   ].join("\n");
 }
 function copyPayload(kind) {
@@ -487,7 +737,7 @@ function exportProfile() {
   if (dirty) {
     const today = new Date().toISOString().slice(0,10);
     state.daily_reflections = state.daily_reflections || [];
-    state.daily_reflections.push({date:today, summary:"在 Told You 工作台中微调了画像。", changes:{habits_radar:{...state.habits_radar}, agents:[...state.agents], major:state.major, sub_direction:state.sub_direction}, next_step:state.prescription.next_actions?.[0] || "确认下一步任务"});
+    state.daily_reflections.push({date:today, summary:"在 Told You 工作台中微调了画像。", habits_snapshot:{...state.habits_radar}, changes:{habits_radar:{...state.habits_radar}, agents:[...state.agents], major:state.major, sub_direction:state.sub_direction, learned_rules:state.learned_rules.length, milestones:state.milestones.length, maturity_level:state.maturity_level}, next_step:state.prescription.next_actions?.[0] || "确认下一步任务"});
     dirty = false;
   }
   const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
@@ -507,7 +757,12 @@ function resetEdits() {
   state.sub_direction = PROFILE.sub_direction;
   state.agents = [...(PROFILE.agents || [])];
   state.habits_radar = {...PROFILE.habits_radar};
-  dirty = false; renderEditors(); renderHeader(); renderRadar(); renderFocus(); toast("已撤销未导出改动");
+  state.maturity_level = PROFILE.maturity_level || "L1_starter";
+  state.active_focus = PROFILE.active_focus ? structuredClone(PROFILE.active_focus) : null;
+  state.learned_rules = structuredClone(PROFILE.learned_rules || []);
+  state.milestones = structuredClone(PROFILE.milestones || []);
+  state.daily_reflections = structuredClone(PROFILE.daily_reflections || []);
+  dirty = false; renderEditors(); renderHeader(); renderKnowledgeGraph(); renderHabitBars(); renderCorrelation(); renderFocus(); renderGrowth(); toast("已撤销未导出改动");
 }
 function bind() {
   document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => {
@@ -523,6 +778,15 @@ function bind() {
   $("agents-input").addEventListener("blur", (event) => { event.target.value = state.agents.join(", "); });
   $("export-profile").addEventListener("click", exportProfile);
   $("reset-edits").addEventListener("click", resetEdits);
+  $("add-rule-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const rule = $("new-rule").value.trim().slice(0,200);
+    if (!rule) { toast("先写一条具体规则", true); return; }
+    const evidence = $("new-rule-evidence").value.trim().slice(0,200) || "工作台手动添加";
+    state.learned_rules.push({id:`rule-${Date.now()}`, rule, habit_target:$("new-rule-target").value, source_evidence:evidence, status:"active", added_at:new Date().toISOString().slice(0,10)});
+    $("add-rule-form").reset();
+    setDirty(); renderGrowth(); renderKnowledgeGraph(); toast("已加入个人规则；active 规则会进入跨 Agent 规则包");
+  });
   $("rewrite-btn").addEventListener("click", () => {
     const vague = $("vague-prompt").value.trim();
     if (!vague) { toast("先输入一句模糊指令", true); return; }
@@ -535,7 +799,7 @@ function bind() {
   });
 }
 function init() {
-  renderHeader(); renderFindings(); renderRadar(); renderHabitEditors(); renderFocus();
+  renderHeader(); renderFindings(); renderKnowledgeGraph(); renderHabitBars(); renderCorrelation(); renderHabitEditors(); renderFocus(); renderGrowth();
   renderTracks(); renderModels(); renderRewrites(); renderEditors(); bind();
 }
 init();

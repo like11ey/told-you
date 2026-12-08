@@ -85,6 +85,18 @@
       "prompt": "给我生成一份给老板看的项目周报模板。",
       "should_trigger": false,
       "reason": "通用周报模板，不是学习画像、模型选择或会话治理。"
+    },
+    {
+      "id": "trigger-15",
+      "prompt": "我下学期要从课程作业转向考研/求职/毕设，请更新我的主攻方向，但不要清空已有习惯和规则。",
+      "should_trigger": true,
+      "reason": "方向切换与生长状态机入口。"
+    },
+    {
+      "id": "trigger-16",
+      "prompt": "复盘我这周反复犯的 AI 使用错误，提炼成个人规则，并看看能不能从 L1 升到 L2。",
+      "should_trigger": true,
+      "reason": "规则沉淀、阶段跃迁与成长引擎入口。"
     }
   ]
 }

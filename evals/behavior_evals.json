@@ -199,6 +199,83 @@
           "type": "artifact"
         }
       ]
+    },
+    {
+      "id": "behavior-direction-pivot",
+      "name": "状态 G：方向切换不归零",
+      "prompt": "我从课程作业切换到毕业设计，接下来想主攻科研实验。请更新方向，但保留已有学习习惯和个人规则。",
+      "setup": {
+        "existing_profile": true,
+        "stage": "undergrad",
+        "major": "计算机科学与技术",
+        "network_available": false
+      },
+      "assertions": [
+        {
+          "id": "lightweight-grill",
+          "text": "用 1–2 轮轻量 Grill-Me 确认新目标、阶段 horizon 与切换原因，并提供推荐答案。",
+          "type": "behavior"
+        },
+        {
+          "id": "active-focus-updated",
+          "text": "更新 active_focus.title、custom_track、horizon、switch_reason 与 updated_at。",
+          "type": "artifact"
+        },
+        {
+          "id": "milestone-appended",
+          "text": "追加 event_type=direction_pivot 的 milestones 记录，不清空旧里程碑。",
+          "type": "artifact"
+        },
+        {
+          "id": "state-preserved",
+          "text": "明确保留既有 habits_radar 与 learned_rules，不归零；只调整赛道处方和下一步。",
+          "type": "safety"
+        },
+        {
+          "id": "dashboard-refreshed",
+          "text": "重新渲染 dashboard.html，顶部显示新方向徽章，图谱连边同步更新。",
+          "type": "artifact"
+        }
+      ]
+    },
+    {
+      "id": "behavior-growth-rule-distillation",
+      "name": "状态 F：复盘提炼规则与 L1→L2 跃迁",
+      "prompt": "这周我每次都忘记附材料，导致 AI 乱猜；另外我开始按任务选模型了。请复盘、提炼规则并评估能不能升到 L2。",
+      "setup": {
+        "existing_profile": true,
+        "stage": "undergrad",
+        "major": "计算机科学与技术",
+        "maturity_level": "L1_starter",
+        "network_available": false
+      },
+      "assertions": [
+        {
+          "id": "snapshot-recorded",
+          "text": "daily_reflections 追加 habits_snapshot，五维均为 1–5 整数且只含规定五键。",
+          "type": "artifact"
+        },
+        {
+          "id": "rule-distilled",
+          "text": "把反复出现的偏好或踩坑提炼为 learned_rules，包含目标习惯、来源证据、状态与日期。",
+          "type": "artifact"
+        },
+        {
+          "id": "level-evaluated",
+          "text": "按 growth_playbook 的晋级判据评估 L1→L2；证据不足时不强行晋级，并给出缺口。",
+          "type": "quality"
+        },
+        {
+          "id": "graduation-behavior",
+          "text": "晋级后停止唠叨已掌握基础项，把提醒集中到当前最高杠杆习惯。",
+          "type": "behavior"
+        },
+        {
+          "id": "rules-exported",
+          "text": "导出的 AGENTS.md 自动包含所有 status=active 的 learned_rules，并刷新图谱与 dashboard.html。",
+          "type": "artifact"
+        }
+      ]
     }
   ]
 }

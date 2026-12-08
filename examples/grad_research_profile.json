@@ -18,6 +18,54 @@
     "session_context": 2,
     "prompt_clarity": 4
   },
+  "maturity_level": "L2_builder",
+  "active_focus": {
+    "title": "完成可复现的复杂网络韧性实验",
+    "custom_track": "research",
+    "horizon": "2026-Q4",
+    "switch_reason": "从课程作业转入科研训练，保留目录卫生与来源核查习惯，不再从零开始。",
+    "updated_at": "2026-12-08T16:10:00+08:00"
+  },
+  "learned_rules": [
+    {
+      "id": "rule-research-sources",
+      "rule": "科研建议必须逐条附真实来源 URL；无法联网时明确标注离线学科基线。",
+      "habit_target": "prompt_clarity",
+      "source_evidence": "多次复盘中重复出现来源核查遗漏。",
+      "status": "active",
+      "added_at": "2026-12-08"
+    },
+    {
+      "id": "rule-experiment-handoff",
+      "rule": "每次实验结束前保存配置、随机种子、运行命令和 3 行交接单。",
+      "habit_target": "session_context",
+      "source_evidence": "跨天实验曾因缺少交接而重复确认参数。",
+      "status": "active",
+      "added_at": "2026-12-08"
+    },
+    {
+      "id": "rule-one-session-one-goal",
+      "rule": "一会话一目标：检索、建模、实验和写作分别开会话，不混入无关调试。",
+      "habit_target": "workspace_hygiene",
+      "source_evidence": "拆分会话后目录与上下文恢复速度改善。",
+      "status": "active",
+      "added_at": "2026-12-08"
+    }
+  ],
+  "milestones": [
+    {
+      "date": "2026-12-01",
+      "event_type": "level_up",
+      "title": "从 L1 入门晋级 L2 熟练",
+      "detail": "能稳定使用模型分档、目录分层和会话切分，开始把复盘偏好沉淀为个人规则。"
+    },
+    {
+      "date": "2026-12-08",
+      "event_type": "direction_pivot",
+      "title": "主攻方向切换为科研实验",
+      "detail": "从课程作业转向复杂网络韧性实验，保留既有习惯与规则，新增来源核查和实验交接要求。"
+    }
+  ],
   "env_findings": [
     {
       "id": "research-workspace",
@@ -57,22 +105,62 @@
   ],
   "daily_reflections": [
     {
-      "date": "2026-12-07",
-      "summary": "仿真实验跨天后缺少交接，导致重新确认参数和文件位置。",
-      "changes": {
-        "session_context": -1,
-        "workspace_hygiene": 1
+      "date": "2026-12-05",
+      "summary": "首次把原始数据、笔记、代码和输出分开，但模型选择仍靠习惯。",
+      "habits_snapshot": {
+        "model_selection": 2,
+        "thinking_control": 3,
+        "workspace_hygiene": 3,
+        "session_context": 1,
+        "prompt_clarity": 3
       },
+      "changes": {"workspace_hygiene": 1},
+      "next_step": "为每类任务先选能力档，再决定思考深度。"
+    },
+    {
+      "date": "2026-12-06",
+      "summary": "开始按任务风险选择模型，但跨天实验仍缺少交接。",
+      "habits_snapshot": {
+        "model_selection": 3,
+        "thinking_control": 3,
+        "workspace_hygiene": 3,
+        "session_context": 2,
+        "prompt_clarity": 3
+      },
+      "changes": {"model_selection": 1, "session_context": 1},
       "next_step": "每次结束实验前写 3 行交接单，并固定随机种子与配置文件路径。"
     },
     {
-      "date": "2026-12-08",
+      "date": "2026-12-07",
       "summary": "把科研任务拆成检索、建模、实验、写作四个独立会话，开始记录真实来源。",
+      "habits_snapshot": {
+        "model_selection": 3,
+        "thinking_control": 3,
+        "workspace_hygiene": 4,
+        "session_context": 2,
+        "prompt_clarity": 4
+      },
       "changes": {
         "session_context": 1,
         "research_sources_added": 3
       },
       "next_step": "用强基线和消融实验检查当前韧性指标，先列出可复现实验矩阵。"
+    },
+    {
+      "date": "2026-12-08",
+      "summary": "复盘后保留三条高频个人规则，方向切换时习惯与规则均未归零。",
+      "habits_snapshot": {
+        "model_selection": 3,
+        "thinking_control": 3,
+        "workspace_hygiene": 4,
+        "session_context": 2,
+        "prompt_clarity": 4
+      },
+      "changes": {
+        "maturity_level": "L2_builder",
+        "learned_rules_added": 3
+      },
+      "next_step": "继续积累复盘快照；至少 3 次后用实测相关性定位最高杠杆习惯。"
     }
   ],
   "prescription": {

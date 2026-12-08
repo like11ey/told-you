@@ -1,10 +1,10 @@
 ---
 name: told-you
-description: "面向大学生与研究生的 AI usage coach（AI 使用教练）：先探测真实环境，再用带推荐答案的动态前沿追问建立学习画像，日常复盘更新 user_profile.json，并生成浅色现代编辑部风格的本地 dashboard.html。解决盲选模型、盲调思考深度、目录混乱、会话断层与模糊指令。Use when a student asks which AI model or reasoning level to use, how to organize AI project folders, how to continue a polluted or interrupted chat, how to rewrite a vague prompt, or asks for a personal AI usage plan. 触发词：AI 教练、学习画像、模型选择、思考深度、提示词改写、目录整理、会话续接、上下文交接、按推荐、环境自探、Told You、model selection、reasoning effort、prompt rewrite、session handoff。"
+description: "面向大学生与研究生的 AI usage coach（AI 使用教练）：先探测真实环境，再用带推荐答案的动态前沿追问建立学习画像，支持 L1→L2→L3 阶段跃迁、方向切换、规则沉淀与个人知识图谱相关性分析，日常复盘更新 user_profile.json，并生成浅色现代编辑部风格的本地 dashboard.html。解决盲选模型、盲调思考深度、目录混乱、会话断层与模糊指令。Use when a student asks which AI model or reasoning level to use, how to organize AI project folders, how to continue a polluted or interrupted chat, how to rewrite a vague prompt, or asks for a personal AI usage plan, growth, maturity, direction pivot, learned rules, or knowledge graph. 触发词：AI 教练、学习画像、模型选择、思考深度、提示词改写、目录整理、会话续接、上下文交接、按推荐、环境自探、阶段跃迁、方向切换、规则沉淀、知识图谱、Told You、model selection、reasoning effort、prompt rewrite、session handoff、growth、pivot。"
 license: MIT
 compatibility: "Python 3.9+，仅标准库；支持 Claude Code、Antigravity、Cursor、Codex、pi、WorkBuddy。科研检索需要宿主 Agent 具备联网能力；离线时明确标记 baseline。"
 metadata:
-  version: 0.1.0
+  version: 0.2.0
   category: education
   profile: user_profile.json
   dashboard: dashboard.html
@@ -25,6 +25,9 @@ metadata:
 | 会话断了、上下文污染、换 Agent | 上下文修复 | `references/tracks_student.md` 的交接单规范 |
 | 指令模糊、输出总是不对 | 迷你 Grill-Me | `references/tracks_student.md` 的改写示例 |
 | 科研选题、文献、方法、实验 | 科研 SOP | `references/tracks_student.md` 的科研赛道与学科基线 |
+| 阶段升级、反复偏好、想沉淀个人规则 | Growth & Rule Distillation | `references/growth_playbook.md` |
+| 换学期/目标，从作业转求职、考研、毕设、竞赛或科研 | Direction Pivot | `references/growth_playbook.md` |
+| 问“我的问题根源在哪/哪些习惯相关” | 知识图谱诊断 | `references/growth_playbook.md`、画像复盘快照 |
 
 ## 环境先行自探（Ground Before Asking）
 
@@ -99,6 +102,21 @@ metadata:
 3. 生成 3 行交接单：目标与边界 / 当前状态与证据 / 下一步与禁止事项。不要复制整段聊天记录。
 4. 跨 Agent 时附画像相关字段，不附带密钥、令牌或无关隐私。
 
+### F. 阶段跃迁与规则沉淀（Growth & Rule Distillation）
+
+1. 读取 `references/growth_playbook.md`，结合 `habits_radar`、`daily_reflections`、`learned_rules` 与里程碑证据评估 L1/L2/L3；不凭单次自评跳级。
+2. 每次日常复盘写入完整 `habits_snapshot`。累计至少 3 个有效快照后，知识图谱才展示实测 Pearson 相关系数；不足时明确标注先验结构传导。
+3. 把反复出现的偏好、有效约束或踩坑提炼为 `learned_rules`，记录来源证据、目标习惯与状态；同一规则不重复添加。
+4. 晋级时追加 `milestones` 与 `maturity_level`，停止唠叨已掌握基础项，把处方聚焦到下一阶段未解锁能力。
+5. L3 阶段可把高频流程孵化成个人专属 Skill 骨架，但先征求用户确认，不直接创建仓库或全局 Skill。
+
+### G. 方向切换（Direction Pivot）
+
+1. 用户切换学期或阶段目标时，用 1–2 轮带推荐项的 Grill-Me 确认新方向、时间跨度与切换原因。
+2. 更新 `active_focus` 与 `prescription`，追加 `direction_pivot` 里程碑；`custom_track` 可突破原三赛道。
+3. **明确保留既有 `habits_radar` 与 `learned_rules`，不归零、不清空**；只把不再适用的规则标记为 `paused`。
+4. 重新渲染 Dashboard，说明哪些能力可迁移、哪些旧规则暂停、下一阶段最先补哪一项。
+
 ## 渲染命令契约
 
 `<skill-root>` 是本 Skill 所在目录，`<workspace>` 是用户学习/项目工作区。脚本必须基于自身位置解析模板，不依赖当前目录。
@@ -140,4 +158,4 @@ python3 "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_p
 - 示例：`examples/undergrad_cs_profile.json`、`examples/grad_research_profile.json`
 - 评测：`evals/trigger_evals.json`、`evals/behavior_evals.json`
 
-页面内可微调五维自评、常用 Agent 与专业标签，可导出画像 JSON，复制跨 Agent 规则、Win/Mac 建目录命令和 3 行交接单。页面只是工作台；真正的状态以用户确认后的 `user_profile.json` 为准。
+页面内可微调五维自评、常用 Agent、专业标签与个人规则，查看交互式知识图谱和相关性诊断，切换规则状态，导出画像 JSON，复制包含生效规则的跨 Agent 规则包、Win/Mac 建目录命令和 3 行交接单。页面只是工作台；真正的状态以用户确认后的 `user_profile.json` 为准。

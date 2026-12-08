@@ -90,7 +90,7 @@ def validate_skill_md() -> None:
 
 
 def validate_references() -> None:
-    for name in ["tracks_student.md", "model_thinking_guide.md"]:
+    for name in ["tracks_student.md", "model_thinking_guide.md", "growth_playbook.md"]:
         path = ROOT / "references" / name
         check(path.is_file(), f"Missing reference: {path}")
         if not path.is_file():
@@ -113,6 +113,9 @@ def validate_references() -> None:
     ]:
         check(phrase in tracks, f"tracks_student.md missing section: {phrase}")
 
+    growth = (ROOT / "references" / "growth_playbook.md").read_text(encoding="utf-8")
+    for phrase in ["L1", "L2", "L3", "方向切换", "learned_rules", "个人 Skill", "Pearson"]:
+        check(phrase in growth, f"growth_playbook.md missing section: {phrase}")
 
 def validate_schema_and_examples() -> None:
     schema_path = ROOT / "schemas" / "profile.schema.json"
@@ -134,6 +137,11 @@ def validate_schema_and_examples() -> None:
         "habits_radar", "research_sources", "daily_reflections", "prescription",
     }
     check(expected_required <= required, "Profile schema is missing core required fields")
+    for optional in ["maturity_level", "active_focus", "learned_rules", "milestones"]:
+        check(optional in schema.get("properties", {}), f"Profile schema missing growth field: {optional}")
+        check(optional not in required, f"Growth field must remain optional for v0.1 compatibility: {optional}")
+    reflection_props = schema.get("properties", {}).get("daily_reflections", {}).get("items", {}).get("properties", {})
+    check("habits_snapshot" in reflection_props, "daily_reflections must support habits_snapshot")
     for name in ["undergrad_cs_profile.json", "grad_research_profile.json"]:
         path = ROOT / "examples" / name
         profile = load_json(path)
@@ -146,6 +154,14 @@ def validate_schema_and_examples() -> None:
                 total = sum(weights[key] for key in ["homework", "ppt_writing", "research"])
                 check(abs(total - 1.0) < 1e-9, f"{name} track_weights must sum to 1.0")
 
+    undergrad = load_json(ROOT / "examples" / "undergrad_cs_profile.json")
+    grad = load_json(ROOT / "examples" / "grad_research_profile.json")
+    check(isinstance(undergrad, dict) and "maturity_level" not in undergrad, "Undergrad example must remain a v0.1.0 profile")
+    check(isinstance(grad, dict) and grad.get("maturity_level") == "L2_builder", "Grad example must demonstrate L2_builder growth")
+    if isinstance(grad, dict):
+        check(len(grad.get("learned_rules", [])) >= 3, "Grad example needs at least 3 learned rules")
+        check(len(grad.get("milestones", [])) >= 2, "Grad example needs at least 2 milestones")
+        check(sum("habits_snapshot" in item for item in grad.get("daily_reflections", [])) >= 4, "Grad example needs at least 4 habit snapshots")
 
 def validate_evals() -> None:
     trigger = load_json(ROOT / "evals" / "trigger_evals.json")
@@ -173,6 +189,8 @@ def validate_evals() -> None:
             "behavior-daily-reflection",
             "behavior-vague-prompt-grill",
             "behavior-session-repair",
+            "behavior-direction-pivot",
+            "behavior-growth-rule-distillation",
         ]:
             check(required_id in eval_ids, f"behavior_evals.json missing scenario: {required_id}")
         check(isinstance(evals, list) and len(evals) >= 4, "Need at least 4 behavior evals")
@@ -192,15 +210,20 @@ def validate_template() -> None:
     check("@import" not in text.lower(), "Template must not use CSS @import")
     check("\ufffd" not in text, "Template contains U+FFFD")
     for marker in [
-        'id="radar"', 'id="export-profile"', 'data-copy="agents"',
+        'id="knowledge-graph"', 'id="correlation-panel"', 'id="maturity-pill"', 'id="focus-pill"',
+        'id="view-growth"', 'id="add-rule-form"', 'id="rule-list"', 'id="milestone-timeline"',
+        'id="export-profile"', 'data-copy="agents"',
         'data-copy="claude"', 'data-copy="cursorrules"', 'data-copy="handoff"',
         'data-copy="win"', 'data-copy="mac"', 'id="habit-editors"',
     ]:
         check(marker in text, f"Template missing interaction marker: {marker}")
-    check('key === "textContent"' in text and "node.textContent = String(value)" in text, "SVG make() must assign textContent")
+    check('key === "text"' in text and "node.textContent = String(value" in text, "SVG make() must assign textContent")
     check('py "<skill-root>/scripts/render_dashboard.py"' in text and 'python3 "<skill-root>/scripts/render_dashboard.py"' in text, "Exported rules must use cross-platform skill-root paths")
     check('"- 修改画像后运行 scripts/render_dashboard.py' not in text, "Exported rules must not use a bare render script path")
 
+    check(not re.search(r"\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b", text), "Dashboard must not use unsafe HTML insertion APIs")
+    for marker in ["实测相关性", "先验结构传导", "pearson", "learned_rules", "habits_snapshot"]:
+        check(marker in text, f"Dashboard missing growth/correlation marker: {marker}")
 def validate_branding() -> None:
     legacy_terms = ["student" + "-ai-coach", "端" + "砚", "书" + "生", "墨" + "砚"]
     result = subprocess.run(
@@ -245,6 +268,12 @@ def validate_invalid_profile() -> None:
     datetime_errors = validate_profile(bad_datetime, ROOT / "schemas" / "profile.schema.json")
     check(any("updated_at" in error and "invalid date-time" in error for error in datetime_errors), "Invalid updated_at must be rejected by validate_profile")
     invalid_cases.append(("invalid updated_at", bad_datetime))
+    compact_date = copy.deepcopy(profile)
+    compact_date["daily_reflections"][0]["date"] = "20261208"
+    invalid_cases.append(("compact non-ISO date", compact_date))
+    naive_datetime = copy.deepcopy(profile)
+    naive_datetime["updated_at"] = "2026-12-08T00:00"
+    invalid_cases.append(("date-time without timezone", naive_datetime))
     for label, invalid in invalid_cases:
         with tempfile.TemporaryDirectory(prefix="told-you-invalid-") as temp:
             temp_path = Path(temp)
@@ -284,6 +313,17 @@ def validate_xss() -> None:
         "is_offline_baseline": False,
         "notes": payloads[2],
     }]
+    malicious["active_focus"] = {
+        "title": payloads[0], "custom_track": "research", "horizon": payloads[1],
+        "switch_reason": payloads[2], "updated_at": "2026-12-08T00:00:00Z"
+    }
+    malicious["learned_rules"] = [{
+        "id": "rule-xss", "rule": payloads[0], "habit_target": "prompt_clarity",
+        "source_evidence": payloads[1], "status": "active", "added_at": "2026-12-08"
+    }]
+    malicious["milestones"] = [{
+        "date": "2026-12-08", "event_type": "rule_milestone", "title": payloads[0], "detail": payloads[1]
+    }]
     with tempfile.TemporaryDirectory(prefix="told-you-") as temp:
         temp_path = Path(temp)
         profile_path = temp_path / "malicious.json"
@@ -315,6 +355,39 @@ def validate_xss() -> None:
                 check(False, f"Inline profile JSON is invalid after escaping: {exc}")
 
 
+
+def validate_readme() -> None:
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    for phrase in ["一键让你的 AI Agent 自动安装", "install_skill.py", "首次建档", "日常复盘与规则沉淀", "方向切换", "模糊指令改写", "dashboard.html", "L1", "L3", "知识图谱"]:
+        check(phrase in text, f"README.md missing required usage content: {phrase}")
+    check(not re.search(r"变更历史|修订记录|Changelog", text, re.I), "README.md must not contain a change history")
+
+
+def validate_install_skill() -> None:
+    script = ROOT / "scripts" / "install_skill.py"
+    check(script.is_file(), "Missing scripts/install_skill.py")
+    if not script.is_file():
+        return
+    with tempfile.TemporaryDirectory(prefix="told-you-install-") as temp:
+        temp_path = Path(temp)
+        home = temp_path / "home"
+        workspace = temp_path / "workspace"
+        workspace.mkdir()
+        base = [sys.executable, "-B", str(script), "--home", str(home), "--workspace", str(workspace), "--target", "claude"]
+        dry = subprocess.run(base + ["--dry-run"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(dry.returncode == 0, f"install_skill.py --dry-run failed: {dry.stderr.strip()}")
+        check(not (home / ".claude" / "skills" / "told-you").exists(), "--dry-run must not write to disk")
+        first = subprocess.run(base, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(first.returncode == 0, f"First install failed: {first.stderr.strip()}")
+        installed = home / ".claude" / "skills" / "told-you"
+        check((installed / "SKILL.md").is_file(), "First install did not create SKILL.md")
+        check(not list(installed.rglob("__pycache__")), "Installed skill must not contain __pycache__")
+        repeated = subprocess.run(base, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(repeated.returncode != 0, "Repeated install without --force must fail")
+        check("--force" in repeated.stderr + repeated.stdout, "Repeated install error must mention --force")
+        forced = subprocess.run(base + ["--force"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(forced.returncode == 0, f"Forced reinstall failed: {forced.stderr.strip()}")
+
 def main() -> int:
     validate_skill_md()
     validate_references()
@@ -324,6 +397,8 @@ def main() -> int:
     validate_branding()
     validate_invalid_profile()
     validate_xss()
+    validate_readme()
+    validate_install_skill()
     if ERRORS:
         print(f"FAILED: {len(ERRORS)} issue(s) across {CHECKS} checks")
         for error in ERRORS:
@@ -339,6 +414,9 @@ def main() -> int:
     print("- invalid profile rejection and malicious habit-key rejection")
     print("- malicious profile XSS escaping and JSON round-trip")
 
+    print("- v0.1 backward compatibility and v0.2 growth examples")
+    print("- knowledge graph, Pearson/prior markers, and safe DOM rendering")
+    print("- README one-click install and isolated installer safety tests")
 
 if __name__ == "__main__":
     raise SystemExit(main())

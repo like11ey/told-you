@@ -80,6 +80,73 @@
         "prompt_clarity": { "type": "integer", "minimum": 1, "maximum": 5 }
       }
     },
+    "maturity_level": {
+      "type": "string",
+      "enum": ["L1_starter", "L2_builder", "L3_architect"]
+    },
+    "active_focus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "custom_track", "horizon", "updated_at"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "custom_track": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "horizon": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "switch_reason": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "updated_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "learned_rules": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "rule",
+          "habit_target",
+          "source_evidence",
+          "status",
+          "added_at"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "rule": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "habit_target": {
+            "type": "string",
+            "enum": [
+              "model_selection",
+              "thinking_control",
+              "workspace_hygiene",
+              "session_context",
+              "prompt_clarity"
+            ]
+          },
+          "source_evidence": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "status": { "type": "string", "enum": ["active", "graduated", "paused"] },
+          "added_at": { "type": "string", "format": "date" }
+        }
+      }
+    },
+    "milestones": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "event_type", "title", "detail"],
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "event_type": {
+            "type": "string",
+            "enum": ["level_up", "direction_pivot", "rule_milestone"]
+          },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "detail": { "type": "string", "minLength": 1, "maxLength": 240 }
+        }
+      }
+    },
     "env_findings": {
       "type": "array",
       "items": {
@@ -147,7 +214,25 @@
             "type": "object",
             "additionalProperties": true
           },
-          "next_step": { "type": "string", "minLength": 1, "maxLength": 500 }
+          "next_step": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "habits_snapshot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model_selection",
+              "thinking_control",
+              "workspace_hygiene",
+              "session_context",
+              "prompt_clarity"
+            ],
+            "properties": {
+              "model_selection": { "type": "integer", "minimum": 1, "maximum": 5 },
+              "thinking_control": { "type": "integer", "minimum": 1, "maximum": 5 },
+              "workspace_hygiene": { "type": "integer", "minimum": 1, "maximum": 5 },
+              "session_context": { "type": "integer", "minimum": 1, "maximum": 5 },
+              "prompt_clarity": { "type": "integer", "minimum": 1, "maximum": 5 }
+            }
+          }
         }
       }
     },

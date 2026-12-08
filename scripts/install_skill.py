@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Install Told You into an Agent skill directory using only the stdlib."""
+
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import os
+import shutil
+import stat
+import subprocess
+import sys
+from pathlib import Path
+from typing import Iterable
+
+SKILL_NAME = "told-you"
+MANAGED_ITEMS = (
+    "SKILL.md",
+    "README.md",
+    "LICENSE",
+    "references",
+    "schemas",
+    "scripts",
+    "templates",
+    "evals",
+    "examples",
+    "assets",
+)
+EXCLUDE_NAMES = {".git", "__pycache__", ".pytest_cache", ".DS_Store"}
+EXCLUDE_GLOBS = ("*.pyc", "*.local.json", "user_profile.json", "dashboard.html")
+TARGETS = ("auto", "claude", "antigravity", "cursor", "codex", "pi", "workbuddy", "all")
+
+
+def ignore_names(_directory: str, names: list[str]) -> set[str]:
+    ignored = {name for name in names if name in EXCLUDE_NAMES}
+    ignored.update(
+        name for name in names if any(fnmatch.fnmatch(name, pattern) for pattern in EXCLUDE_GLOBS)
+    )
+    return ignored
+
+
+def is_nonempty(path: Path) -> bool:
+    if not path.exists():
+        return False
+    return any(path.iterdir()) if path.is_dir() else True
+
+
+def is_link(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    if os.name == "nt" and path.exists():
+        attributes = getattr(path.lstat(), "st_file_attributes", 0)
+        return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+    return False
+
+
+def remove_path(path: Path) -> None:
+    if is_link(path):
+        if path.is_symlink():
+            path.unlink()
+        else:
+            os.rmdir(path)
+    elif path.is_dir():
+        shutil.rmtree(path)
+    elif path.exists():
+        path.unlink()
+
+def copy_managed(source: Path, destination: Path) -> None:
+    """Replace managed items while preserving user data at the destination root."""
+    destination.mkdir(parents=True, exist_ok=True)
+    for name in MANAGED_ITEMS:
+        src = source / name
+        if not src.exists():
+            continue
+        dst = destination / name
+        remove_path(dst)
+        if src.is_dir():
+            shutil.copytree(src, dst, ignore=ignore_names)
+        else:
+            shutil.copy2(src, dst)
+
+
+def target_path(target: str, home: Path, workspace: Path) -> Path:
+    mapping = {
+        "claude": home / ".claude" / "skills" / SKILL_NAME,
+        "antigravity": home / ".gemini" / "config" / "skills" / SKILL_NAME,
+        "cursor": workspace / ".cursor" / "skills" / SKILL_NAME,
+        "codex": home / ".agents" / "skills" / SKILL_NAME,
+        "pi": home / ".pi" / "agent" / "skills" / SKILL_NAME,
+        "workbuddy": home / ".workbuddy" / "skills" / SKILL_NAME,
+    }
+    return mapping[target]
+
+
+def resolve_targets(target: str, home: Path, workspace: Path) -> list[str]:
+    if target != "auto":
+        return list(TARGETS[1:]) if target == "all" else [target]
+    detected: list[str] = []
+    for name in TARGETS[1:]:
+        destination = target_path(name, home, workspace)
+        if destination.parent.parent.exists():
+            detected.append(name)
+    return detected
+
+
+def install_one(source: Path, destination: Path, mode: str, force: bool) -> None:
+    if destination.resolve() == source.resolve() and not is_link(destination):
+        raise ValueError(f"Refusing to install onto the source skill directory: {destination}")
+    exists = destination.exists() or destination.is_symlink()
+    if exists and not force and (is_link(destination) or is_nonempty(destination)):
+        raise FileExistsError(
+            f"Target already exists and is not empty: {destination}. Re-run with --force to update."
+        )
+    if is_link(destination):
+        remove_path(destination)
+    if mode == "copy":
+        copy_managed(source, destination)
+        return
+    if destination.exists():
+        if not force:
+            raise FileExistsError(
+                f"Refusing to replace an existing path with a link: {destination}. "
+                "Remove it manually or use --force."
+            )
+        remove_path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if mode == "junction":
+        if os.name != "nt":
+            raise ValueError("junction mode is only supported on Windows")
+        result = subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(destination), str(source)],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError((result.stderr or result.stdout).strip() or "mklink /J failed")
+        return
+    os.symlink(source, destination, target_is_directory=True)
+
+
+def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", choices=TARGETS, default="auto")
+    parser.add_argument("--mode", choices=("copy", "junction", "symlink"), default="copy")
+    parser.add_argument("--workspace", type=Path, default=Path.cwd())
+    parser.add_argument("--home", type=Path, default=Path.home())
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--force", action="store_true")
+    return parser.parse_args(argv)
+
+
+def main(argv: Iterable[str] | None = None) -> int:
+    args = parse_args(argv)
+    source = Path(__file__).resolve().parent.parent
+    if not (source / "SKILL.md").is_file():
+        print("install_skill: SKILL.md not found beside scripts/", file=sys.stderr)
+        return 1
+    home = args.home.expanduser().resolve()
+    workspace = args.workspace.expanduser().resolve()
+    targets = resolve_targets(args.target, home, workspace)
+    if not targets:
+        print("install_skill: auto found no existing Agent skill roots; choose --target explicitly.", file=sys.stderr)
+        return 2
+    for target in targets:
+        destination = target_path(target, home, workspace)
+        if args.dry_run:
+            print(f"[dry-run] {target}: {args.mode} {source} -> {destination}")
+            continue
+        try:
+            install_one(source, destination, args.mode, args.force)
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"install_skill: {exc}", file=sys.stderr)
+            return 1
+        print(f"Installed {SKILL_NAME} for {target}: {destination}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

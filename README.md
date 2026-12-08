@@ -1,83 +1,97 @@
 # Told You
 
-面向大学生与研究生的跨 Agent「AI 使用教练」Skill。先探测真实环境，再用带推荐答案的动态前沿追问建立 `user_profile.json`，日常复盘更新，并生成无外部依赖的浅色现代编辑部风格 `dashboard.html`。
+面向大学生与研究生的跨 Agent「AI 使用教练」Skill。先探测真实环境，再用带推荐答案的动态前沿追问建立 `user_profile.json`；日常复盘沉淀个人规则，生成无外部依赖的浅色现代编辑部风格 `dashboard.html`。
 
 ![Told You 工作台预览](assets/dashboard-preview.png)
 
-## 能力
+**L1 → L3 可生长进化**：从入门跑通一个小闭环，到熟练复用方法，再到把高频流程孵化成个人 Skill。方向切换不归零，既有习惯与规则继续保留。
 
-- 环境先行自探：OS、当前目录、目录杂乱度、`AGENTS.md` / `CLAUDE.md` / `.cursorrules`。
-- 决策树前沿追问：只问当前已解锁的问题，每题附推荐答案，可一路回复“按推荐的来”。
-- 五维习惯画像：模型选择、思考控制、目录卫生、会话上下文、指令清晰度；由环境证据与行为点选推算。
-- 三赛道处方：写作业讲题、PPT 与文字、学术科研。
-- 模型能力分档与思考深度矩阵，不绑定单一厂商。
-- 模糊指令迷你 Grill-Me：1–2 轮补齐目标、材料、约束与验收。
-- 页面内微调画像、导出 JSON、复制跨 Agent 规则、建目录命令和 3 行交接单。
+**个人 AI 知识图谱**：把方向、五维习惯、个人规则、常用 Agent 与环境卡点连成可点击的诊断图。积累至少 3 次带 `habits_snapshot` 的复盘后，自动实算五维 Pearson 相关系数；不足时明确标注「先验结构传导」，先找到最高杠杆根因。
+
+## ⚡ 一键让你的 AI Agent 自动安装
+
+把下面这段直接发给任意支持 Skill 的 AI Agent：
+
+```text
+请安装 Told You Skill。先确认我当前使用的 Agent 和技能目录，再运行本机仓库中的 py scripts/install_skill.py --target auto --mode copy。若 auto 无法识别，请列出可安装目标让我选择。安装完成后，新开一个会话，并提醒我说“帮我建立个人 AI 使用画像”开始首次建档。
+```
+
+如果 Agent 无法访问本机仓库，先把它放到一个本地目录，再让 Agent 运行该目录下的安装脚本。目标已存在且非空时，安装器会拒绝覆盖；确认需要更新后再加 `--force`。
+
+### 命令行快捷安装
+
+在本仓库根目录运行：
+
+```powershell
+py -B scripts/install_skill.py --target auto --mode copy
+py -B scripts/install_skill.py --target claude --mode copy
+py -B scripts/install_skill.py --target antigravity --mode copy
+py -B scripts/install_skill.py --target cursor --mode copy --workspace "<workspace>"
+py -B scripts/install_skill.py --target codex --mode copy
+py -B scripts/install_skill.py --target pi --mode copy
+py -B scripts/install_skill.py --target workbuddy --mode copy
+```
+
+`--target all` 可安装到所有支持的目标。复制模式会排除 `.git`、`__pycache__`、`user_profile.json`、`dashboard.html`、`*.pyc` 与 `*.local.json`，不会把个人数据带进技能目录。
+
+Windows 需要安装后实时同步源码，可使用 Junction：
+
+```powershell
+py -B scripts/install_skill.py --target codex --mode junction
+```
+
+macOS / Linux 可使用符号链接：
+
+```bash
+python3 -B scripts/install_skill.py --target codex --mode symlink
+```
+
+## 怎么在 Agent 里使用
+
+安装完成后新开会话，让 Agent 重新加载 Skill。以下 4 句可直接复制。
+
+### 1. 首次建档
+
+```text
+帮我建立个人 AI 使用画像。先探测当前环境，再沿决策树一次只问一组问题，每题附推荐答案。
+```
+
+### 2. 日常复盘与规则沉淀
+
+```text
+复盘今天和 AI 的对话，更新 user_profile.json 与 dashboard.html；把反复出现的偏好或踩坑提炼成 learned_rules，并写入 habits_snapshot。达到晋级判据时评估 L1→L2→L3。
+```
+
+### 3. 方向切换
+
+```text
+我接下来要从课程作业转向求职/考研/毕设/科研，请用 1–2 轮 Grill-Me 更新 active_focus 和 milestones。保留既有 habits_radar 与 learned_rules，不要归零。
+```
+
+### 4. 模糊指令改写
+
+```text
+帮我把这句模糊指令改写成可直接执行的结构化指令：〔粘贴原句〕。先补齐目标、材料、约束与验收，不替我编造事实。
+```
+
+科研请求会优先检索真实来源并附 URL；不能联网时明确标注离线学科基线，不编造论文或 DOI。
+
+## dashboard.html 双向玩法
+
+渲染后的页面不是静态报告：
+
+- **知识图谱**：点击或悬停方向、五维习惯、个人规则、Agent 与环境卡点，查看一跳关联路径和高杠杆建议。
+- **相关性分析**：至少 3 次复盘快照后显示实测 Pearson 相关系数与样本数；不足时显示先验结构传导。
+- **生长面板**：新增个人规则、切换 `active` / `paused` / `graduated` 状态，图谱与规则包实时更新。
+- **画像编辑**：微调专业、方向、常用 Agent 与五维习惯自评。
+- **导出与复制**：下载 `user_profile.json`，复制 `AGENTS.md` / `CLAUDE.md` / `.cursorrules`、Win/Mac 建目录命令与 3 行跨天交接单。
+- **安全复制降级**：剪贴板不可用时会尝试离屏文本框，仍失败则展开文本供手动 Ctrl+C。
 
 ## 环境
 
 - Python 3.9+，仅使用标准库；Windows 可直接运行 `py`。
-- 建议把 Skill 安装在 Agent 的技能目录，把 `user_profile.json` 与 `dashboard.html` 放在实际学习/项目工作区。
-
-## 安装
-
-先克隆公开仓库，克隆目录天然为 `told-you`：
-
-```bash
-git clone https://github.com/like11ey/told-you.git
-```
-
-再将仓库复制或软链接到目标 Agent 的技能目录，目录名保持 `told-you`。下面示例中的 `<repo-path>` 替换为本仓库实际路径。
-
-### Claude Code
-
-```powershell
-Copy-Item -Recurse "<repo-path>" "$HOME\.claude\skills\told-you"
-```
-
-项目级安装可放在 `.claude/skills/told-you`。
-
-### Antigravity
-
-```powershell
-Copy-Item -Recurse "<repo-path>" "$HOME\.gemini\config\skills\told-you"
-```
-
-### Cursor
-
-支持 Skills 的版本放入 `.cursor/skills/told-you`；其他版本将 `SKILL.md` 正文作为项目规则导入 `.cursor/rules/`，并保留 `references/`、`scripts/` 的相对路径。
-
-### Codex
-
-支持 Agent Skills 的版本放入 `~/.agents/skills/told-you`，或在项目中放入 `.agents/skills/told-you`。若当前版本只读取 `AGENTS.md`，把 `SKILL.md` 的核心状态机并入项目 `AGENTS.md`，脚本与模板仍从本目录调用。
-
-### pi
-
-```powershell
-Copy-Item -Recurse "<repo-path>" "$HOME\.pi\agent\skills\told-you"
-```
-
-### WorkBuddy
-
-```powershell
-Copy-Item -Recurse "<repo-path>" "$HOME\.workbuddy\skills\told-you"
-```
-
-## 使用
-
-在学习或项目工作区中对 Agent 说：
-
-```text
-帮我建立个人 AI 使用画像。
-```
-
-或：
-
-```text
-复盘今天和 AI 的对话，更新 user_profile.json 并刷新 dashboard.html。
-```
-
-Agent 会先探测环境，再沿决策树逐轮追问；每题都带推荐答案。科研请求优先使用真实联网来源；不能联网时会明确标注离线学科基线。
+- 建议把 Skill 安装在 Agent 的技能目录，把 `user_profile.json` 与 `dashboard.html` 放在实际学习或项目工作区。
+- 个人画像与页面是用户数据，默认不提交版本库；跨 Agent 只分享经过确认的学习偏好，不附带密钥、令牌或完整聊天记录。
 
 ## 手动渲染与校验
 
@@ -86,29 +100,29 @@ Agent 会先探测环境，再沿决策树逐轮追问；每题都带推荐答�
 Windows：
 
 ```powershell
-py "<skill-root>/scripts/validate_skill.py"
-py "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
+py -B "<skill-root>/scripts/validate_skill.py"
+py -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
 ```
 
 macOS / Linux：
 
 ```bash
-python3 "<skill-root>/scripts/validate_skill.py"
-python3 "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
+python3 -B "<skill-root>/scripts/validate_skill.py"
+python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
 ```
 
 没有个人画像时，可先用示例预览：
 
 ```powershell
-py "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/undergrad_cs_profile.json" --out "<workspace>/preview_undergrad.html"
-py "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/grad_research_profile.json" --out "<workspace>/preview_grad.html"
+py -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/undergrad_cs_profile.json" --out "<workspace>/preview_undergrad.html"
+py -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/grad_research_profile.json" --out "<workspace>/preview_grad.html"
 ```
 
 macOS / Linux：
 
 ```bash
-python3 "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/undergrad_cs_profile.json" --out "<workspace>/preview_undergrad.html"
-python3 "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/grad_research_profile.json" --out "<workspace>/preview_grad.html"
+python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/undergrad_cs_profile.json" --out "<workspace>/preview_undergrad.html"
+python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/grad_research_profile.json" --out "<workspace>/preview_grad.html"
 ```
 
-渲染器在写入前严格校验画像；缺少必填字段、 habits 分数非法或存在未知键时返回非 0，不生成坏页。`user_profile.json` 与 `dashboard.html` 是个人数据，默认不提交版本库。复制到其他 Agent 时，只带经过确认的学习偏好，不要附带密钥、令牌或完整聊天记录。
+渲染器在写入前严格校验画像；缺少必填字段、 habits 分数非法或存在未知键时返回非 0，不生成坏页。安装器测试只使用临时 `--home` 与 `--workspace`，不会污染真实用户目录。

@@ -52,14 +52,26 @@ def validate_value(value: Any, schema: dict[str, Any], path: str) -> list[str]:
             errors.append(f"{path}: does not match pattern")
         if schema.get("format") == "date":
             try:
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+                    raise ValueError
                 date.fromisoformat(value)
             except ValueError:
                 errors.append(f"{path}: invalid date")
         elif schema.get("format") == "date-time":
             try:
-                if "T" not in value:
+                match = re.fullmatch(
+                    r"(\d{4}-\d{2}-\d{2})[Tt](\d{2}:\d{2}:\d{2})(\.\d+)?([Zz]|[+-]\d{2}:\d{2})",
+                    value,
+                )
+                if not match:
                     raise ValueError
-                datetime.fromisoformat(value.replace("Z", "+00:00"))
+                fraction = (match.group(3) or "")[1:]
+                fraction = (fraction + "000000")[:6]
+                normalized = (
+                    f"{match.group(1)}T{match.group(2)}"
+                    f"{'.' + fraction if fraction else ''}{match.group(4).upper()}"
+                )
+                datetime.fromisoformat(normalized.replace("Z", "+00:00"))
             except ValueError:
                 errors.append(f"{path}: invalid date-time")
         elif schema.get("format") == "uri":
