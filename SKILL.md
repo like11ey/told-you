@@ -35,7 +35,7 @@ metadata:
 1. 先检查当前工作区的 `user_profile.json`、`active_handoff.md` 与规则文件。**无画像但带着具体任务或痛点来时，直接进 `copilot` 先赢第一仗**，事后再轻问是否建档。
 2. 一次只加载一位专家；需要行业或场景方法时，由该专家最多挂载一份 `references/packs/*.md`。
 3. 三位专家边界清晰：`diagnoser` 不代做重活，`copilot` 不静默改正式画像，`evolver` 不伪造未确认事实。
-4. 扩展参考按需读取：`references/tracks_student.md`、`references/model_thinking_guide.md`、`references/growth_playbook.md`、`references/review_playbook.md`。
+4. 扩展参考按需读取：`references/model_thinking_guide.md` 与对应的一份 `references/packs/*.md`。
 
 ## 四条不可妥协的对话原则
 

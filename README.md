@@ -148,8 +148,8 @@ Told You 会在当前文件夹里写一份不超过 12 行的 `active_handoff.md
 **4. 我工作文件夹里多出来的 `user_profile.json` 和 `active_handoff.md` 是什么？能删吗？**
 `user_profile.json` 是你的个人习惯与规则档案，`active_handoff.md` 是不超过 12 行的换窗口书签。它们都只保存在你自己的电脑上，不会上传到任何服务器，随时可以编辑或删除。
 
-**5. 更详细的各工具入口与排查在哪里看？**
-见 [docs/told-you-command.md](docs/told-you-command.md)。
+**5. 规则越攒越多，会不会把提示词塞满？**
+不会。同一类错能靠目录结构或脚本防住的，不写进文字规则；某个习惯连续 3 次复盘稳定达到 4 分以上时，对应基础规则会自动标记毕业并退出规则包导出。
 
 ---
 

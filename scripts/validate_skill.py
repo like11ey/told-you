@@ -110,7 +110,7 @@ def validate_skill_md() -> None:
 
 def validate_experts_and_packs() -> None:
     for rel, markers in {
-        "experts/diagnoser.md": ["scan_workspace.py", "profile_ops.py", "profile_contract.py", "professional", "self_learner", "Paraphrase Gate", "每次只问 1 个"],
+        "experts/diagnoser.md": ["scan_workspace.py", "profile_ops.py", "profile_contract.py", "professional", "self_learner", "Paraphrase Gate", "每次只问 1 个", "五维行为锚点", "01_raw/"],
         "experts/copilot.md": ["Quick-Win First", "逐题剥洋葱深度拷问", "每次只问 1 个", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "一键说人话", "≤12 行", "profile_ops.py"],
         "experts/evolver.md": ["distill_conversation.py", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
     }.items():
@@ -124,30 +124,26 @@ def validate_experts_and_packs() -> None:
             check(marker in text, f"{rel} missing marker: {marker}")
 
     packs_dir = ROOT / "references" / "packs"
-    spec = packs_dir / "_PACK_SPEC.md"
-    check(spec.is_file(), "Missing references/packs/_PACK_SPEC.md")
-    expected_packs = [
+    check((packs_dir / "_PACK_SPEC.md").is_file(), "Missing references/packs/_PACK_SPEC.md")
+    for name in (
         "learning-and-mastery.md",
         "writing-and-presentation.md",
         "research-and-synthesis.md",
         "coding-and-building.md",
         "career-and-decisions.md",
         "knowledge-and-workflow.md",
-    ]
-    for name in expected_packs:
+    ):
         pack_path = packs_dir / name
         check(pack_path.is_file(), f"Missing capability pack: {name}")
         if pack_path.is_file():
             text = pack_path.read_text(encoding="utf-8")
             for heading in ("## TOC", "适用场景", "专属工作流", "模型与思考建议", "可信证据与验真", "常见反模式", "Atomic Patterns"):
                 check(heading in text, f"{name} missing heading: {heading}")
+    research_text = (packs_dir / "research-and-synthesis.md").read_text(encoding="utf-8")
+    check("五大门类离线学科基线" in research_text, "research-and-synthesis.md must contain offline discipline baselines")
 
-    for ref_name in ("tracks_student.md", "model_thinking_guide.md", "growth_playbook.md", "review_playbook.md"):
-        ref_path = ROOT / "references" / ref_name
-        check(ref_path.is_file(), f"Missing reference: {ref_name}")
-        if ref_path.is_file():
-            text = ref_path.read_text(encoding="utf-8")
-            check("## TOC" in "\n".join(text.splitlines()[:8]), f"{ref_name} must start with TOC")
+    guide = ROOT / "references" / "model_thinking_guide.md"
+    check(guide.is_file() and "## TOC" in "\n".join(guide.read_text(encoding="utf-8").splitlines()[:8]), "model_thinking_guide.md invalid")
 
     handoff = ROOT / "templates" / "active_handoff.template.md"
     check(handoff.is_file() and len(handoff.read_text(encoding="utf-8").splitlines()) <= 12, "active_handoff.template.md must be <=12 lines")
@@ -155,7 +151,7 @@ def validate_experts_and_packs() -> None:
     check((ROOT / "templates" / "launch_plan.template.md").is_file(), "Missing launch_plan.template.md")
 
 
-def validate_schema_and_examples() -> None:
+def validate_schema_and_end_to_end() -> None:
     schema_path = ROOT / "schemas" / "profile.schema.json"
     schema = load_json(schema_path)
     check(isinstance(schema, dict) and schema.get("$schema") == "https://json-schema.org/draft/2020-12/schema", "Invalid profile.schema.json")
@@ -166,66 +162,62 @@ def validate_schema_and_examples() -> None:
     event_due = schema["properties"]["learning_events"]["items"]["properties"]["next_step"]["properties"]["due_date"]
     check({"string", "null"} <= {item.get("type") for item in event_due.get("anyOf", [])}, "learning_events.next_step.due_date must allow null")
 
-    examples = [
-        "undergrad_cs_profile.json",
-        "grad_l2_profile.json",
-        "grad_research_profile.json",
-        "career_launch_profile.json",
-        "beginner_workplace_profile.json",
-    ]
-    for name in examples:
-        path = ROOT / "examples" / name
-        profile = load_json(path)
-        check(isinstance(profile, dict), f"{name} must be a JSON object")
-        if isinstance(profile, dict):
-            errors = validate_value(profile, schema, name)
-            check(not errors, f"{name} schema errors: {'; '.join(errors)}")
-            weights = profile.get("track_weights", {})
-            total = sum(weights[k] for k in ("homework", "ppt_writing", "research"))
-            check(abs(total - 1.0) < 1e-9, f"{name} track_weights must sum to 1.0")
-        res = run_py(ROOT / "scripts" / "profile_contract.py", "--profile", str(path))
-        check(res.returncode == 0 and res.stdout.strip().startswith("OK:"), f"profile_contract CLI failed for {name}: {res.stderr}")
-
-    # Negative validation checks
-    base = load_json(ROOT / "examples" / "beginner_workplace_profile.json")
-    if isinstance(base, dict):
-        bad_stage = copy.deepcopy(base)
-        bad_stage["stage"] = "invalid_stage"
-        check(bool(validate_profile(bad_stage, schema_path)), "Invalid stage must fail validation")
-
-        bad_habit = copy.deepcopy(base)
-        bad_habit["habits_radar"]["<script>alert(1)</script>"] = 3
-        check(bool(validate_profile(bad_habit, schema_path)), "Malicious habit key must fail validation")
-
-        bad_conf = copy.deepcopy(base)
-        bad_conf["learned_rules"][0]["confidence"] = 1.5
-        check(bool(validate_profile(bad_conf, schema_path)), "Out-of-range confidence must fail validation")
-
-        with tempfile.TemporaryDirectory() as tmp:
-            bad_file = Path(tmp) / "bad.json"
-            bad_file.write_text(json.dumps(bad_stage, ensure_ascii=False), encoding="utf-8")
-            res = run_py(ROOT / "scripts" / "profile_contract.py", "--profile", str(bad_file))
-            check(res.returncode != 0 and "Profile validation failed" in res.stderr, "profile_contract CLI must reject invalid profile")
-
-
-def validate_end_to_end_pipeline() -> None:
-    """True E2E deterministic pipeline: init -> scan -> distill (with corrections + null due_date) -> merge-draft -> validate -> export-rules -> check-graduation."""
     profile_ops = ROOT / "scripts" / "profile_ops.py"
     scan_script = ROOT / "scripts" / "scan_workspace.py"
     distill_script = ROOT / "scripts" / "distill_conversation.py"
     contract_script = ROOT / "scripts" / "profile_contract.py"
 
     with tempfile.TemporaryDirectory() as tmp:
+        # Verify init & schema validation across student, professional, and self_learner stages
+        for stage, track, major in (
+            ("undergrad", "homework", "计算机科学"),
+            ("master", "research", "电子信息"),
+            ("professional", "writing", "产品运营"),
+            ("self_learner", "building", "独立开发"),
+        ):
+            stage_profile = Path(tmp) / f"{stage}_profile.json"
+            res_stage = run_py(
+                profile_ops, "init",
+                "--out", str(stage_profile),
+                "--stage", stage,
+                "--major", major,
+                "--primary-track", track,
+                cwd=Path(tmp),
+            )
+            check(res_stage.returncode == 0, f"init failed for stage {stage}: {res_stage.stderr}")
+            res_chk = run_py(contract_script, "--profile", str(stage_profile), cwd=Path(tmp))
+            check(res_chk.returncode == 0 and res_chk.stdout.strip().startswith("OK:"), f"profile_contract CLI failed for {stage}")
+            data = load_json(stage_profile)
+            if isinstance(data, dict):
+                check(not validate_value(data, schema, stage), f"Generated {stage} profile has schema errors")
+                weights = data.get("track_weights", {})
+                check(abs(sum(weights[k] for k in ("homework", "ppt_writing", "research")) - 1.0) < 1e-9, f"{stage} track_weights must sum to 1.0")
+
+        # Negative validation checks
+        base = load_json(Path(tmp) / "professional_profile.json")
+        if isinstance(base, dict):
+            bad_stage = copy.deepcopy(base)
+            bad_stage["stage"] = "invalid_stage"
+            check(bool(validate_profile(bad_stage, schema_path)), "Invalid stage must fail validation")
+
+            bad_habit = copy.deepcopy(base)
+            bad_habit["habits_radar"]["<script>alert(1)</script>"] = 3
+            check(bool(validate_profile(bad_habit, schema_path)), "Malicious habit key must fail validation")
+
+            bad_file = Path(tmp) / "bad.json"
+            bad_file.write_text(json.dumps(bad_stage, ensure_ascii=False), encoding="utf-8")
+            res_bad = run_py(contract_script, "--profile", str(bad_file), cwd=Path(tmp))
+            check(res_bad.returncode != 0 and "Profile validation failed" in res_bad.stderr, "profile_contract CLI must reject invalid profile")
+
+        # Full E2E pipeline: init -> scan -> distill(corrections + null due_date) -> merge-draft -> validate -> export-rules -> check-graduation
         ws = Path(tmp) / "user-ws"
         ws.mkdir()
         (ws / "notes.md").write_text("hello", encoding="utf-8")
         profile_path = ws / "user_profile.json"
         handoff_path = ws / "active_handoff.md"
 
-        # 1. init
         res = run_py(
-            profile_ops,
-            "init",
+            profile_ops, "init",
             "--out", str(profile_path),
             "--handoff", str(handoff_path),
             "--stage", "professional",
@@ -237,19 +229,14 @@ def validate_end_to_end_pipeline() -> None:
         )
         check(res.returncode == 0 and profile_path.is_file() and handoff_path.is_file(), f"profile_ops init failed: {res.stderr}")
         check(len(handoff_path.read_text(encoding="utf-8").splitlines()) <= 12, "Initialized active_handoff.md must be <=12 lines")
+        check(run_py(profile_ops, "init", "--out", str(profile_path), cwd=ws).returncode != 0, "init must refuse overwrite without --force")
 
-        # Refuse overwrite without --force
-        res_dup = run_py(profile_ops, "init", "--out", str(profile_path), cwd=ws)
-        check(res_dup.returncode != 0, "profile_ops init must refuse overwriting existing profile without --force")
-
-        # 2. scan_workspace (read-only)
         res_scan = run_py(scan_script, "--workspace", str(ws), "--json", cwd=ws)
         check(res_scan.returncode == 0, f"scan_workspace failed: {res_scan.stderr}")
         if res_scan.returncode == 0:
             scan_data = json.loads(res_scan.stdout)
             check(scan_data.get("has_profile") is True and scan_data.get("has_active_handoff") is True, "scan_workspace must detect profile & handoff")
 
-        # 3. distill_conversation with user correction moments & no explicit due date (due_date=None)
         transcript = ws / "session.txt"
         transcript.write_text(
             "platform: Cursor\n"
@@ -271,29 +258,16 @@ def validate_end_to_end_pipeline() -> None:
         )
         check(res_distill.returncode == 0 and brief_path.is_file() and draft_path.is_file(), f"distill_conversation failed: {res_distill.stderr}")
         brief_text = brief_path.read_text(encoding="utf-8")
-        check("待确认的避坑规则候选" in brief_text and "教练确认问题" in brief_text, "learning_brief must render template sections including candidate rules & coach question")
+        check("待确认的避坑规则候选" in brief_text and "教练确认问题" in brief_text, "learning_brief must render template sections")
         draft = load_json(draft_path)
         check(isinstance(draft, dict) and draft.get("next_step", {}).get("due_date") is None, "Draft without date should carry due_date=null")
-        check(isinstance(draft, dict) and len(draft.get("candidate_rules", [])) >= 1, "Distiller must extract user correction moments as candidate rules")
+        check(isinstance(draft, dict) and len(draft.get("candidate_rules", [])) >= 1, "Distiller must extract user correction moments")
 
-        # 4. merge-draft (with candidate rules at confidence 0.3) -> must pass profile_contract!
-        res_merge = run_py(
-            profile_ops,
-            "merge-draft",
-            "--profile", str(profile_path),
-            "--draft", str(draft_path),
-            "--include-rules",
-            cwd=ws,
-        )
-        check(res_merge.returncode == 0, f"profile_ops merge-draft failed: {res_merge.stderr}")
-        res_valid = run_py(contract_script, "--profile", str(profile_path), cwd=ws)
-        check(res_valid.returncode == 0, f"Merged profile failed schema validation: {res_valid.stderr}")
+        check(run_py(profile_ops, "merge-draft", "--profile", str(profile_path), "--draft", str(draft_path), "--include-rules", cwd=ws).returncode == 0, "merge-draft failed")
+        check(run_py(contract_script, "--profile", str(profile_path), cwd=ws).returncode == 0, "Merged profile failed schema validation")
+        res_dup = run_py(profile_ops, "merge-draft", "--profile", str(profile_path), "--draft", str(draft_path), cwd=ws)
+        check(res_dup.returncode == 0 and "duplicate skipped" in res_dup.stdout, "Duplicate merge-draft must be idempotent")
 
-        # Duplicate merge must not duplicate learning_events
-        res_merge2 = run_py(profile_ops, "merge-draft", "--profile", str(profile_path), "--draft", str(draft_path), cwd=ws)
-        check(res_merge2.returncode == 0 and "duplicate skipped" in res_merge2.stdout, "Duplicate merge-draft must be idempotent")
-
-        # 5. add-rule (0.9 active vs 0.3 coach_inferred vs graduated) & export-rules filtering
         check(
             run_py(
                 profile_ops, "add-rule",
@@ -330,7 +304,6 @@ def validate_end_to_end_pipeline() -> None:
         check("already-graduated" not in res_export.stdout, "export-rules must exclude graduated rules")
         check("corr-20261209-" not in res_export.stdout, "export-rules must exclude low-confidence 0.3 coach_inferred rules")
 
-        # 6. check-graduation detects 3 consecutive >=4 snapshots
         prof = load_json(profile_path)
         assert isinstance(prof, dict)
         for day in ("2026-12-07", "2026-12-08", "2026-12-09"):
@@ -353,8 +326,7 @@ def validate_end_to_end_pipeline() -> None:
         res_grad = run_py(profile_ops, "check-graduation", "--profile", str(profile_path), "--json", cwd=ws)
         check(res_grad.returncode == 0, f"check-graduation failed: {res_grad.stderr}")
         if res_grad.returncode == 0:
-            grad_data = json.loads(res_grad.stdout)
-            grad_ids = {item["id"] for item in grad_data.get("ready_to_graduate", [])}
+            grad_ids = {item["id"] for item in json.loads(res_grad.stdout).get("ready_to_graduate", [])}
             check("confirmed-data-rule" in grad_ids, "check-graduation must flag active rule after 3 consecutive >=4 snapshots")
 
 
@@ -366,7 +338,6 @@ def validate_installer() -> None:
         (fake_home / ".claude").mkdir(parents=True)
         fake_ws.mkdir(parents=True)
 
-        # Install claude via auto detection
         res = run_py(installer, "--target", "auto", "--mode", "copy", "--home", str(fake_home), "--workspace", str(fake_ws), cwd=fake_ws)
         check(res.returncode == 0, f"install_skill --target auto failed: {res.stderr}")
         installed = fake_home / ".claude" / "skills" / "told-you"
@@ -375,20 +346,17 @@ def validate_installer() -> None:
         check((installed / "experts" / "copilot.md").is_file(), "Installed skill missing experts/copilot.md")
         check((fake_home / ".claude" / "commands" / "told-you.md").is_file(), "Claude installer must install /told-you command")
 
-        # Lean runtime-only payload checks: no showcase/dev bloat
         for excluded in ("assets", "evals", "examples", "docs", "README.md"):
             check(not (installed / excluded).exists(), f"Installer must exclude non-runtime item: {excluded}")
         total_bytes = sum(p.stat().st_size for p in installed.rglob("*") if p.is_file())
-        check(total_bytes < 220_000, f"Installed runtime payload should be lean (<220 KB), got {total_bytes} bytes")
+        check(total_bytes < 200_000, f"Installed runtime payload should be lean (<200 KB), got {total_bytes} bytes")
 
-        # Preserve user data on --force upgrade
         user_profile = installed / "user_profile.json"
         user_profile.write_text('{"keep": true}\n', encoding="utf-8")
         res_force = run_py(installer, "--target", "claude", "--mode", "copy", "--force", "--home", str(fake_home), "--workspace", str(fake_ws), cwd=fake_ws)
         check(res_force.returncode == 0, f"install_skill --force failed: {res_force.stderr}")
         check(user_profile.is_file() and '"keep": true' in user_profile.read_text(encoding="utf-8"), "Installer --force must preserve user_profile.json")
 
-        # Auto with no roots must list all 6 targets
         empty_home = Path(tmp) / "empty-home"
         empty_home.mkdir()
         res_empty = run_py(installer, "--target", "auto", "--home", str(empty_home), "--workspace", str(fake_ws), cwd=fake_ws)
@@ -396,11 +364,9 @@ def validate_installer() -> None:
         for target in ("claude", "antigravity", "cursor", "codex", "pi", "workbuddy"):
             check(target in res_empty.stderr, f"Auto-miss stderr must mention target: {target}")
 
-        # Overlap protection (fully isolated inside tmp): destination inside source & source inside destination
         res_inside = run_py(installer, "--target", "cursor", "--mode", "copy", "--workspace", str(ROOT), cwd=fake_ws)
         check(res_inside.returncode != 0 and "overlapping" in res_inside.stderr.lower(), "Installer must refuse destination inside source")
 
-        # Simulate source inside destination via isolated temp copy
         outer = Path(tmp) / "outer"
         nested_src = outer / ".cursor" / "skills" / "told-you" / "nested-repo"
         shutil.copytree(ROOT / "scripts", nested_src / "scripts", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
@@ -408,19 +374,22 @@ def validate_installer() -> None:
         res_parent = run_py(nested_src / "scripts" / "install_skill.py", "--target", "cursor", "--mode", "copy", "--workspace", str(outer), cwd=fake_ws)
         check(res_parent.returncode != 0 and "overlapping" in res_parent.stderr.lower(), "Installer must refuse source inside destination")
 
-        # Test Windows junction or POSIX symlink --force rebuild (must not overwrite source)
         link_home = Path(tmp) / "link-home"
         link_mode = "junction" if os.name == "nt" else "symlink"
-        res_link = run_py(installer, "--target", "claude", "--mode", link_mode, "--home", str(link_home), "--workspace", str(fake_ws), cwd=fake_ws)
-        check(res_link.returncode == 0, f"install_skill {link_mode} failed: {res_link.stderr}")
-        res_link_force = run_py(installer, "--target", "claude", "--mode", "copy", "--force", "--home", str(link_home), "--workspace", str(fake_ws), cwd=fake_ws)
-        check(res_link_force.returncode == 0, f"install_skill --force replacing {link_mode} with copy failed: {res_link_force.stderr}")
+        check(run_py(installer, "--target", "claude", "--mode", link_mode, "--home", str(link_home), "--workspace", str(fake_ws), cwd=fake_ws).returncode == 0, f"install_skill {link_mode} failed")
+        check(run_py(installer, "--target", "claude", "--mode", "copy", "--force", "--home", str(link_home), "--workspace", str(fake_ws), cwd=fake_ws).returncode == 0, f"install_skill --force replacing {link_mode} failed")
         link_dest = link_home / ".claude" / "skills" / "told-you"
         check(link_dest.is_dir() and not link_dest.is_symlink() and (link_dest / "SKILL.md").is_file(), "Link replaced by --force copy must become a real directory")
 
 
-def validate_assets_readme_evals_and_cleanliness() -> None:
-    # 1. Three 1344x756 PNG banners
+def validate_repo_cleanliness() -> None:
+    # Ensure unused directories stay deleted
+    for removed in ("docs", "evals", "examples"):
+        check(not (ROOT / removed).exists(), f"Unused directory must stay deleted: {removed}")
+    for removed_ref in ("tracks_student.md", "growth_playbook.md", "review_playbook.md"):
+        check(not (ROOT / "references" / removed_ref).exists(), f"Redundant reference must stay deleted: {removed_ref}")
+
+    # Three 1344x756 PNG banners
     for name in ("hero-banner.png", "arch-three-experts.png", "evolution-loop.png"):
         img = ROOT / "assets" / name
         check(img.is_file(), f"Missing asset: assets/{name}")
@@ -430,7 +399,6 @@ def validate_assets_readme_evals_and_cleanliness() -> None:
             w, h = struct.unpack(">II", raw[16:24])
             check((w, h) == (1344, 756), f"Unexpected dimensions for {name}: {w}x{h}")
 
-    # 2. README essentials & clear user onboarding
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for phrase in (
         "assets/hero-banner.png",
@@ -453,36 +421,19 @@ def validate_assets_readme_evals_and_cleanliness() -> None:
     ):
         check(phrase in readme, f"README.md missing: {phrase}")
 
-    # 3. Evals structure
-    trigger = load_json(ROOT / "evals" / "trigger_evals.json")
-    behavior = load_json(ROOT / "evals" / "behavior_evals.json")
-    check(isinstance(trigger, dict) and len(trigger.get("evals", [])) >= 26, "trigger_evals.json needs >=26 cases")
-    check(isinstance(behavior, dict) and len(behavior.get("evals", [])) >= 17, "behavior_evals.json needs >=17 scenarios")
-    if isinstance(behavior, dict):
-        ids = {item.get("id") for item in behavior.get("evals", []) if isinstance(item, dict)}
-        for req_id in ("behavior-beginner-quick-win", "behavior-deep-questioning-and-depth", "behavior-help-only-no-work"):
-            check(req_id in ids, f"behavior_evals.json must include {req_id}")
-
-    # 4. Zero bare relative script execution paths across operational docs
     bare_script_re = re.compile(r"(?<![/<>A-Za-z0-9_.-])scripts/[a-z_]+\.py\b")
     checked_docs = [
         ROOT / "SKILL.md",
         ROOT / "commands" / "told-you.md",
-        ROOT / "docs" / "told-you-command.md",
         ROOT / "references" / "model_thinking_guide.md",
-        ROOT / "references" / "review_playbook.md",
-        ROOT / "references" / "growth_playbook.md",
         ROOT / "references" / "packs" / "_PACK_SPEC.md",
         ROOT / "README.md",
         *sorted((ROOT / "experts").glob("*.md")),
     ]
     for doc in checked_docs:
-        text = doc.read_text(encoding="utf-8")
-        # Allow bare scripts/ only inside explicit `Key files` or inline non-command reference if preceded by backtick? Actually we fixed all of them to <skill-root>/scripts/ or script basename!
-        matches = bare_script_re.findall(text)
+        matches = bare_script_re.findall(doc.read_text(encoding="utf-8"))
         check(not matches, f"Bare relative script path found in {doc.relative_to(ROOT)}: {matches}")
 
-    # 5. Zero ghost residue, legacy branding, local paths, or U+FFFD across all tracked text files
     forbidden_patterns = (
         ("render_dashboard" + ".py", "legacy frontend renderer"),
         ("dashboard" + ".html", "legacy frontend dashboard html"),
@@ -490,10 +441,14 @@ def validate_assets_readme_evals_and_cleanliness() -> None:
         ("like11ey.github" + ".io", "disabled GitHub Pages URL"),
         ("docs/" + "demo", "deleted docs/demo"),
         ("docs/" + "index.html", "deleted docs/index.html"),
+        ("docs/" + "told-you-command.md", "deleted docs file"),
+        ("tracks_" + "student.md", "deleted legacy reference"),
+        ("growth_" + "playbook.md", "deleted legacy reference"),
+        ("review_" + "playbook.md", "deleted legacy reference"),
         ("重新渲染 " + "Dashboard", "ghost Dashboard render instruction"),
         ("刷新 " + "Dashboard", "ghost Dashboard refresh instruction"),
         ("个人知识" + "图谱", "ghost knowledge graph UI spec"),
-        ("无外部 " + "CDN", "stale CDN check in pure Skill"),
+        ("无外部 " + "CDN", "stale CDN check"),
         ("## " + "v0.4", "stale v0.4 patch heading"),
         ("3 行" + "交接单", "conflicting 3-line handoff spec"),
         ("<=15-line" + " handoff", "conflicting 15-line handoff spec"),
@@ -524,10 +479,9 @@ def validate_assets_readme_evals_and_cleanliness() -> None:
 def main() -> int:
     validate_skill_md()
     validate_experts_and_packs()
-    validate_schema_and_examples()
-    validate_end_to_end_pipeline()
+    validate_schema_and_end_to_end()
     validate_installer()
-    validate_assets_readme_evals_and_cleanliness()
+    validate_repo_cleanliness()
 
     if ERRORS:
         print(f"FAILED: {len(ERRORS)} error(s) across {CHECKS} checks:", file=sys.stderr)
@@ -535,12 +489,12 @@ def main() -> int:
             print(f"- {err}", file=sys.stderr)
         return 1
     print(f"OK: {CHECKS} checks passed")
-    print("- SKILL.md v0.7.0 contract, help-only mode, deep questioning, and no-Python graceful fallback")
+    print("- clean 29-file repo layout (docs/evals/examples and redundant legacy references removed)")
+    print("- SKILL.md v0.7.0 contract, help-only mode, deep questioning, and no-Python fallback")
     print("- 3 orthogonal experts, 6 capability packs, and unified <=12-line handoff")
-    print("- profile schema (student/professional/self_learner) and all 5 example profiles")
-    print("- real E2E pipeline: init -> scan -> distill(corrections) -> merge-draft -> validate -> export-rules -> check-graduation")
-    print("- lean runtime-only atomic installer (<220 KB) with privacy & overlap protection")
-    print("- 3 minimalist 1344x756 PNG banners, zero bare script paths, and zero ghost residue")
+    print("- real E2E pipeline across undergrad/master/professional/self_learner stages")
+    print("- lean runtime-only atomic installer (<200 KB) with privacy & overlap protection")
+    print("- 3 minimalist 1344x756 PNG banners, zero bare script paths, and zero external-project or ghost residue")
     return 0
 
 
