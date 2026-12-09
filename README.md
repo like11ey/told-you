@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-18181B.svg)](LICENSE)
 [![Python 3.9+ Optional](https://img.shields.io/badge/Python-3.9%2B%20Optional-2563EB.svg)](https://www.python.org/)
-[![Skill](https://img.shields.io/badge/Agent%20Skill-v0.9.0-D97757.svg)](SKILL.md)
+[![Skill](https://img.shields.io/badge/Agent%20Skill-v1.0.0-D97757.svg)](SKILL.md)
 
 </div>
 
@@ -24,7 +24,7 @@
 
 你肯定遇到过这种时刻：和 AI 聊了三十轮，它却还是在给你写一份四平八稳、换谁都能套用的万能模板；昨天刚在对话里提醒过“缺数据就留空、别编增长率”，今天新开一个窗口它又照编不误；或者任务做到一半换了方向，聊着聊着它自己把最初的目标和硬约束全忘了。
 
-大多数人以为是模型不够聪明，其实问题出在三件事：需求里的隐性前提没逼出来、长任务里目标与证据混成一团、以及每次纠正完 AI 关掉窗口就归零。**Told You** 是一个跨 Agent 的 AI 协作教练 Skill，运行在 Claude Code、Cursor、Codex、Antigravity、Pi 和 WorkBuddy 上。平时你只需要正常打字聊天，后台的扫描、校验和规则导出脚本由 AI 自动调用；电脑上没装 Python 也能纯对话运行。
+大多数人以为是模型不够聪明，其实问题出在三件事：需求里的隐性前提没逼出来、长任务里目标与证据混成一团、以及每次纠正完 AI 关掉窗口就归零。**Told You** 不做大而浅的全行业百科，而是专注做**教用户用好 AI 解决问题的跨 Agent 元教练（Process-First Meta-Coach）**——把“定问题、写承重提示词、管上下文、反幻觉验真、选模型档位、人机分工”这 6 门通用基本功练透，深水区专业活无缝配合你已装的垂直领域 Skill；电脑上没装 Python 也能纯对话运行。
 
 <p align="center">
   <img src="assets/told-you-hero.svg" alt="Told You 概览" width="100%">
@@ -72,12 +72,13 @@ npx skills add like11ey/told-you
 
 | 你遇到的困境 | Told You 如何回应 |
 |---|---|
-| 需求还很模糊，AI 直接猜着写出一堆废稿 | 动手前**逐题剥洋葱拷问**，一次只问最致命的 1 个分叉，并给出带代价的推荐立场 |
-| 自己词穷，不知道业内行家怎么提问、怎么验收 | 用**四问提深**找出一手材料与客观检查点，再把行话翻成人话重写提示词 |
+| 需求还很模糊，AI 直接猜着写出一堆废稿 | **四阶段提问感知 + 逐题剥洋葱**：探索期轻推不苛求，交付期每次只问最致命的 1 个分叉并给带代价推荐 |
+| 自己词穷，不知道业内行家怎么提问、怎么验收 | **承重词提示词**：只交付 1 段直接可复制的提示词 + 1 句话点破改了哪里、为什么少返工 |
+| 平时忙着干活懒得开教练，用完就忘 | **随行微教练（Observe）+ 学徒交棒（Your Turn）**：不打断干活只附 1 行 `💡 教练笔记`，或留关键 1 步由你练手 |
 | 聊太长跑偏、换个窗口就从零重新解释 | 个人习惯与已确认规则存全局 `~/.told-you/profile.json` 跨项目复用；当前任务用 ≤12 行 `active_handoff.md` 热书签无缝续接 |
 | 长任务改着改着忘了原目标，或光说“改好了”没证据 | 严格分离**目标 / 路线 / 下一步**，产出区分 `proposed` / `executed` / `verified` 三态，连续两轮无新进展即止损 |
 | 需求已经很清楚，却被反复追问拖慢节奏 | **清晰度 × 风险快车道**：三要素齐备且低风险可逆时 1 句复述直接开工，不搞过度仪式感 |
-| 每次纠正 AI 的话下次又忘了，规则越堆越臃肿 | 会话内直接语义提炼纠偏并调 `record-reflection` 落盘（无需手动导出聊天记录）；习惯稳定达标 3 次后自动毕业退场 |
+| 不知道自己过去一周用 AI 卡在哪、总在重复纠正什么 | **授权 7 天回溯体检（Lookback）**：经你明确同意后本机只读扫描历史会话，产出《7 天 AI 协作体检单》聚焦下周最该改的 1 个习惯 |
 | 不懂代码、没装 Python，怕被命令行卡住 | 自然语言直接触发，后台脚本由 AI 自动调用；无 Python 环境自动降级为纯对话模式 |
 
 ### 我们珍视什么
@@ -171,7 +172,9 @@ Told You 会在当前文件夹里写一份不超过 12 行的 `active_handoff.md
 | 词穷，说不清自己要做的东西叫什么 | `我形容不清我要的东西，这是我的草稿和文件：帮我判断它属于什么问题，教我 5 个最管用的行话再重写需求。` |
 | 选不好模型和思考深度 | `我要做【具体任务】，帮我判断该用轻量、均衡还是深度推理档，思考深度开到哪一档合适。` |
 | 文件夹太乱或换窗口断片 | `先只读扫描我的目录，别动任何文件，给一套整理建议和一份 active_handoff.md 交接单。` |
-| 科研查资料或毕业求职规划 | `我在做【方向/求职目标】，请联网核对真实一手来源后做差距矩阵和 90 天计划，离线就直说，别编链接。` |
+| 科研查资料或毕业求职规划 | `我在做【方向/求职目标】，请联网核对真实一手来源后做差距矩阵，离线就直说，别编链接。` |
+| 开启随行伴学（不打断干活） | `开启随行教练，正常干活，每次结尾附 1 行教练笔记就行。` |
+| 练手防依赖 / 7 天习惯体检 | `教我练手这次任务，关键那 1 步留给我填；或我授权你扫描我最近 7 天的本地对话做体检。` |
 
 ### 写好一句话的三个习惯（以及四个急救句）
 
@@ -193,10 +196,10 @@ Told You 把一个笨重的大提示词拆成五层，每次对话只加载当�
 
 | 层 | 组成 | 职责 |
 |---|---|---|
-| 入口与路由 | `SKILL.md`（`<105` 行） | 识别意图、纯求助门禁、清晰度×风险快车道与三态验真 |
-| 三位正交专家 | Diagnoser · Copilot · Evolver | 开始前体检建档、做事中深度拷问与防跑偏护航、做完后纠偏防复发与规则进化 |
-| 六大能力包 | 认知建构、结构表达、学术调研、零代码构建、生涯跃迁、知识工作流 | 覆盖学习、写作汇报、科研、零代码工具、求职与知识整理，每次最多挂载一份 |
-| 确定性脚本 | `scan_workspace.py`、`profile_ops.py`、`profile_contract.py`、`distill_conversation.py` | 承担扫描、全局建档与 `record-reflection`、Schema v2.0 校验与可选离线日志导入，仅用 Python 标准库 |
+| 入口与路由 | `SKILL.md`（`<105` 行） | Process-First 元教练路由、四阶段感知、随行/学徒开关与快车道 |
+| 三位正交专家 | Diagnoser · Copilot · Evolver | 开始前体检建档、做事中伴学护航与防跑偏、做完后 7 天回溯与规则进化 |
+| 六门通用元能力模块 | 问题界定、承重提示词、上下文交接、反幻觉验真、模型与快车道、人机分工 | 跨行业通用 AI 协作基本功，每次最多挂载一份；深水区配合外部垂直 Skill |
+| 确定性脚本 | `scan_workspace.py`、`profile_ops.py`、`profile_contract.py`、`lookback_sessions.py` | 承担目录体检、全局建档与 `record-reflection`、Schema v2.0 校验与授权 7 天历史体检，仅用 Python 标准库 |
 | 双层本地存储 | 全局 `~/.told-you/profile.json` + 项目级 `active_handoff.md`（≤12 行） | 全局个人规则跨项目复用，项目热书签按任务隔离，纯问答不建多余过程文件 |
 
 ### 清晰的职责与协作边界
@@ -274,16 +277,19 @@ py -B "<skill-root>/scripts/scan_workspace.py" --workspace "<workspace>" --json
 # 2. 初始化全局画像（默认 ~/.told-you/profile.json）与 <=12 行项目交接单
 py -B "<skill-root>/scripts/profile_ops.py" init --handoff "<workspace>/active_handoff.md" --stage professional --major "产品运营" --primary-track writing
 
-# 3. 会话内语义复盘直接落盘（零导出摩擦；加 --confirm 升为 0.9 已确认规则）
+# 3. 授权后只读扫描最近 7 天本机多 Agent 对话，生成协作体检单（零上传、自动脱敏）
+py -B "<skill-root>/scripts/lookback_sessions.py" --auto --consent --days 7 --out "<workspace>/lookback_report.md"
+
+# 4. 会话内语义复盘直接落盘（零导出摩擦；加 --confirm 升为 0.9 已确认规则）
 py -B "<skill-root>/scripts/profile_ops.py" record-reflection --summary "对齐唯一决策与一手基线" --next-step "核对下周数据表" --rule-id "no-fabricated-metrics" --rule "缺基线标待补，绝不编造环比数字。" --habit-target prompt_clarity --evidence "周报复盘确认" --confirm
 
-# 4. 检测毕业规则、导出高置信规则并校验全局画像
+# 5. 检测毕业规则、导出高置信规则并校验全局画像
 py -B "<skill-root>/scripts/profile_ops.py" check-graduation --json
 py -B "<skill-root>/scripts/profile_ops.py" export-rules
 py -B "<skill-root>/scripts/profile_contract.py"
 
-# （可选）导入离线导出的历史会话文本：
-# py -B "<skill-root>/scripts/distill_conversation.py" --transcript "<workspace>/session.txt" --date 2026-12-09 --out "<workspace>/learning_brief.md"
+# （可选）导入单份离线历史日志：
+# py -B "<skill-root>/scripts/lookback_sessions.py" --transcript "<workspace>/session.txt" --date 2026-12-09 --out "<workspace>/learning_brief.md"
 ```
 
 在仓库根目录进行维护（重新生成 SVG 配图与全仓端到端自检）：

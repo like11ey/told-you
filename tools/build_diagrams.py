@@ -135,17 +135,17 @@ def build_hero() -> str:
         '<path d="M760 0 C930 90 880 240 1070 285 C1210 318 1280 215 1400 250 V0 Z" fill="#E6EEFF" opacity="0.75"/>',
         '<path d="M840 620 C930 500 1060 540 1150 425 C1235 310 1300 370 1400 325 V620 Z" fill="#EFE8FF" opacity="0.70"/>',
         # Left text block
-        text(72, 92, "跨 AGENT AI 协作教练 · v0.9.0", size=16, weight=800, fill=PALETTE["purple_accent"]),
+        text(72, 92, "跨 AGENT AI 协作元教练 · v1.0.0", size=16, weight=800, fill=PALETTE["purple_accent"]),
         text(72, 162, "把模糊想法说透，", size=44, weight=900),
         text(72, 222, "把每次纠偏留下来", size=44, weight=900),
-        text(72, 272, "普通人、学生、研究者与职场人都能用：自然语言触发，无 Python 也可纯对话运行。", size=18, weight=500, fill=PALETTE["muted"]),
+        text(72, 272, "Process-First 元教练：教人定问题、写承重提示词、管上下文与反幻觉验真。", size=18, weight=500, fill=PALETTE["muted"]),
         # 3 pills
         rect(72, 312, 146, 42, PALETTE["blue"], PALETTE["blue"], r=21),
         text(145, 339, "先赢第一仗", size=14, weight=700, anchor="middle"),
-        rect(234, 312, 146, 42, PALETTE["purple"], PALETTE["purple"], r=21),
-        text(307, 339, "逐题剥洋葱", size=14, weight=700, anchor="middle"),
-        rect(396, 312, 162, 42, PALETTE["green"], PALETTE["green"], r=21),
-        text(477, 339, "结构优先防错", size=14, weight=700, anchor="middle"),
+        rect(234, 312, 158, 42, PALETTE["purple"], PALETTE["purple"], r=21),
+        text(313, 339, "阶段感知伴学", size=14, weight=700, anchor="middle"),
+        rect(408, 312, 158, 42, PALETTE["green"], PALETTE["green"], r=21),
+        text(487, 339, "7 天回溯体检", size=14, weight=700, anchor="middle"),
         # Bottom summary card
         rect(72, 418, 635, 108, PALETTE["white"], PALETTE["line"], r=24, shadow=True),
         circle(118, 472, 20, PALETTE["green"], PALETTE["green_accent"], width=1.8),
@@ -171,11 +171,11 @@ def build_hero() -> str:
         circle(920, 121, 11, PALETTE["purple_accent"], PALETTE["purple_accent"]),
         text(920, 155, "深度拷问", size=16, weight=800, anchor="middle"),
         text(920, 175, "每次 1 题", size=12, weight=600, fill=PALETTE["muted"], anchor="middle"),
-        # Satellite 2: 视角提深
+        # Satellite 2: 随行笔记
         circle(1210, 140, 62, PALETTE["blue"], PALETTE["blue_accent"], width=2.0, shadow=True),
         circle(1210, 121, 11, PALETTE["blue_accent"], PALETTE["blue_accent"]),
-        text(1210, 155, "视角提深", size=16, weight=800, anchor="middle"),
-        text(1210, 175, "四问命名", size=12, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        text(1210, 155, "随行笔记", size=16, weight=800, anchor="middle"),
+        text(1210, 175, "1 行伴学", size=12, weight=600, fill=PALETTE["muted"], anchor="middle"),
         # Satellite 3: 12 行交接
         circle(1210, 470, 62, PALETTE["green"], PALETTE["green_accent"], width=2.0, shadow=True),
         circle(1210, 451, 11, PALETTE["green_accent"], PALETTE["green_accent"]),
@@ -194,7 +194,7 @@ def build_architecture() -> str:
     w, h = 1400, 720
     body = [
         text(60, 60, "Told You 五层正交架构", size=32, weight=900),
-        text(60, 92, "按需加载不塞爆上下文：1 总控 + 3 专家 + 6 能力包 + 确定性脚本 + 冷热档案", size=16, weight=500, fill=PALETTE["muted"]),
+        text(60, 92, "Process-First 元教练：1 总控 + 3 专家 + 6 通用元能力模块 + 确定性脚本 + 双层存储", size=16, weight=500, fill=PALETTE["muted"]),
         # Main container
         rect(56, 124, 1288, 548, PALETTE["white"], PALETTE["line"], r=28, shadow=True),
         # Left column: SKILL.md router
@@ -221,7 +221,7 @@ def build_architecture() -> str:
         circle(484, 320, 22, PALETTE["white"], PALETTE["green_accent"], width=1.8),
         text(484, 326, "B", size=16, weight=900, fill=PALETTE["green_accent"], anchor="middle"),
         text(520, 313, "做事中 · Copilot", size=18, weight=800),
-        text(520, 341, "逐题剥洋葱 · 清晰度×风险快车道 · 长任务防跑偏", size=13, weight=600, fill=PALETTE["muted"]),
+        text(520, 341, "四阶段感知 · 随行 1 行笔记 · 学徒交棒 Your Turn", size=13, weight=600, fill=PALETTE["muted"]),
         rect(440, 388, 456, 94, PALETTE["amber"], PALETTE["amber_accent"], r=22),
         circle(484, 435, 22, PALETTE["white"], PALETTE["amber_accent"], width=1.8),
         text(484, 441, "C", size=16, weight=900, fill=PALETTE["amber_accent"], anchor="middle"),
@@ -236,7 +236,7 @@ def build_architecture() -> str:
         text(1030, 194, "确定性脚本层（纯标准库）", size=15, weight=800, fill="#FFFFFF"),
         text(1030, 224, "scan_workspace.py · 只读体检", size=12, weight=600, fill="#CBD5E1", cls="mono"),
         text(1030, 248, "profile_ops.py · record-reflection", size=12, weight=600, fill="#CBD5E1", cls="mono"),
-        text(1030, 272, "distill_conversation.py · 离线导入", size=12, weight=600, fill="#CBD5E1", cls="mono"),
+        text(1030, 272, "lookback_sessions.py · 7 天体检", size=12, weight=600, fill="#CBD5E1", cls="mono"),
         text(1030, 296, "profile_contract.py · Schema v2.0", size=12, weight=600, fill="#CBD5E1", cls="mono"),
         text(1030, 320, "无 Python 时自动降级为纯对话", size=12, weight=700, fill="#93C5FD"),
         # Right column bottom: Cold/Hot context
@@ -247,25 +247,25 @@ def build_architecture() -> str:
         text(1030, 464, "可导出：AGENTS.md / CLAUDE.md", size=12, weight=700, fill=PALETTE["muted"]),
         # Bottom strip: 6 capability packs
         rect(86, 514, 1228, 126, "#F8FAFF", PALETTE["line"], r=22),
-        text(112, 548, "六大场景能力包（每次最多挂载 1 份，按需读取不堆上下文）", size=15, weight=800),
+        text(112, 548, "六门通用 AI 协作元能力模块（跨行业适用，每次最多挂载 1 份；深水区配合外部垂直 Skill）", size=15, weight=800),
         rect(112, 566, 184, 54, PALETTE["white"], PALETTE["line"], r=14),
-        text(204, 590, "认知建构", size=14, weight=800, anchor="middle"),
-        text(204, 609, "学习 / 讲题", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        text(204, 590, "问题界定", size=14, weight=800, anchor="middle"),
+        text(204, 609, "唯一决策 / 拆切片", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
         rect(310, 566, 184, 54, PALETTE["white"], PALETTE["line"], r=14),
-        text(402, 590, "结构表达", size=14, weight=800, anchor="middle"),
-        text(402, 609, "汇报 / PPT / 文稿", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        text(402, 590, "承重提示词", size=14, weight=800, anchor="middle"),
+        text(402, 609, "四问提深 / 行话命名", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
         rect(508, 566, 184, 54, PALETTE["white"], PALETTE["line"], r=14),
-        text(600, 590, "学术调研", size=14, weight=800, anchor="middle"),
-        text(600, 609, "科研 / 论文核验", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        text(600, 590, "上下文交接", size=14, weight=800, anchor="middle"),
+        text(600, 609, "12 行书签 / 双层档案", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
         rect(706, 566, 184, 54, PALETTE["white"], PALETTE["line"], r=14),
-        text(798, 590, "零代码构建", size=14, weight=800, anchor="middle"),
-        text(798, 609, "脚本 / 自动化原型", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        text(798, 590, "反幻觉验真", size=14, weight=800, anchor="middle"),
+        text(798, 609, "三态验真 / 离线基线", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
         rect(904, 566, 184, 54, PALETTE["white"], PALETTE["line"], r=14),
-        text(996, 590, "生涯跃迁", size=14, weight=800, anchor="middle"),
-        text(996, 609, "求职 / 方向切换", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        text(996, 590, "模型与快车道", size=14, weight=800, anchor="middle"),
+        text(996, 609, "按成本选档 / 低风险直通", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
         rect(1102, 566, 184, 54, PALETTE["white"], PALETTE["line"], r=14),
-        text(1194, 590, "知识工作流", size=14, weight=800, anchor="middle"),
-        text(1194, 609, "目录 / 交接 / 复盘", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        text(1194, 590, "人机分工", size=14, weight=800, anchor="middle"),
+        text(1194, 609, "随行笔记 / 学徒交棒", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
     ]
     return svg_wrap(w, h, body)
 
@@ -282,7 +282,7 @@ def build_workflow() -> str:
     ]
     body = [
         text(60, 60, "一次完整协作的 6 步闭环", size=30, weight=900),
-        text(60, 92, "从模糊想法到实测交付，再到下一次对话自动变聪明", size=16, weight=500, fill=PALETTE["muted"]),
+        text(60, 92, "四阶段感知（探索 · 交付 · 验真 · 沉淀）：从模糊想法到实测交付，再到下次自动变聪明", size=16, weight=500, fill=PALETTE["muted"]),
     ]
     start_x = 60
     card_w = 196
@@ -306,7 +306,7 @@ def build_workflow() -> str:
         text(
             720,
             421,
-            "长任务防跑偏：目标（不变基准）/ 当前路线（随证据调整）/ 下一步（最小可验收动作）严格分离，连续 2 轮无新进展即止损。",
+            "随行模式不打断干活（末尾附 1 行 💡 教练笔记）；目标/路线/动作分离，两轮无新进展即止损。",
             size=15,
             weight=700,
             anchor="middle",
@@ -336,8 +336,8 @@ def build_evolution() -> str:
         rect(700, 132, 640, 376, PALETTE["white"], PALETTE["line"], r=26, shadow=True),
         text(732, 174, "规则置信度演化与自动毕业瘦身", size=20, weight=800),
         rect(732, 202, 272, 114, PALETTE["purple"], PALETTE["purple_accent"], r=18),
-        text(754, 236, "0.3 · 会话内语义提炼", size=16, weight=800),
-        text(754, 264, "record-reflection 零导出摩擦", size=12, weight=600, fill=PALETTE["muted"]),
+        text(754, 236, "0.3 · 会话提炼 / 7 天回溯", size=16, weight=800),
+        text(754, 264, "record-reflection · lookback", size=12, weight=600, fill=PALETTE["muted"]),
         text(754, 288, "仅记录候选，不污染规则", size=13, weight=600, fill=PALETTE["muted"]),
         line(1010, 259, 1030, 259, color=PALETTE["purple_accent"], width=2.4, arrow=True),
         rect(1036, 202, 272, 114, PALETTE["blue"], PALETTE["blue_accent"], r=18),
@@ -362,10 +362,10 @@ def build_boundaries() -> str:
     w, h = 1280, 620
     rows = [
         ("纯求助 / 问怎么用", "SKILL.md 纯求助模式", "只答用法并给一句可复制提问 · 绝不擅自开工或改文件", PALETTE["blue"], PALETTE["blue_accent"]),
-        ("开始前 · 杂乱或选模型", "experts/diagnoser.md", "只读扫描工作区、定模型与思考档 · 不代做重活", PALETTE["purple"], PALETTE["purple_accent"]),
-        ("做事中 · 模糊需求或救火", "experts/copilot.md", "清晰度×风险快车道直通；模糊或高风险再逐题拷问", PALETTE["green"], PALETTE["green_accent"]),
-        ("做完后 · 复盘与防复发", "experts/evolver.md", "蒸馏纠偏、结构优先防错、规则毕业 · 不伪造未确认事实", PALETTE["amber"], PALETTE["amber_accent"]),
-        ("长任务 · 跑偏或反复空转", "Copilot 三态验真协议", "分离目标/路线/动作，区分三态 · 2 轮无新进展即止损", PALETTE["coral"], PALETTE["coral_accent"]),
+        ("开始前 · 杂乱或 7 天体检", "experts/diagnoser.md", "只读扫描、选模型与思考档、授权 7 天回溯 · 不代做重活", PALETTE["purple"], PALETTE["purple_accent"]),
+        ("做事中 · 四阶段与快车道", "experts/copilot.md", "探索期轻推、清晰度×风险快车道直通 · 不静默改正式画像", PALETTE["green"], PALETTE["green_accent"]),
+        ("随行伴学 / 学徒交棒", "Observe / Your Turn", "不打断只附 1 行 💡 教练笔记；或留关键 1 步由你练手", PALETTE["amber"], PALETTE["amber_accent"]),
+        ("做完后 · 复盘与规则毕业", "experts/evolver.md", "会话提炼 + 7 天体检、结构防错、规则毕业 · 不编造事实", PALETTE["coral"], PALETTE["coral_accent"]),
     ]
     body = [
         text(60, 60, "清晰的职责与协作边界", size=30, weight=900),

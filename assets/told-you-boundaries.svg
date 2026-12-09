@@ -28,22 +28,22 @@
 <text x="670" y="192" font-size="14" font-weight="600" fill="#667085" text-anchor="start">只答用法并给一句可复制提问 · 绝不擅自开工或改文件</text>
 <rect x="60" y="236" width="1160" height="68" rx="18" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
 <rect x="76" y="250" width="248" height="40" rx="12" fill="#E9DFFF" stroke="#9D7BFF" stroke-width="1.2"/>
-<text x="200" y="276" font-size="14" font-weight="800" fill="#233044" text-anchor="middle">开始前 · 杂乱或选模型</text>
+<text x="200" y="276" font-size="14" font-weight="800" fill="#233044" text-anchor="middle">开始前 · 杂乱或 7 天体检</text>
 <text x="370" y="276" font-size="15" font-weight="800" fill="#9D7BFF" text-anchor="start" class="mono">experts/diagnoser.md</text>
-<text x="670" y="276" font-size="14" font-weight="600" fill="#667085" text-anchor="start">只读扫描工作区、定模型与思考档 · 不代做重活</text>
+<text x="670" y="276" font-size="14" font-weight="600" fill="#667085" text-anchor="start">只读扫描、选模型与思考档、授权 7 天回溯 · 不代做重活</text>
 <rect x="60" y="320" width="1160" height="68" rx="18" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
 <rect x="76" y="334" width="248" height="40" rx="12" fill="#DFF7EA" stroke="#58C58A" stroke-width="1.2"/>
-<text x="200" y="360" font-size="14" font-weight="800" fill="#233044" text-anchor="middle">做事中 · 模糊需求或救火</text>
+<text x="200" y="360" font-size="14" font-weight="800" fill="#233044" text-anchor="middle">做事中 · 四阶段与快车道</text>
 <text x="370" y="360" font-size="15" font-weight="800" fill="#9D7BFF" text-anchor="start" class="mono">experts/copilot.md</text>
-<text x="670" y="360" font-size="14" font-weight="600" fill="#667085" text-anchor="start">清晰度×风险快车道直通；模糊或高风险再逐题拷问</text>
+<text x="670" y="360" font-size="14" font-weight="600" fill="#667085" text-anchor="start">探索期轻推、清晰度×风险快车道直通 · 不静默改正式画像</text>
 <rect x="60" y="404" width="1160" height="68" rx="18" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
 <rect x="76" y="418" width="248" height="40" rx="12" fill="#FFE9C7" stroke="#FFB552" stroke-width="1.2"/>
-<text x="200" y="444" font-size="14" font-weight="800" fill="#233044" text-anchor="middle">做完后 · 复盘与防复发</text>
-<text x="370" y="444" font-size="15" font-weight="800" fill="#9D7BFF" text-anchor="start" class="mono">experts/evolver.md</text>
-<text x="670" y="444" font-size="14" font-weight="600" fill="#667085" text-anchor="start">蒸馏纠偏、结构优先防错、规则毕业 · 不伪造未确认事实</text>
+<text x="200" y="444" font-size="14" font-weight="800" fill="#233044" text-anchor="middle">随行伴学 / 学徒交棒</text>
+<text x="370" y="444" font-size="15" font-weight="800" fill="#9D7BFF" text-anchor="start" class="mono">Observe / Your Turn</text>
+<text x="670" y="444" font-size="14" font-weight="600" fill="#667085" text-anchor="start">不打断只附 1 行 💡 教练笔记；或留关键 1 步由你练手</text>
 <rect x="60" y="488" width="1160" height="68" rx="18" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
 <rect x="76" y="502" width="248" height="40" rx="12" fill="#FFE1E1" stroke="#FF8A8A" stroke-width="1.2"/>
-<text x="200" y="528" font-size="14" font-weight="800" fill="#233044" text-anchor="middle">长任务 · 跑偏或反复空转</text>
-<text x="370" y="528" font-size="15" font-weight="800" fill="#9D7BFF" text-anchor="start" class="mono">Copilot 三态验真协议</text>
-<text x="670" y="528" font-size="14" font-weight="600" fill="#667085" text-anchor="start">分离目标/路线/动作，区分三态 · 2 轮无新进展即止损</text>
+<text x="200" y="528" font-size="14" font-weight="800" fill="#233044" text-anchor="middle">做完后 · 复盘与规则毕业</text>
+<text x="370" y="528" font-size="15" font-weight="800" fill="#9D7BFF" text-anchor="start" class="mono">experts/evolver.md</text>
+<text x="670" y="528" font-size="14" font-weight="600" fill="#667085" text-anchor="start">会话提炼 + 7 天体检、结构防错、规则毕业 · 不编造事实</text>
 </svg>

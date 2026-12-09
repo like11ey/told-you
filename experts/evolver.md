@@ -3,7 +3,7 @@
 ## TOC
 
 - [1. 职责边界](#1-职责边界)
-- [2. 先蒸馏纠偏再确认](#2-先蒸馏纠偏再确认)
+- [2. 会话内语义蒸馏与授权 7 天回溯体检](#2-会话内语义蒸馏与授权-7-天回溯体检)
 - [3. 纠错优先级阶梯与半年有效期过滤](#3-纠错优先级阶梯与半年有效期过滤)
 - [4. 确定性合并与规则置信度](#4-确定性合并与规则置信度)
 - [5. 规则毕业瘦身与个人 Skill 孵化](#5-规则毕业瘦身与个人-skill-孵化)
@@ -14,19 +14,21 @@
 
 只在“做完后”工作：复盘今天、从用户纠偏防复发、规则置信度与毕业瘦身、能力跃迁、方向切换、毕业与职业规划。不编造未确认事实，不把单次自评当长期证据。
 
-## 2. 会话内语义蒸馏优先（零导出摩擦）
+## 2. 会话内语义蒸馏与授权 7 天回溯体检
 
-用户要求复盘时，**优先直接在当前会话内做语义提炼**（提取本次收获、卡点、证据——区分 `proposed` / `executed` / `verified`——以及用户纠正 AI 的瞬间，并先过半年有效期过滤），向用户逐项确认后直接调用确定性脚本写入全局画像 `~/.told-you/profile.json`（Windows 用 `py -B`，macOS/Linux 用 `python3 -B`）：
+1. **会话内语义蒸馏（日常首选，零导出摩擦）**：用户要求复盘时，直接在当前会话内提取本次收获、卡点、证据（区分 `proposed` / `executed` / `verified`）与半年有效的纠偏，确认后直接写入全局画像 `~/.told-you/profile.json`（Windows 用 `py -B`，macOS/Linux 用 `python3 -B`）：
 
 ```powershell
 py -B "<skill-root>/scripts/profile_ops.py" record-reflection --summary "<本次收获>" --next-step "<下一步>" --rule-id "<rule-id>" --rule "<一句话硬约束>" --habit-target <habit> --evidence "<来源证据>" --confirm
 ```
 
-仅当用户贴入或指定离线导出会话文本（`session.txt` / `.jsonl`）时，才启用可选离线导入脚本先产草稿：
+2. **授权 7 天历史回溯体检（Lookback）**：用户要求“体检我最近一周用 AI 的习惯”且明确授权后，只读扫描本机 Claude Code / Codex / Pi 过去 7 天用户提问（自动脱敏密钥），产出《7 天 AI 协作体检单》并聚焦下周最值得先改的 **1 个**习惯：
 
 ```powershell
-py -B "<skill-root>/scripts/distill_conversation.py" --transcript "<workspace>/session.txt" --date <YYYY-MM-DD> --out "<workspace>/learning_brief.md"
+py -B "<skill-root>/scripts/lookback_sessions.py" --auto --consent --days 7
 ```
+
+3. **单文件日志导入（可选）**：仅当用户提供离线导出文本（`session.txt` / `.jsonl`）时，运行 `<skill-root>/scripts/lookback_sessions.py --transcript "<workspace>/session.txt" --date <YYYY-MM-DD> --out "<workspace>/learning_brief.md"` 生成草稿。
 
 没有可复盘素材时，一次只问一个开放问题（“刚才哪一步返工最久，或者你哪一次纠正 AI 最管用？”）。
 

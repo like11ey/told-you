@@ -32,8 +32,8 @@
 <rect x="700" y="132" width="640" height="376" rx="26" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
 <text x="732" y="174" font-size="20" font-weight="800" fill="#233044" text-anchor="start">规则置信度演化与自动毕业瘦身</text>
 <rect x="732" y="202" width="272" height="114" rx="18" fill="#E9DFFF" stroke="#9D7BFF" stroke-width="1.4"/>
-<text x="754" y="236" font-size="16" font-weight="800" fill="#233044" text-anchor="start">0.3 · 会话内语义提炼</text>
-<text x="754" y="264" font-size="12" font-weight="600" fill="#667085" text-anchor="start">record-reflection 零导出摩擦</text>
+<text x="754" y="236" font-size="16" font-weight="800" fill="#233044" text-anchor="start">0.3 · 会话提炼 / 7 天回溯</text>
+<text x="754" y="264" font-size="12" font-weight="600" fill="#667085" text-anchor="start">record-reflection · lookback</text>
 <text x="754" y="288" font-size="13" font-weight="600" fill="#667085" text-anchor="start">仅记录候选，不污染规则</text>
 <line x1="1010" y1="259" x2="1030" y2="259" stroke="#9D7BFF" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)"/>
 <rect x="1036" y="202" width="272" height="114" rx="18" fill="#DDEBFF" stroke="#7AA7FF" stroke-width="1.4"/>

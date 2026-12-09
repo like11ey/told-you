@@ -40,14 +40,14 @@ HABITS = (
     "prompt_clarity",
 )
 TRACK_TO_PACK = {
-    "homework": "learning-and-mastery",
-    "learning": "learning-and-mastery",
-    "ppt_writing": "writing-and-presentation",
-    "writing": "writing-and-presentation",
-    "research": "research-and-synthesis",
-    "building": "coding-and-building",
-    "career": "career-and-decisions",
-    "workflow": "knowledge-and-workflow",
+    "homework": "problem-framing",
+    "learning": "problem-framing",
+    "ppt_writing": "prompt-sharpening",
+    "writing": "prompt-sharpening",
+    "research": "verification-and-truth",
+    "building": "co-working-and-delegation",
+    "career": "problem-framing",
+    "workflow": "context-and-handoff",
 }
 NORMALIZED_TRACK = {
     "homework": "learning",

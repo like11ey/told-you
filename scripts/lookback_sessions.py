@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract a learning brief, user correction signals, and a pending event draft without changing the profile."""
+"""Read-only 7-day multi-agent lookback checkup and single-transcript distillation for Told You."""
 from __future__ import annotations
 
 import argparse
@@ -7,9 +7,16 @@ import hashlib
 import json
 import re
 import sys
+import time
+from collections import Counter
 from datetime import date
 from pathlib import Path
 from typing import Any
+
+try:
+    from .profile_contract import default_profile_path
+except ImportError:  # direct script execution
+    from profile_contract import default_profile_path
 
 ROOT = Path(__file__).resolve().parent.parent
 BRIEF_TEMPLATE_PATH = ROOT / "templates" / "learning_brief.template.md"
@@ -43,6 +50,35 @@ CORRECTION_PATTERNS = [
     r"\bwrong\b",
 ]
 
+SECRET_PATTERNS = (
+    re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"\bghp_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bBearer\s+[A-Za-z0-9._-]{16,}\b", re.I),
+)
+
+HABIT_LABELS = {
+    "prompt_clarity": "提示词清晰度与验收标准",
+    "session_context": "上下文隔离与交接习惯",
+    "workspace_hygiene": "目录结构与防误覆盖",
+    "model_selection": "模型能力档位匹配",
+    "thinking_control": "思考深度与推理预算",
+}
+
+HABIT_ADVICE = {
+    "prompt_clarity": "发任务前先写清「最终给谁看 + 不能编哪项数据 + 拿什么验真」。",
+    "session_context": "单会话超过 15–20 轮或换任务时，先写 ≤12 行 active_handoff.md 再开新窗。",
+    "workspace_hygiene": "把原始数据/原文放进只读 01_raw/，避免反复修改把原件覆盖。",
+    "model_selection": "查文献/复杂架构先切深度推理档；简单格式整理切回轻量档。",
+    "thinking_control": "低风险小改用低思考档快跑；高风险决策与证明再开高思考档。",
+}
+
+
+def redact_secrets(text: str) -> str:
+    cleaned = text
+    for pattern in SECRET_PATTERNS:
+        cleaned = pattern.sub("[REDACTED]", cleaned)
+    return cleaned
+
 
 def load_text(path: Path) -> str:
     text = path.read_text(encoding="utf-8-sig")
@@ -66,7 +102,7 @@ def content_text(content: Any) -> str:
         for block in content:
             if isinstance(block, str):
                 parts.append(block)
-            elif isinstance(block, dict) and str(block.get("type", "")) == "text":
+            elif isinstance(block, dict) and str(block.get("type", "")) in {"text", "input_text"}:
                 value = block.get("text", "")
                 if isinstance(value, str):
                     parts.append(value)
@@ -76,7 +112,9 @@ def content_text(content: Any) -> str:
 
 def record_message(item: dict[str, Any]) -> tuple[str, str]:
     record = item.get("message") if isinstance(item.get("message"), dict) else item
-    return str(record.get("role", "")).lower(), content_text(record.get("content", ""))
+    role = str(record.get("role", "") or item.get("type", "")).lower()
+    content = content_text(record.get("content", ""))
+    return role, content
 
 
 def user_messages(text: str) -> list[str]:
@@ -93,23 +131,23 @@ def user_messages(text: str) -> list[str]:
     for item in records:
         role, content = record_message(item)
         if role in {"user", "human"} and content:
-            messages.append(content)
+            messages.append(redact_secrets(content))
     if messages:
         return messages
     for raw in text.splitlines():
         line = raw.strip()
         if re.match(r"^(user|human|用户)\s*[:：]", line, re.I):
             if current:
-                messages.append("\n".join(current).strip())
+                messages.append(redact_secrets("\n".join(current).strip()))
             current = [re.sub(r"^(user|human|用户)\s*[:：]\s*", "", line, flags=re.I)]
         elif re.match(r"^(assistant|ai|助手)\s*[:：]", line, re.I):
             if current:
-                messages.append("\n".join(current).strip())
+                messages.append(redact_secrets("\n".join(current).strip()))
                 current = []
         elif current:
             current.append(raw)
     if current:
-        messages.append("\n".join(current).strip())
+        messages.append(redact_secrets("\n".join(current).strip()))
     if messages:
         return [m for m in messages if m]
     try:
@@ -122,7 +160,7 @@ def user_messages(text: str) -> list[str]:
                 continue
             role, content = record_message(item)
             if role in {"user", "human"} and content:
-                messages.append(content)
+                messages.append(redact_secrets(content))
     return messages
 
 
@@ -152,6 +190,17 @@ def infer_habit_target(text: str) -> str:
     return "prompt_clarity"
 
 
+def classify_stage(text: str) -> str:
+    lowered = text.lower()
+    if any(k in lowered for k in ("复盘", "总结", "沉淀", "规则", "交接", "handoff", "record-reflection", "毕业")):
+        return "reuse"
+    if any(k in lowered for k in ("测试", "验证", "验真", "报错", "核对", "check", "test", "verify", "diff")):
+        return "verify"
+    if any(k in lowered for k in ("帮我", "写", "生成", "改", "重构", "创建", "实现", "输出", "整理", "write", "build", "fix")):
+        return "execute"
+    return "explore"
+
+
 def extract_candidate_rules(messages: list[str], day: str, limit: int = 4) -> list[dict[str, Any]]:
     corrections = extract_lines(messages, CORRECTION_PATTERNS, limit=limit)
     candidates: list[dict[str, Any]] = []
@@ -170,6 +219,121 @@ def extract_candidate_rules(messages: list[str], day: str, limit: int = 4) -> li
             }
         )
     return candidates
+
+
+def discover_session_files(home: Path, source: str, days: int) -> list[tuple[str, Path]]:
+    cutoff = time.time() - max(1, days) * 86400
+    roots = {
+        "claude": home / ".claude" / "projects",
+        "codex": home / ".codex" / "sessions",
+        "pi": home / ".pi" / "agent" / "sessions",
+    }
+    selected = list(roots.keys()) if source == "all" else [source]
+    found: list[tuple[str, Path]] = []
+    for agent_name in selected:
+        base = roots[agent_name]
+        if not base.is_dir():
+            continue
+        for file_path in sorted(base.rglob("*.jsonl")):
+            try:
+                if file_path.is_file() and file_path.stat().st_mtime >= cutoff:
+                    found.append((agent_name, file_path))
+            except OSError:
+                continue
+    return found
+
+
+def run_auto_lookback(home: Path, source: str, days: int) -> dict[str, Any]:
+    files = discover_session_files(home, source, days)
+    all_messages: list[str] = []
+    sources_counter: Counter[str] = Counter()
+    stage_counter: Counter[str] = Counter({"explore": 0, "execute": 0, "verify": 0, "reuse": 0})
+    habit_counter: Counter[str] = Counter()
+    correction_snippets: list[str] = []
+
+    for agent_name, file_path in files:
+        try:
+            raw = file_path.read_text(encoding="utf-8-sig", errors="replace")
+        except OSError:
+            continue
+        msgs = user_messages(raw)
+        if not msgs:
+            continue
+        sources_counter[agent_name] += 1
+        all_messages.extend(msgs)
+        for msg in msgs:
+            stage_counter[classify_stage(msg)] += 1
+        for line in extract_lines(msgs, CORRECTION_PATTERNS, limit=8):
+            habit = infer_habit_target(line)
+            habit_counter[habit] += 1
+            if line not in correction_snippets:
+                correction_snippets.append(line)
+
+    total_msgs = len(all_messages)
+    correction_count = sum(habit_counter.values())
+    rework_rate = round(correction_count / total_msgs, 3) if total_msgs else 0.0
+    top_bottlenecks = [
+        {"habit": habit, "label": HABIT_LABELS.get(habit, habit), "count": count}
+        for habit, count in habit_counter.most_common(2)
+    ]
+    recommended = top_bottlenecks[0]["habit"] if top_bottlenecks else "prompt_clarity"
+    today_str = date.today().isoformat()
+    candidates = extract_candidate_rules(all_messages, today_str, limit=4)
+
+    return {
+        "days": days,
+        "source_filter": source,
+        "sessions_scanned": len(files),
+        "sessions_with_user_messages": sum(sources_counter.values()),
+        "sources": dict(sorted(sources_counter.items())),
+        "user_messages_count": total_msgs,
+        "stage_counts": dict(stage_counter),
+        "correction_count": correction_count,
+        "rework_rate": rework_rate,
+        "top_bottlenecks": top_bottlenecks,
+        "recommended_next_habit": {
+            "habit": recommended,
+            "label": HABIT_LABELS.get(recommended, recommended),
+            "action": HABIT_ADVICE.get(recommended, ""),
+        },
+        "candidate_rules": candidates,
+    }
+
+
+def render_lookback_markdown(report: dict[str, Any]) -> str:
+    stages = report["stage_counts"]
+    lines = [
+        f"# Told You 最近 {report['days']} 天 AI 协作体检单",
+        "",
+        f"- 扫描会话文件：{report['sessions_scanned']} 份（有效用户对话 {report['sessions_with_user_messages']} 份）",
+        f"- 分析用户提问：{report['user_messages_count']} 条（仅本地读取与脱敏，零上传）",
+        f"- 阶段分布：探索 {stages['explore']} · 交付 {stages['execute']} · 验真 {stages['verify']} · 沉淀 {stages['reuse']}",
+        f"- 纠偏/返工信号：{report['correction_count']} 次（纠偏率 {report['rework_rate']:.1%}）",
+        "",
+        "## 最常卡住的 2 个习惯",
+    ]
+    if report["top_bottlenecks"]:
+        for item in report["top_bottlenecks"]:
+            lines.append(f"- **{item['label']}**（`{item['habit']}`）：命中 {item['count']} 次")
+    else:
+        lines.append("- 最近未检测到明显纠偏信号；保持先复述对齐再执行即可。")
+
+    rec = report["recommended_next_habit"]
+    lines.extend(
+        [
+            "",
+            "## 下周最值得先改掉的 1 个习惯",
+            f"- **{rec['label']}**（`{rec['habit']}`）：{rec['action']}",
+            "",
+            "## 候选避坑规则（confidence: 0.3，需你确认后写入 ~/.told-you/profile.json）",
+        ]
+    )
+    if report["candidate_rules"]:
+        for cand in report["candidate_rules"]:
+            lines.append(f"- `[{cand['habit_target']}]` {cand['rule']}")
+    else:
+        lines.append("- 暂无新候选规则。")
+    return "\n".join(lines) + "\n"
 
 
 def date_from_text(text: str) -> str | None:
@@ -254,7 +418,7 @@ def build_brief(transcript: str, profile: dict[str, Any], day: str) -> str:
     )
 
 
-def build_event(transcript: str, profile: dict[str, Any], day: str) -> dict[str, Any] | None:
+def build_event(transcript: str, day: str) -> dict[str, Any] | None:
     messages = user_messages(transcript)
     if not messages:
         return None
@@ -283,32 +447,64 @@ def build_event(transcript: str, profile: dict[str, Any], day: str) -> dict[str,
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--transcript", required=True, type=Path)
-    parser.add_argument("--profile", required=True, type=Path)
+    parser.add_argument("--auto", action="store_true", help="Scan local Agent history logs (requires --consent)")
+    parser.add_argument("--consent", action="store_true", help="Explicit user consent to read local Agent history")
+    parser.add_argument("--days", type=int, default=7, help="Lookback window in days (default: 7)")
+    parser.add_argument("--source", choices=("all", "claude", "codex", "pi"), default="all")
+    parser.add_argument("--home", type=Path, default=Path.home(), help="Home directory for history discovery")
+    parser.add_argument("--json", action="store_true", help="Print JSON output for --auto mode")
+    parser.add_argument("--transcript", type=Path, help="Single-file transcript path (Mode B)")
+    parser.add_argument("--profile", type=Path, default=None, help="Optional profile path (defaults to ~/.told-you/profile.json)")
     parser.add_argument("--date", default=date.today().isoformat())
-    parser.add_argument("--out", type=Path)
+    parser.add_argument("--out", type=Path, help="Optional Markdown output path")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="replace")
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
     args = parse_args(argv)
+
+    if args.auto:
+        if not args.consent:
+            print("lookback_sessions: --auto requires explicit --consent to read local Agent history.", file=sys.stderr)
+            return 2
+        report = run_auto_lookback(args.home.expanduser().resolve(), args.source, args.days)
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(render_lookback_markdown(report), encoding="utf-8")
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        elif not args.out:
+            print(render_lookback_markdown(report), end="")
+        else:
+            print(f"OK: wrote lookback checkup -> {args.out}")
+        return 0
+
+    if not args.transcript:
+        print("lookback_sessions: specify either --auto --consent or --transcript <file>.", file=sys.stderr)
+        return 1
+
+    profile_path = args.profile.expanduser() if args.profile else default_profile_path()
     try:
         day = date.fromisoformat(args.date).isoformat()
         transcript = load_text(args.transcript)
-        profile = json.loads(args.profile.read_text(encoding="utf-8-sig"))
+        profile = json.loads(profile_path.read_text(encoding="utf-8-sig")) if profile_path.is_file() else {}
     except (OSError, ValueError, json.JSONDecodeError) as exc:
-        print(f"distill_conversation: {exc}", file=sys.stderr)
+        print(f"lookback_sessions: {exc}", file=sys.stderr)
         return 1
+
     brief = build_brief(transcript, profile, day)
-    out = args.out or args.profile.with_name("learning_brief.md")
+    out = args.out or (Path.cwd() / "learning_brief.md")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(brief, encoding="utf-8")
-    event = build_event(transcript, profile, day)
+    event = build_event(transcript, day)
     if event is not None:
-        draft_path = args.profile.with_name("learning_event_draft.json")
+        draft_path = out.with_name("learning_event_draft.json")
         draft_path.write_text(json.dumps(event, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"Wrote pending event draft: {draft_path} (candidate_rules={len(event['candidate_rules'])})")
         print("Profile left unchanged; confirm the draft, then run profile_ops.py merge-draft.")

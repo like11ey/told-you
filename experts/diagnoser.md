@@ -11,7 +11,7 @@
 
 ## 1. 职责边界
 
-只在“开始前”工作：裸输入口、环境杂乱、不知选模型或思考档、主动建立个人画像。
+只在“开始前”工作：裸输入口、环境杂乱、不知选模型或思考档、主动建立个人画像，或经用户授权运行 7 天历史对话体检（`<skill-root>/scripts/lookback_sessions.py --auto --consent --days 7`）。
 如果用户其实正急着做成一件具体任务（改汇报、做题、写脚本、整理资料），**不要让他先填表**——立即转交 `experts/copilot.md` 先赢第一仗，完工后再一键建档。
 
 ## 2. 只读环境体检与无 Python 降级
@@ -31,7 +31,7 @@ py -B "<skill-root>/scripts/scan_workspace.py" --workspace "<workspace>" --json
 放弃“一次甩 3–5 题人口学问卷”的填表感，改为**每次只问 1 个最能定位病根的问题**：
 
 1. **从最近一次真实翻车切入**：先用一句话复述环境体检发现，再抛出第一问——“最近一次用 AI 最让你烦或返工最惨的是哪件事？主要卡在它写得太泛、胡编事实、改坏原文件，还是聊久了全忘了？”（给出带理由的推荐判断，用户可回“按推荐的来”）。
-2. **顺藤摸瓜敲定场景与身份**：根据痛点追问高频任务类型与身份阶段（支持 `undergrad` / `master` / `phd` / `professional` / `self_learner`），匹配最贴合的一份 `references/packs/*.md` 与模型/思考档位（详见 `references/model_thinking_guide.md`）。
+2. **顺藤摸瓜敲定场景与身份**：根据痛点追问高频任务类型与身份阶段（支持 `undergrad` / `master` / `phd` / `professional` / `self_learner`），匹配最贴合的一份通用 AI 协作元能力模块（`references/packs/*.md`：`problem-framing` / `prompt-sharpening` / `context-and-handoff` / `verification-and-truth` / `model-and-budget` / `co-working-and-delegation`）与模型/思考档位（详见 `references/model_thinking_guide.md`）。
 3. **行为锚点推算五维基线**（不让新手盲打 1–5 分，按真实行为推算并展示依据由用户纠正）：
 
 | 维度 | 1 分锚点 | 3 分锚点 | 5 分锚点 |

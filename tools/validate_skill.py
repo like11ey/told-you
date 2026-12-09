@@ -92,9 +92,10 @@ def validate_skill_md() -> None:
     check(bool(desc) and len(desc) <= 1024 and not re.search(r"<[^>]+>", desc), "SKILL.md description invalid")
     check("Use when" in desc and "触发词" in desc, "SKILL.md description must include bilingual triggers")
     check(meta.get("license") == "MIT", "SKILL.md license must be MIT")
-    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.9\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.9.0")
+    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?1\.0\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 1.0.0")
     for marker in (
         "CRITICAL",
+        "Process-First",
         "纯求助模式",
         "Quick-Win First",
         "Candor over sycophancy",
@@ -102,6 +103,9 @@ def validate_skill_md() -> None:
         "一键说人话",
         "Paraphrase Gate",
         "快车道",
+        "随行",
+        "教练笔记",
+        "Your Turn",
         "~/.told-you/profile.json",
         "record-reflection",
         "proposed",
@@ -118,7 +122,7 @@ def validate_skill_md() -> None:
         "scripts/profile_ops.py",
         "scripts/profile_contract.py",
         "scripts/scan_workspace.py",
-        "scripts/distill_conversation.py",
+        "scripts/lookback_sessions.py",
         "Evidence & Boundary Protocol",
     ):
         check(marker in text, f"SKILL.md missing required marker: {marker}")
@@ -127,8 +131,8 @@ def validate_skill_md() -> None:
 def validate_experts_and_packs() -> None:
     for rel, markers in {
         "experts/diagnoser.md": ["scan_workspace.py", "profile_ops.py", "profile_contract.py", "professional", "self_learner", "Paraphrase Gate", "每次只问 1 个", "五维行为锚点", "01_raw/"],
-        "experts/copilot.md": ["Quick-Win First", "逐题剥洋葱深度拷问", "每次只问 1 个", "快车道", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "长任务", "proposed", "executed", "verified", "一键说人话", "≤12 行", "profile_ops.py"],
-        "experts/evolver.md": ["record-reflection", "distill_conversation.py", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
+        "experts/copilot.md": ["Quick-Win First", "四阶段提问感知", "逐题剥洋葱深度拷问", "每次只问 1 个", "快车道", "随行微教练", "Your Turn", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "长任务", "proposed", "executed", "verified", "一键说人话", "≤12 行", "profile_ops.py"],
+        "experts/evolver.md": ["record-reflection", "lookback_sessions.py", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
     }.items():
         path = ROOT / rel
         check(path.is_file(), f"Missing expert: {rel}")
@@ -142,21 +146,21 @@ def validate_experts_and_packs() -> None:
     packs_dir = ROOT / "references" / "packs"
     check((packs_dir / "_PACK_SPEC.md").is_file(), "Missing references/packs/_PACK_SPEC.md")
     for name in (
-        "learning-and-mastery.md",
-        "writing-and-presentation.md",
-        "research-and-synthesis.md",
-        "coding-and-building.md",
-        "career-and-decisions.md",
-        "knowledge-and-workflow.md",
+        "problem-framing.md",
+        "prompt-sharpening.md",
+        "context-and-handoff.md",
+        "verification-and-truth.md",
+        "model-and-budget.md",
+        "co-working-and-delegation.md",
     ):
         pack_path = packs_dir / name
-        check(pack_path.is_file(), f"Missing capability pack: {name}")
+        check(pack_path.is_file(), f"Missing meta-module: {name}")
         if pack_path.is_file():
             text = pack_path.read_text(encoding="utf-8")
             for heading in ("## TOC", "适用场景", "专属工作流", "模型与思考建议", "可信证据与验真", "常见反模式", "Atomic Patterns"):
                 check(heading in text, f"{name} missing heading: {heading}")
-    research_text = (packs_dir / "research-and-synthesis.md").read_text(encoding="utf-8")
-    check("五大门类离线学科基线" in research_text, "research-and-synthesis.md must contain offline discipline baselines")
+    verify_text = (packs_dir / "verification-and-truth.md").read_text(encoding="utf-8")
+    check("五大门类离线学科基线" in verify_text, "verification-and-truth.md must contain offline discipline baselines")
 
     guide = ROOT / "references" / "model_thinking_guide.md"
     check(guide.is_file() and "## TOC" in "\n".join(guide.read_text(encoding="utf-8").splitlines()[:8]), "model_thinking_guide.md invalid")
@@ -180,7 +184,7 @@ def validate_schema_and_end_to_end() -> None:
 
     profile_ops = ROOT / "scripts" / "profile_ops.py"
     scan_script = ROOT / "scripts" / "scan_workspace.py"
-    distill_script = ROOT / "scripts" / "distill_conversation.py"
+    lookback_script = ROOT / "scripts" / "lookback_sessions.py"
     contract_script = ROOT / "scripts" / "profile_contract.py"
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -306,15 +310,42 @@ def validate_schema_and_end_to_end() -> None:
         )
         brief_path = ws / "learning_brief.md"
         draft_path = ws / "learning_event_draft.json"
+        res_no_consent = run_py(lookback_script, "--auto", "--home", str(Path(tmp) / "global-home"), cwd=ws)
+        check(res_no_consent.returncode == 2, "lookback_sessions --auto without --consent must exit 2")
+
+        # Synthetic 7-day multi-agent history in fake_home (never reads real home)
+        lb_home = Path(tmp) / "lookback-home"
+        claude_log = lb_home / ".claude" / "projects" / "demo" / "sess1.jsonl"
+        claude_log.parent.mkdir(parents=True)
+        claude_log.write_text(
+            json.dumps({"type": "user", "message": {"role": "user", "content": "不要编造环比数字，token sk-testsecret1234567890abcdef 请脱敏"}}, ensure_ascii=False) + "\n"
+            + json.dumps({"type": "user", "message": {"role": "user", "content": "帮我验证一下这个测试结果"}}, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        codex_log = lb_home / ".codex" / "sessions" / "sess2.jsonl"
+        codex_log.parent.mkdir(parents=True)
+        codex_log.write_text(
+            json.dumps({"role": "user", "content": "太水了，重写这一段"}, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        lb_report = ws / "lookback_report.md"
+        res_lb = run_py(lookback_script, "--auto", "--consent", "--days", "7", "--home", str(lb_home), "--out", str(lb_report), "--json", cwd=ws)
+        check(res_lb.returncode == 0 and lb_report.is_file(), f"lookback_sessions --auto --consent failed: {res_lb.stderr}")
+        if res_lb.returncode == 0:
+            lb_json = json.loads(res_lb.stdout)
+            check(lb_json.get("sessions_scanned") == 2 and lb_json.get("user_messages_count") == 3, "lookback_sessions must scan fake Claude+Codex logs")
+            check(lb_json.get("correction_count", 0) >= 2, "lookback_sessions must count corrections")
+            check("sk-testsecret" not in lb_report.read_text(encoding="utf-8"), "lookback_sessions must redact secrets")
+
         res_distill = run_py(
-            distill_script,
+            lookback_script,
             "--transcript", str(transcript),
             "--profile", str(profile_path),
             "--date", "2026-12-09",
             "--out", str(brief_path),
             cwd=ws,
         )
-        check(res_distill.returncode == 0 and brief_path.is_file() and draft_path.is_file(), f"distill_conversation failed: {res_distill.stderr}")
+        check(res_distill.returncode == 0 and brief_path.is_file() and draft_path.is_file(), f"lookback_sessions --transcript failed: {res_distill.stderr}")
         brief_text = brief_path.read_text(encoding="utf-8")
         check("待确认的避坑规则候选" in brief_text and "教练确认问题" in brief_text, "learning_brief must render template sections")
         draft = load_json(draft_path)
@@ -451,7 +482,7 @@ def validate_plugin_manifests() -> None:
             data = load_json(manifest_path)
             if isinstance(data, dict):
                 check(data.get("name") == "told-you", f"{manifest_path.name} name must be told-you")
-                check(data.get("version") == "0.9.0", f"{manifest_path.name} version must be 0.9.0")
+                check(data.get("version") == "1.0.0", f"{manifest_path.name} version must be 1.0.0")
     if codex_manifest.is_file():
         codex_data = load_json(codex_manifest)
         if isinstance(codex_data, dict):
@@ -463,8 +494,19 @@ def validate_repo_cleanliness() -> None:
     for removed in (".pi", "docs", "evals", "examples"):
         check(not (ROOT / removed).exists(), f"Unused directory must stay deleted: {removed}")
     check(not (ROOT / "scripts" / "validate_skill.py").exists(), "validate_skill.py must live in tools/, not scripts/")
-    for removed_ref in ("tracks_student.md", "growth_playbook.md", "review_playbook.md"):
-        check(not (ROOT / "references" / removed_ref).exists(), f"Redundant reference must stay deleted: {removed_ref}")
+    check(not (ROOT / "scripts" / "distill_conversation.py").exists(), "Legacy distill_conversation.py must stay deleted")
+    for removed_ref in (
+        "tracks_student.md",
+        "growth_playbook.md",
+        "review_playbook.md",
+        "packs/learning-and-mastery.md",
+        "packs/writing-and-presentation.md",
+        "packs/research-and-synthesis.md",
+        "packs/coding-and-building.md",
+        "packs/career-and-decisions.md",
+        "packs/knowledge-and-workflow.md",
+    ):
+        check(not (ROOT / "references" / removed_ref).exists(), f"Legacy reference must stay deleted: {removed_ref}")
     for legacy_png in ("hero-banner.png", "arch-three-experts.png", "evolution-loop.png"):
         check(not (ROOT / "assets" / legacy_png).exists(), f"Legacy PNG must stay deleted: assets/{legacy_png}")
 
@@ -510,18 +552,19 @@ def validate_repo_cleanliness() -> None:
         "npx skills add like11ey/told-you",
         "https://github.com/like11ey/told-you.git",
         "Quick-Win First",
+        "Process-First",
         "~/.told-you/profile.json",
         "record-reflection",
         "profile_ops.py",
         "profile_contract.py",
-        "distill_conversation.py",
-        "认知建构",
-        "结构表达",
-        "学术调研",
-        "零代码构建",
-        "生涯跃迁",
-        "知识工作流",
-        "v0.9.0",
+        "lookback_sessions.py",
+        "问题界定",
+        "承重提示词",
+        "上下文交接",
+        "反幻觉验真",
+        "模型与快车道",
+        "人机分工",
+        "v1.0.0",
     ):
         check(phrase in readme, f"README.md missing: {phrase}")
 
@@ -566,6 +609,10 @@ def validate_repo_cleanliness() -> None:
         ("ecc " + "置信度", "external project reference"),
         ("cc" + "fa", "external project reference"),
         ("ccfa" + "-skills", "external project reference"),
+        ("super" + "powers", "external project reference"),
+        ("prompt" + "-master", "external project reference"),
+        ("prompt" + "-sensei", "external project reference"),
+        ("prompt" + "-review", "external project reference"),
         ("E:\\" + "个人项目", "local Windows path leak"),
         ("C:\\Users\\" + "Admin", "local home path leak"),
     )
@@ -596,10 +643,10 @@ def main() -> int:
             print(f"- {err}", file=sys.stderr)
         return 1
     print(f"OK: {CHECKS} checks passed")
-    print("- clean v0.9.0 repo layout (.pi, legacy PNGs, docs/evals/examples removed; tools/ separated)")
-    print("- SKILL.md v0.9.0 contract, help-only mode, clarity x risk fast-lane, dual-layer storage, and no-Python fallback")
-    print("- 3 orthogonal experts, 6 capability packs, native Claude/Codex plugin manifests, and <=12-line handoff")
-    print("- schema v2.0 (v1.0 backward-compatible) + in-session record-reflection E2E pipeline")
+    print("- clean v1.0.0 repo layout (6 universal meta-modules, lookback_sessions.py, tools/ separated)")
+    print("- SKILL.md v1.0.0 Process-First contract: 4-stage coaching, 1-line Observe note, Your Turn, fast-lane")
+    print("- 3 orthogonal experts, 6 universal meta-modules, native Claude/Codex manifests, and <=12-line handoff")
+    print("- schema v2.0 (v1.0 backward-compatible), record-reflection, and consented 7-day multi-agent lookback")
     print("- lean runtime-only atomic installer (<200 KB) with privacy & overlap protection")
     print("- 5 lightweight deterministic SVG diagrams, zero bare script paths, and zero external-project residue")
     return 0

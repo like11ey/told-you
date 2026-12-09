@@ -18,16 +18,16 @@
 </style>
 <path d="M760 0 C930 90 880 240 1070 285 C1210 318 1280 215 1400 250 V0 Z" fill="#E6EEFF" opacity="0.75"/>
 <path d="M840 620 C930 500 1060 540 1150 425 C1235 310 1300 370 1400 325 V620 Z" fill="#EFE8FF" opacity="0.70"/>
-<text x="72" y="92" font-size="16" font-weight="800" fill="#9D7BFF" text-anchor="start">跨 AGENT AI 协作教练 · v0.9.0</text>
+<text x="72" y="92" font-size="16" font-weight="800" fill="#9D7BFF" text-anchor="start">跨 AGENT AI 协作元教练 · v1.0.0</text>
 <text x="72" y="162" font-size="44" font-weight="900" fill="#233044" text-anchor="start">把模糊想法说透，</text>
 <text x="72" y="222" font-size="44" font-weight="900" fill="#233044" text-anchor="start">把每次纠偏留下来</text>
-<text x="72" y="272" font-size="18" font-weight="500" fill="#667085" text-anchor="start">普通人、学生、研究者与职场人都能用：自然语言触发，无 Python 也可纯对话运行。</text>
+<text x="72" y="272" font-size="18" font-weight="500" fill="#667085" text-anchor="start">Process-First 元教练：教人定问题、写承重提示词、管上下文与反幻觉验真。</text>
 <rect x="72" y="312" width="146" height="42" rx="21" fill="#DDEBFF" stroke="#DDEBFF" stroke-width="1.4"/>
 <text x="145" y="339" font-size="14" font-weight="700" fill="#233044" text-anchor="middle">先赢第一仗</text>
-<rect x="234" y="312" width="146" height="42" rx="21" fill="#E9DFFF" stroke="#E9DFFF" stroke-width="1.4"/>
-<text x="307" y="339" font-size="14" font-weight="700" fill="#233044" text-anchor="middle">逐题剥洋葱</text>
-<rect x="396" y="312" width="162" height="42" rx="21" fill="#DFF7EA" stroke="#DFF7EA" stroke-width="1.4"/>
-<text x="477" y="339" font-size="14" font-weight="700" fill="#233044" text-anchor="middle">结构优先防错</text>
+<rect x="234" y="312" width="158" height="42" rx="21" fill="#E9DFFF" stroke="#E9DFFF" stroke-width="1.4"/>
+<text x="313" y="339" font-size="14" font-weight="700" fill="#233044" text-anchor="middle">阶段感知伴学</text>
+<rect x="408" y="312" width="158" height="42" rx="21" fill="#DFF7EA" stroke="#DFF7EA" stroke-width="1.4"/>
+<text x="487" y="339" font-size="14" font-weight="700" fill="#233044" text-anchor="middle">7 天回溯体检</text>
 <rect x="72" y="418" width="635" height="108" rx="24" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
 <circle cx="118" cy="472" r="20" fill="#DFF7EA" stroke="#58C58A" stroke-width="1.8"/>
 <text x="118" y="479" font-size="20" font-weight="900" fill="#58C58A" text-anchor="middle">✓</text>
@@ -51,8 +51,8 @@
 <text x="920" y="175" font-size="12" font-weight="600" fill="#667085" text-anchor="middle">每次 1 题</text>
 <circle cx="1210" cy="140" r="62" fill="#DDEBFF" stroke="#7AA7FF" stroke-width="2.0" filter="url(#softShadow)"/>
 <circle cx="1210" cy="121" r="11" fill="#7AA7FF" stroke="#7AA7FF" stroke-width="1.6"/>
-<text x="1210" y="155" font-size="16" font-weight="800" fill="#233044" text-anchor="middle">视角提深</text>
-<text x="1210" y="175" font-size="12" font-weight="600" fill="#667085" text-anchor="middle">四问命名</text>
+<text x="1210" y="155" font-size="16" font-weight="800" fill="#233044" text-anchor="middle">随行笔记</text>
+<text x="1210" y="175" font-size="12" font-weight="600" fill="#667085" text-anchor="middle">1 行伴学</text>
 <circle cx="1210" cy="470" r="62" fill="#DFF7EA" stroke="#58C58A" stroke-width="2.0" filter="url(#softShadow)"/>
 <circle cx="1210" cy="451" r="11" fill="#58C58A" stroke="#58C58A" stroke-width="1.6"/>
 <text x="1210" y="485" font-size="16" font-weight="800" fill="#233044" text-anchor="middle">12 行交接</text>

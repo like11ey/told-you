@@ -1,8 +1,8 @@
 {
   "name": "told-you",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "skills": "./",
-  "description": "Cross-agent AI collaboration coach: deep onion-peeling questioning, prompt sharpening, 12-line handoff, and structure-first rule evolution.",
+  "description": "Cross-agent AI collaboration meta-coach (Process-First): stage-aware coaching, 1-line observe mode, Your Turn apprenticeship, 12-line handoff, and 7-day local lookback.",
   "author": {
     "name": "like11ey"
   },
@@ -12,25 +12,27 @@
   "keywords": [
     "agent-skills",
     "ai-coach",
+    "meta-skill",
     "prompt-sharpening",
     "session-handoff",
-    "workflow"
+    "lookback"
   ],
   "interface": {
     "displayName": "Told You",
-    "shortDescription": "Your cross-agent AI collaboration coach.",
-    "longDescription": "Helps everyday builders, students, researchers, and professionals turn vague ideas into clear outcomes through single-question deep questioning, prompt sharpening, 12-line session handoffs, and structure-first rule evolution.",
+    "shortDescription": "Your cross-agent AI collaboration meta-coach.",
+    "longDescription": "Teaches users how to collaborate effectively with AI across domains: Process-First meta-modules, stage-aware coaching, 1-line observe coach notes, Your Turn apprenticeship, 12-line handoffs, and 7-day local lookback checkups.",
     "developerName": "like11ey",
     "category": "Productivity",
     "capabilities": [
       "skills",
+      "meta-coaching",
       "deep-questioning",
       "prompt-sharpening",
       "session-handoff",
-      "workspace-hygiene",
+      "lookback-diagnostics",
       "rule-evolution"
     ],
     "brandColor": "#2563EB",
-    "defaultPrompt": "Route to the matching Told You expert (diagnoser, copilot, or evolver) with Quick-Win First, single-question alignment, and Paraphrase Gate before acting."
+    "defaultPrompt": "Apply Process-First AI collaboration meta-coaching: classify stage (explore/execute/verify/reuse), route to the matching expert, support 1-line observe notes and Your Turn apprenticeship, and enforce three-state verification."
   }
 }
