@@ -27,8 +27,8 @@
     "updated_at": "2026-12-09T10:00:00+08:00"
   },
   "learned_rules": [
-    {"id": "rule-evidence-first", "rule": "毕业规划中的每个能力结论都要对应项目、代码、结果或反馈证据。", "habit_target": "prompt_clarity", "source_evidence": "用户确认项目表达缺少可验证证据。", "evidence_type": "user_confirmed", "status": "active", "added_at": "2026-12-09"},
-    {"id": "rule-weekly-review", "rule": "每周固定一次 30 分钟复盘，检查岗位投递、项目证据与下一步 owner。", "habit_target": "session_context", "source_evidence": "跨周计划容易断层。", "evidence_type": "coach_inferred", "status": "active", "added_at": "2026-12-09"}
+    {"id": "rule-evidence-first", "rule": "毕业规划中的每个能力结论都要对应项目、代码、结果或反馈证据。", "habit_target": "prompt_clarity", "source_evidence": "用户确认项目表达缺少可验证证据。", "evidence_type": "user_confirmed", "confidence": 0.9, "status": "active", "added_at": "2026-12-09"},
+    {"id": "rule-weekly-review", "rule": "每周固定一次 30 分钟复盘，检查岗位投递、项目证据与下一步 owner。", "habit_target": "session_context", "source_evidence": "跨周计划容易断层。", "evidence_type": "coach_inferred", "confidence": 0.6, "status": "active", "added_at": "2026-12-09"}
   ],
   "milestones": [
     {"date": "2026-12-01", "event_type": "level_up", "title": "从 L2 熟练晋级 L3 毕业规划", "detail": "科研训练形成稳定方法，开始以就业去向牵引能力证据。", "status": "done"},

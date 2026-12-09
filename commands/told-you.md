@@ -1,16 +1,20 @@
 ---
-description: 零基础智能入口：自动判断建档、复盘、改指令、换方向或毕业规划
+description: 零基础智能入口：先判定开始前、做事中或做完后，再加载唯一对口专家
 ---
 
 使用 `told-you` Skill 处理用户当前这句话。用户只需输入 `/told-you` 或 `/told you`，也可以直接说一句大白话；不要要求用户记忆子命令。
+裸输 `/told-you`、自然语言或已有画像都能智能路由；首次建档、三类任务（开始前 / 做事中 / 做完后）与规则可毕业都由同一入口判断。
 
-1. 先读取当前工作区的 `user_profile.json` 与 Agent 规则。
-2. 裸输 `/told-you` 且没有画像，自动执行「环境自探 + 轻量 Grill-Me 首次建档」，一次只问一组带推荐项的问题。
-3. 如果已有画像，先判断当前会话是否有真实学习经历值得复盘、是否有规则可毕业；用一句现状加带推荐项的轻量选项继续。
-4. 如果用户输入了自然语言，直接识别意图并无缝路由到 `SKILL.md` 的对应状态：选模型/调思考、整理目录、会话交接、模糊指令改写、科研检索、学情复盘、方向切换或毕业去向。
+1. 先读取当前工作区的 `user_profile.json`、`active_handoff.md` 与 Agent 规则；没有画像时按意图路由：裸输/环境/建档/选模型进 diagnoser，明确改指令或任务护航进 copilot，明确复盘或进化进 evolver，不因缺画像阻塞用户已请求的教练。
+2. 严格按 `SKILL.md` 的三专家路由加载唯一正文：
+   - 开始前（无画像、环境混乱、选模型、调思考深度、建档）→ `experts/diagnoser.md`；
+   - 做事中（改指令、术语点拨、跨天交接、任务护航）→ `experts/copilot.md`；
+   - 做完后（复盘、蒸馏、规则置信度与毕业、跃迁、换方向、毕业规划）→ `experts/evolver.md`。
+3. 涉及执行前必须先完成 Paraphrase Gate：用 2–3 句复述目标、底线与验真，用户确认后才开干。
+4. 需要场景方法时，由对口专家挂载最多一份 `references/packs/*.md`；不要同时加载多位专家。
 5. 科研必须联网附真实 URL；无法联网时显式标注离线学科基线，不编造论文或 DOI。
 
-完成后按当前平台实际运行：
+画像更新后按当前平台实际运行：
 
 - Windows：`py -B <skill-root>/scripts/render_dashboard.py --profile <workspace>/user_profile.json --out <workspace>/dashboard.html`
 - macOS / Linux：`python3 -B <skill-root>/scripts/render_dashboard.py --profile <workspace>/user_profile.json --out <workspace>/dashboard.html`

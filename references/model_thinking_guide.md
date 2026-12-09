@@ -98,3 +98,7 @@ macOS / Linux：
 ```bash
 python3 "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
 ```
+
+## v0.4 专家入口
+
+模型与思考深度诊断由 `experts/diagnoser.md` 负责；具体任务中的模型选择由 `experts/copilot.md` 挂载对应 `references/packs/*.md` 后执行。

@@ -10,7 +10,7 @@
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-2563eb?style=flat-square)](#)
 [![Zero Dependencies](https://img.shields.io/badge/Zero-Dependencies-15803d?style=flat-square)](#)
 [![Cross-Agent](https://img.shields.io/badge/Cross--Agent-d97757?style=flat-square)](#)
-[![v0.3.0](https://img.shields.io/badge/v0.3.0-18181b?style=flat-square)](#)
+[![v0.4.0](https://img.shields.io/badge/v0.4.0-18181b?style=flat-square)](#)
 
 **[🚀 打开在线交互 Demo](https://like11ey.github.io/told-you/)** · [GitHub 仓库](https://github.com/like11ey/told-you) · [安装说明](#-一键让你的-ai-agent-自动安装)
 
@@ -44,7 +44,15 @@ Told You 不是替你写作业的枪手，而是一位站在旁边的教练：**
 请帮我安装 Told You 技能（GitHub 地址：https://github.com/like11ey/told-you.git）。请先识别你当前运行的 Agent 类型与技能目录，将该仓库克隆到本地临时目录，再运行其中的 scripts/install_skill.py --target auto --mode copy 完成安装（若目标已存在请先问我是否加 --force 更新；若 auto 未识别请列出可选 Agent 让我选），最后运行 scripts/validate_skill.py 确认安装成功并提醒我新开对话输入 /told-you 开始使用。
 ```
 
-安装完成后，**只需打 `/told-you`，剩下的交给它判断。**
+已安装 Node.js 的用户，也可以直接用 Vercel Labs Skills CLI：
+
+```bash
+npx skills add like11ey/told-you
+```
+
+> 这条命令安装 Skill 本体，不会替你安装 Claude Code 的 `/told-you` 命令文件。若要在 Claude Code 使用斜杠命令，请再运行上面的 `install_skill.py`；其他 Agent 可直接用自然语言唤起。
+
+命令文件安装完成后，**只需打 `/told-you`，剩下的交给它判断。**
 
 ---
 
@@ -55,6 +63,7 @@ Told You 不是替你写作业的枪手，而是一位站在旁边的教练：**
 - 没有画像：自动启动「环境自探 + 轻量首次建档」。
 - 已有画像：先判断当前会话是否值得复盘、是否有规则可以毕业，再给出现状与推荐选项。
 - 也兼容 `/told you`。
+- 明确要求改指令、任务护航或复盘：即使没有画像，也直接进入 copilot / evolver；首次建档是可选后续，不阻塞当前请求。
 
 ### 2. 直接说一句大白话
 
@@ -93,6 +102,35 @@ Told You 不是替你写作业的枪手，而是一位站在旁边的教练：**
 ![生长规则与里程碑](assets/demo-growth-rules.png)
 
 规则卡、个人知识图谱与 `AGENTS.md` 导出实时联动；连续 3 次复盘稳定在 4 分以上的基础规则，会出现克制的「建议毕业」按钮。
+
+规则默认带 `confidence`（0–1）。跨 Agent 规则包只导出 **active 且置信度未标注或 ≥0.7** 的规则；用户明确确认的低置信规则仍会导出，低置信且仅由教练推断的规则留在画像中、不进入 `AGENTS.md` / `CLAUDE.md` / `.cursorrules`。手动新增规则默认是 `user_confirmed + confidence: 0.9`，旧画像没有置信度时保持兼容并继续导出。
+
+### 三专家 × 六能力包
+
+Told You 把教练能力拆成三位互不越权的专家，每次只加载一位：
+
+### 五层架构
+
+```mermaid
+flowchart LR
+    A["/told-you 单入口"] --> B["意图路由"]
+    B --> C["3 位正交专家"]
+    C --> D["6 大场景能力包"]
+    D --> E["脚本 / 画像 / Dashboard"]
+```
+
+### 目标驱动四心法
+
+1. **终局目标**：先说清最终交付物、受众与成功样子。
+2. **底线约束**：固定材料、权限、禁止事项与风格边界。
+3. **证据验真**：用实跑输出、Diff、截图、测试或一手链接验收。
+4. **冷启动盲测（Fresh-Eye）**：模拟空白新会话，检查缺失前提与最易猜错点。
+
+- `experts/diagnoser.md`：开始前的环境自探、首次建档、模型与思考深度诊断。
+- `experts/copilot.md`：做事中的改指令、术语点拨、跨天交接与任务护航。
+- `experts/evolver.md`：做完后的复盘蒸馏、规则置信度与毕业、跃迁、方向切换和毕业规划。
+
+当前专家按场景最多挂载一份 `references/packs/*.md`：学习掌握、写作演示、科研综合、编程构建、学业职业、知识工作流。扩展契约见 `references/packs/_PACK_SPEC.md`。
 
 ### 三赛道处方 × 模型与思考矩阵
 
@@ -234,6 +272,9 @@ python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/use
 - `scripts/distill_conversation.py`：把本地会话提取成待确认学习简报，不直接改写画像。
 - `commands/told-you.md`：Claude Code `/told-you` 智能入口。
 - `docs/told-you-command.md`：跨 Agent 使用说明。
+- `scripts/scan_workspace.py`：只读扫描工作区顶层、跳过 `.git`，输出 OS、文件类型分布与画像/交接/规则文件状态。
+- `templates/active_handoff.template.md`：不超过 15 行的冷热上下文交接单模板。
+- `experts/` 与 `references/packs/`：三专家路由与六份可扩展能力包。
 - `references/review_playbook.md`：学情会话复盘的提问边界与证据规范。
 - `examples/career_launch_profile.json`：毕业规划 L3 的完整公开示例。
 

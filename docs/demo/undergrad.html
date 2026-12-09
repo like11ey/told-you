@@ -279,7 +279,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       <div class="section-head"><div><h2>把复盘变成自己的规则</h2><p>规则只来自你确认的偏好与反复踩坑；状态变化会同步图谱和规则包。</p></div><span class="pill" id="growth-stage-tag">L1 入门</span></div>
       <article class="hero"><div class="bento hero-main"><div class="eyebrow">COMPOUNDING</div><h3 id="growth-title"></h3><p class="lede" id="growth-copy"></p></div><div class="bento hero-side"><div><div class="kicker">当前主攻方向</div><strong id="growth-focus">—</strong><p id="growth-horizon"></p></div></div></article>
       <div class="growth-grid">
-        <article class="bento card"><div class="section-head"><div><div class="kicker">LEARNED RULES</div><h3>个人规则库</h3></div><span class="pill">active 自动进入规则包</span></div><div id="rule-list" class="rule-list"></div>
+        <article class="bento card"><div class="section-head"><div><div class="kicker">LEARNED RULES</div><h3>个人规则库</h3></div><span class="pill">active · 高置信或已确认进入规则包</span></div><div id="rule-list" class="rule-list"></div>
           <form id="add-rule-form" class="prompt-form" style="margin-top:16px"><label for="new-rule">新增一条规则</label><textarea id="new-rule" maxlength="200" required placeholder="例如：每次科研提问先附方向、约束与已有材料"></textarea><div class="grid two"><label for="new-rule-target">目标习惯<select id="new-rule-target"></select></label><label for="new-rule-evidence">来源证据<input id="new-rule-evidence" maxlength="200" placeholder="例如：本周 3 次复盘"></label></div><button class="btn accent" type="submit">加入规则库</button></form>
         </article>
         <article class="bento card"><div class="section-head"><div><div class="kicker">MILESTONES</div><h3>成长里程碑</h3></div><span class="pill">方向切换不归零</span></div><ol id="milestone-timeline" class="timeline"></ol></article>
@@ -889,14 +889,15 @@ function renderGrowth() {
       rule.status = status.value;
       setDirty(); renderGrowth(); renderKnowledgeGraph(); toast("规则状态已更新；导出后生效");
     });
-    const actions = [el("span", {class:"pill", text:rule.status}), status];
+    const confidenceLabel = (value) => value === undefined ? "置信度未标注" : value >= 0.9 ? `${value.toFixed(2)} · 已固化` : value >= 0.7 ? `${value.toFixed(2)} · 高置信` : `${value.toFixed(2)} · 观察中`;
+    const actions = [el("span", {class:"pill", text:rule.status}), el("span", {class:"badge", text:confidenceLabel(rule.confidence)}), status];
     if (habitReadyToGraduate(rule)) {
       const graduate = el("button", {class:"btn", type:"button", text:"建议毕业"});
       graduate.addEventListener("click", () => {
         rule.status = "graduated";
         setDirty(); renderGrowth(); renderKnowledgeGraph(); toast("规则已毕业并移出跨 Agent 规则包；导出后生效");
       });
-      actions.splice(1, 0, graduate);
+      actions.splice(2, 0, graduate);
     }
     ruleHost.append(el("div", {class:"rule-row"}, [
       el("div", {}, [el("strong", {text:rule.rule}), el("p", {text:`${HABIT_LABELS[rule.habit_target] || rule.habit_target} · ${rule.source_evidence} · ${rule.added_at}`})]),
@@ -981,7 +982,7 @@ function handoffText() {
 }
 function ruleText(kind) {
   const header = kind === "cursorrules" ? "" : "# Told You\n\n";
-  const activeRules = state.learned_rules.filter((rule) => rule.status === "active").map((rule) => `  - ${String(rule.rule).replace(/\s+/g, " ").trim().slice(0,200)}（目标：${HABIT_LABELS[rule.habit_target] || rule.habit_target}；证据：${String(rule.source_evidence).replace(/\s+/g, " ").trim().slice(0,200)}）`);
+  const activeRules = state.learned_rules.filter((rule) => rule.status === "active" && (rule.confidence === undefined || rule.confidence >= 0.7 || rule.evidence_type === "user_confirmed")).map((rule) => `  - ${String(rule.rule).replace(/\s+/g, " ").trim().slice(0,200)}（目标：${HABIT_LABELS[rule.habit_target] || rule.habit_target}；证据：${String(rule.source_evidence).replace(/\s+/g, " ").trim().slice(0,200)}）`);
   return header + [
     `- 用户：${stageLabel(state.stage)}，${state.major}，方向 ${state.sub_direction || "待细化"}。`,
     `- 成长等级：${MATURITY_LABELS[state.maturity_level] || MATURITY_LABELS.L1_starter}；主攻：${state.active_focus?.title || TRACKS[state.prescription.primary_track]}。`,
@@ -995,7 +996,7 @@ function ruleText(kind) {
     `- Windows: py "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"`,
     `- macOS/Linux: python3 "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"`,
     "- 一会话一目标，跨天使用 3 行交接单。",
-    ...(activeRules.length ? ["- 个人规则（来自复盘，仅 active）：", ...activeRules] : [])
+    ...(activeRules.length ? ["- 个人规则（仅 active；置信度未标注或 ≥ 0.7，或用户已确认）：", ...activeRules] : [])
   ].join("\n");
 }
 function copyPayload(kind) {
@@ -1080,9 +1081,9 @@ function bind() {
     const rule = $("new-rule").value.trim().slice(0,200);
     if (!rule) { toast("先写一条具体规则", true); return; }
     const evidence = $("new-rule-evidence").value.trim().slice(0,200) || "工作台手动添加";
-    state.learned_rules.push({id:`rule-${Date.now()}`, rule, habit_target:$("new-rule-target").value, evidence_type:"user_confirmed", source_evidence:evidence, status:"active", added_at:new Date().toISOString().slice(0,10)});
+    state.learned_rules.push({id:`rule-${Date.now()}`, rule, habit_target:$("new-rule-target").value, evidence_type:"user_confirmed", confidence:0.9, source_evidence:evidence, status:"active", added_at:new Date().toISOString().slice(0,10)});
     $("add-rule-form").reset();
-    setDirty(); renderGrowth(); renderKnowledgeGraph(); toast("已加入个人规则；active 规则会进入跨 Agent 规则包");
+    setDirty(); renderGrowth(); renderKnowledgeGraph(); toast("规则已添加；高置信或用户确认的 active 规则会进入导出");
   });
   $("rewrite-btn").addEventListener("click", () => {
     const vague = $("vague-prompt").value.trim();

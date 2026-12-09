@@ -167,3 +167,7 @@ project/
 当前状态与证据：已确认〔事实〕；文件〔路径〕；最后有效结论〔结论〕；未决〔问题〕。
 下一步与禁止事项：先做〔第一步〕；禁止〔重做/覆盖/编造〕；需要用户确认〔决策〕。
 ```
+
+## v0.4 专家与能力包入口
+
+本文件保留为三赛道诊断基线。开始前由 `experts/diagnoser.md` 使用；具体任务转交 `experts/copilot.md`，并按场景挂载 `references/packs/learning-and-mastery.md`、`references/packs/writing-and-presentation.md` 或 `references/packs/research-and-synthesis.md`。

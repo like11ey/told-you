@@ -20,6 +20,7 @@ MANAGED_ITEMS = (
     "docs",
     "commands",
     "LICENSE",
+    "experts",
     "references",
     "schemas",
     "scripts",

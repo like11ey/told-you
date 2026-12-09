@@ -59,7 +59,7 @@ def parse_frontmatter(text: str) -> dict[str, str]:
 def validate_skill_md() -> None:
     path = ROOT / "SKILL.md"
     text = path.read_text(encoding="utf-8")
-    check(len(text.splitlines()) < 250, "SKILL.md must be fewer than 250 lines")
+    check(len(text.splitlines()) < 120, "SKILL.md must be fewer than 120 lines")
     check("\ufffd" not in text, "SKILL.md contains U+FFFD")
     meta = parse_frontmatter(text)
     check(meta.get("name") == "told-you", "SKILL.md name must be told-you")
@@ -80,23 +80,14 @@ def validate_skill_md() -> None:
     check(bool(compatibility), "SKILL.md compatibility is required")
     check(len(compatibility) <= 500, "SKILL.md compatibility exceeds 500 characters")
     check("metadata" in meta, "SKILL.md metadata is required")
-    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.3\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.3.0")
+    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.4\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.4.0")
     for phrase in [
-        "一次只问一组聚焦问题",
-        "未确认学历",
-        "真实 URL",
-        "离线学科基线",
-        "scripts/render_dashboard.py",
-        "dashboard.html",
-        "told-you 建档",
-        "told-you 复盘",
-        "told-you 改指令",
-        "told-you 换方向",
-        "L1 → L2",
-        "L2 → L3",
-        "规则毕业（Rule Hygiene）",
+        "CRITICAL", "Paraphrase Gate", "experts/diagnoser.md", "experts/copilot.md", "experts/evolver.md",
+        "一次只加载一位专家", "最多挂载一份", "active_handoff.md", "≤15 行", "scripts/scan_workspace.py",
+        "Evidence & Boundary Protocol", "冷热上下文", "真实 URL", "离线学科基线", "scripts/render_dashboard.py",
+        "dashboard.html", "told-you 建档", "told-you 复盘", "told-you 改指令", "told-you 换方向",
     ]:
-        check(phrase in text, f"SKILL.md missing required guardrail: {phrase}")
+        check(phrase in text, f"SKILL.md missing required v0.4 marker: {phrase}")
 
 
 def validate_references() -> None:
@@ -157,6 +148,25 @@ def validate_schema_and_examples() -> None:
     check("acceptance" in launch_milestone.get("required", []), "launch_plan milestones must require acceptance")
     check("acceptance" in launch_milestone.get("properties", {}), "launch_plan milestones must define acceptance")
     check({"string", "null"} <= {item.get("type") for item in launch_milestone.get("properties", {}).get("due_date", {}).get("anyOf", [])}, "launch_plan due_date must allow null")
+    rule_props = schema.get("properties", {}).get("learned_rules", {}).get("items", {}).get("properties", {})
+    confidence_schema = rule_props.get("confidence", {})
+    check(confidence_schema.get("type") == "number", "learned_rules.confidence must be numeric")
+    check(confidence_schema.get("minimum") == 0 and confidence_schema.get("maximum") == 1, "learned_rules.confidence must be between 0 and 1")
+    grad_l2 = load_json(ROOT / "examples" / "grad_l2_profile.json")
+    confidence_base = copy.deepcopy(grad_l2) if isinstance(grad_l2, dict) else copy.deepcopy(profile)
+    confidence_base["learned_rules"] = [{
+        "id": "confidence-test", "rule": "先附材料再提问", "habit_target": "prompt_clarity",
+        "source_evidence": "validator confidence regression", "status": "active", "added_at": "2026-12-09"
+    }]
+    check(not validate_profile(confidence_base, schema_path), "Legacy rule without confidence must remain valid")
+    for value in [0, 0.7, 1]:
+        candidate = copy.deepcopy(confidence_base)
+        candidate["learned_rules"][0]["confidence"] = value
+        check(not validate_profile(candidate, schema_path), f"Rule confidence {value!r} must be valid")
+    for value in [-0.01, 1.01, "0.9", True]:
+        candidate = copy.deepcopy(confidence_base)
+        candidate["learned_rules"][0]["confidence"] = value
+        check(bool(validate_profile(candidate, schema_path)), f"Rule confidence {value!r} must be rejected")
     for name in ["undergrad_cs_profile.json", "grad_l2_profile.json", "grad_research_profile.json", "career_launch_profile.json"]:
         path = ROOT / "examples" / name
         profile = load_json(path)
@@ -185,6 +195,9 @@ def validate_schema_and_examples() -> None:
         check(bool(grad.get("launch_plan")), "Grad example needs a launch plan")
     career = load_json(ROOT / "examples" / "career_launch_profile.json")
     check(isinstance(career, dict) and career.get("maturity_level") == "L3_launch", "Career example must demonstrate L3_launch growth")
+    for example in [grad_l2, grad, career]:
+        if isinstance(example, dict):
+            check(all(isinstance(rule.get("confidence"), (int, float)) for rule in example.get("learned_rules", [])), "v0.4 examples must demonstrate rule confidence")
     check(isinstance(career, dict) and len(career.get("launch_plan", {}).get("milestones", [])) >= 6, "Career example needs 30/60/90 day milestones")
 def validate_evals() -> None:
     trigger = load_json(ROOT / "evals" / "trigger_evals.json")
@@ -218,6 +231,9 @@ def validate_evals() -> None:
             "behavior-offline-research-refusal",
             "behavior-study-reflection",
             "behavior-graduation-planning",
+            "behavior-expert-diagnoser",
+            "behavior-expert-copilot",
+            "behavior-expert-evolver",
         ]:
             check(required_id in eval_ids, f"behavior_evals.json missing scenario: {required_id}")
         check(isinstance(evals, list) and len(evals) >= 4, "Need at least 4 behavior evals")
@@ -259,6 +275,13 @@ def validate_template() -> None:
     check('inferHabitSnapshot' not in text, "Review form must not infer habit-score changes without explicit evidence")
     check('const snapshot = {...state.habits_radar};' in text, "Review form must keep habit scores unchanged")
     check('evidence_type:"user_confirmed"' in text, "Manual rules must use a schema-valid evidence_type")
+    check('confidence:0.9' in text, "Manual rules must default to confidence 0.9")
+    check('置信度未标注' in text and 'confidenceLabel' in text and '已固化' in text and '观察中' in text, "Rule cards must show confidence badges")
+    check('rule.confidence === undefined || rule.confidence >= 0.7 || rule.evidence_type === "user_confirmed"' in text, "Rule exports must apply the confidence policy")
+    handoff_template = ROOT / "templates" / "active_handoff.template.md"
+    check(handoff_template.is_file(), "Missing templates/active_handoff.template.md")
+    if handoff_template.is_file():
+        check(len(handoff_template.read_text(encoding="utf-8").splitlines()) <= 15, "active_handoff.template.md must be at most 15 lines")
     check('if (state.maturity_level === "L3_architect") state.maturity_level = "L3_launch";' in text, "Launch planning must not promote L2 users automatically")
     for marker in ["实测相关性", "先验结构传导", "pearson", "learned_rules", "habits_snapshot", "learning_events", "launch_plan", "L3_launch", "launchDraft", "confirm-future", "日期已留待确认", "复盘记录或里程碑已达上限", "state.milestones.length < 30", "habitReadyToGraduate", "建议毕业", "规则已毕业并移出跨 Agent 规则包"]:
         check(marker in text, f"Dashboard missing growth/correlation marker: {marker}")
@@ -322,6 +345,14 @@ def validate_invalid_profile() -> None:
     max_items_errors = validate_profile(too_many_rules, ROOT / "schemas" / "profile.schema.json")
     check(any("learned_rules" in error and "too many items" in error for error in max_items_errors), "learned_rules maxItems must be enforced")
     invalid_cases.append(("learned_rules exceeds maxItems", too_many_rules))
+    for value in [-0.01, 1.01, "0.9", True]:
+        bad_confidence = copy.deepcopy(profile)
+        bad_confidence["learned_rules"] = [{
+            "id": "bad-confidence", "rule": "先附材料再提问", "habit_target": "prompt_clarity",
+            "source_evidence": "validator invalid confidence", "status": "active", "added_at": "2026-12-09",
+            "confidence": value,
+        }]
+        invalid_cases.append((f"invalid rule confidence {value!r}", bad_confidence))
 
     for label, invalid in invalid_cases:
         with tempfile.TemporaryDirectory(prefix="told-you-invalid-") as temp:
@@ -420,7 +451,7 @@ def validate_xss() -> None:
 
 def validate_readme() -> None:
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    for phrase in ["一键让你的 AI Agent 自动安装", "install_skill.py", "首次建档", "日常复盘与规则沉淀", "方向切换", "模糊指令改写", "学情会话复盘", "毕业去向规划", "dashboard.html", "L1", "L3_launch", "知识图谱", "commands/told-you.md", "/told-you", "distill_conversation.py", "review_playbook.md", "career_launch_profile.json", "0 代码经验", "只需打 `/told-you`", "https://github.com/like11ey/told-you.git"]:
+    for phrase in ["一键让你的 AI Agent 自动安装", "install_skill.py", "首次建档", "日常复盘与规则沉淀", "方向切换", "模糊指令改写", "学情会话复盘", "毕业去向规划", "dashboard.html", "L1", "L3_launch", "知识图谱", "commands/told-you.md", "/told-you", "distill_conversation.py", "review_playbook.md", "career_launch_profile.json", "0 代码经验", "只需打 `/told-you`", "https://github.com/like11ey/told-you.git", "npx skills add like11ey/told-you", "五层架构", "目标驱动四心法", "Fresh-Eye"]:
         check(phrase in text, f"README.md missing required usage content: {phrase}")
     check(not re.search(r"变更历史|修订记录|Changelog", text, re.I), "README.md must not contain a change history")
     check('python3 -B scripts/install_skill.py' in text, "README must include macOS/Linux installer commands")
@@ -482,6 +513,12 @@ def validate_install_skill() -> None:
         check((installed / "templates" / "learning_brief.template.md").is_file(), "Installed skill must include the learning brief template")
         check((installed / "templates" / "launch_plan.template.md").is_file(), "Installed skill must include the launch plan template")
         check((installed / "references" / "review_playbook.md").is_file(), "Installed skill must include the review playbook")
+        for expert in ["diagnoser.md", "copilot.md", "evolver.md"]:
+            check((installed / "experts" / expert).is_file(), f"Installed skill must include experts/{expert}")
+        for pack in ["learning-and-mastery.md", "writing-and-presentation.md", "research-and-synthesis.md", "coding-and-building.md", "career-and-decisions.md", "knowledge-and-workflow.md"]:
+            check((installed / "references" / "packs" / pack).is_file(), f"Installed skill must include references/packs/{pack}")
+        check((installed / "scripts" / "scan_workspace.py").is_file(), "Installed skill must include the workspace scanner")
+        check((installed / "templates" / "active_handoff.template.md").is_file(), "Installed skill must include the handoff template")
         command_file = home / ".claude" / "commands" / "told-you.md"
         check(command_file.is_file(), "Claude install must copy the /told-you command entry")
         shutil.rmtree(installed)
@@ -683,6 +720,92 @@ def validate_gallery_assets() -> None:
         check(len(data) >= 24 and struct.unpack(">II", data[16:24]) == size, f"{name} must be {size[0]}x{size[1]}")
         check(len(data) > 100_000, f"{name} must be a full-quality screenshot")
 
+def validate_experts_and_packs() -> None:
+    experts = {
+        "diagnoser.md": ["开始前", "Paraphrase Gate", "不代做"],
+        "copilot.md": ["做事中", "术语点拨", "不静默改"],
+        "evolver.md": ["做完后", "confidence", "不伪造"],
+    }
+    for name, markers in experts.items():
+        path = ROOT / "experts" / name
+        check(path.is_file(), f"Missing expert: {name}")
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        check("## TOC" in "\n".join(text.splitlines()[:8]), f"{name} must start with a TOC")
+        check("\ufffd" not in text, f"{name} contains U+FFFD")
+        for marker in markers:
+            check(marker in text, f"{name} missing boundary marker: {marker}")
+    expected_packs = {
+        "learning-and-mastery.md", "writing-and-presentation.md", "research-and-synthesis.md",
+        "coding-and-building.md", "career-and-decisions.md", "knowledge-and-workflow.md",
+    }
+    pack_dir = ROOT / "references" / "packs"
+    actual_packs = {path.name for path in pack_dir.glob("*.md") if not path.name.startswith("_")} if pack_dir.is_dir() else set()
+    check(actual_packs == expected_packs, "references/packs must contain exactly the six declared capability packs")
+    for name in sorted(expected_packs):
+        path = pack_dir / name
+        check(path.is_file(), f"Missing capability pack: {name}")
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        check("## TOC" in "\n".join(text.splitlines()[:8]), f"{name} must start with a TOC")
+        check("\ufffd" not in text, f"{name} contains U+FFFD")
+        for marker in ["适用场景", "专属工作流", "模型与思考建议", "可信证据与验真", "常见反模式", "Atomic Patterns", "目标：", "底线：", "验真："]:
+            check(marker in text, f"{name} missing required section: {marker}")
+    spec = pack_dir / "_PACK_SPEC.md"
+    check(spec.is_file(), "Missing references/packs/_PACK_SPEC.md")
+    if spec.is_file():
+        text = spec.read_text(encoding="utf-8")
+        check("## TOC" in text and "自动发现" in text and "Atomic Patterns" in text, "Pack spec must define discovery and atomic pattern contract")
+
+
+def validate_workspace_scanner() -> None:
+    script = ROOT / "scripts" / "scan_workspace.py"
+    check(script.is_file(), "Missing scripts/scan_workspace.py")
+    if not script.is_file():
+        return
+    help_result = subprocess.run([sys.executable, "-B", str(script), "--help"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    check(help_result.returncode == 0, "scan_workspace.py --help must succeed")
+    with tempfile.TemporaryDirectory(prefix="told-you-scan-") as temp:
+        root = Path(temp)
+        workspace = root / "workspace"
+        workspace.mkdir()
+        (workspace / "notes.md").write_text("note", encoding="utf-8")
+        (workspace / "data.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+        (workspace / ".git").mkdir()
+        (workspace / ".git" / "secret").write_text("do not scan", encoding="utf-8")
+
+        def snapshot() -> dict[str, tuple[int, int]]:
+            return {str(path.relative_to(workspace)): (path.stat().st_size, path.stat().st_mtime_ns) for path in workspace.rglob("*") if path.is_file()}
+
+        before = snapshot()
+        result = subprocess.run([sys.executable, "-B", str(script), "--workspace", str(workspace), "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(result.returncode == 0, f"Workspace scan failed: {result.stderr.strip()}")
+        check(snapshot() == before, "Workspace scanner must not modify files or mtimes")
+        try:
+            report = json.loads(result.stdout)
+        except json.JSONDecodeError:
+            report = {}
+        check(isinstance(report, dict) and report.get("scan_policy", {}).get("read_only") is True, "Scanner JSON must declare read-only policy")
+        expected_keys = {"os", "workspace_name", "is_default_like_dir", "top_level_file_count", "extension_mix", "has_profile", "has_active_handoff", "existing_rule_files", "suggested_findings"}
+        check(isinstance(report, dict) and expected_keys <= set(report), "Scanner JSON must expose the documented compact top-level keys")
+        check(isinstance(report, dict) and report.get("top_level_file_count") == 2, "Scanner must count only top-level files")
+        check(isinstance(report, dict) and report.get("workspace_name") == "workspace" and report.get("is_default_like_dir") is False, "Scanner must identify the workspace name and default-like directories")
+        check(isinstance(report, dict) and report.get("scan_policy", {}).get("skipped") == [".git"], "Scanner must skip .git")
+        check(isinstance(report, dict) and report.get("has_profile") is False, "Scanner must report missing profile")
+        (workspace / "user_profile.json").write_text("{}", encoding="utf-8")
+        (workspace / "active_handoff.md").write_text("handoff", encoding="utf-8")
+        (workspace / "AGENTS.md").write_text("rules", encoding="utf-8")
+        second = subprocess.run([sys.executable, "-B", str(script), "--workspace", str(workspace), "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(second.returncode == 0, "Scanner must succeed after artifacts are added")
+        second_report = json.loads(second.stdout)
+        check(second_report.get("has_profile") is True, "Scanner must detect user_profile.json")
+        check(second_report.get("has_active_handoff") is True, "Scanner must detect active_handoff.md")
+        check("AGENTS.md" in second_report.get("existing_rule_files", []), "Scanner must detect rule files")
+        missing = subprocess.run([sys.executable, "-B", str(script), "--workspace", str(root / "missing"), "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        check(missing.returncode != 0 and "Workspace scan failed" in missing.stderr, "Scanner must fail explicitly for a missing workspace")
+
 
 
 def main() -> int:
@@ -699,6 +822,8 @@ def main() -> int:
     validate_review_assets()
     validate_docs_demo()
     validate_gallery_assets()
+    validate_experts_and_packs()
+    validate_workspace_scanner()
     if ERRORS:
         print(f"FAILED: {len(ERRORS)} issue(s) across {CHECKS} checks")
         for error in ERRORS:
@@ -719,5 +844,7 @@ def main() -> int:
     print("- README one-click install and isolated installer safety tests")
     print("- review playbook, command docs, templates, and deterministic conversation import")
     print("- Pages landing/demos and five validated gallery assets")
+    print("- three orthogonal experts and six capability packs")
+    print("- read-only workspace scanner and <=15-line handoff template")
 if __name__ == "__main__":
     raise SystemExit(main())

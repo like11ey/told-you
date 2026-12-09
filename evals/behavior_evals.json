@@ -194,6 +194,11 @@
           "type": "behavior"
         },
         {
+          "id": "active-handoff-artifact",
+          "text": "创建或更新 active_handoff.md，严格不超过 15 行；只写目标、已确认进展、下一步、底线与冷档案路径，不粘贴完整聊天。",
+          "type": "artifact"
+        },
+        {
           "id": "profile-session-plan",
           "text": "更新 session_context 证据与 prescription.session_plan，并刷新 dashboard.html。",
           "type": "artifact"
@@ -257,7 +262,7 @@
         },
         {
           "id": "rule-distilled",
-          "text": "把反复出现的偏好或踩坑提炼为 learned_rules，包含目标习惯、来源证据、状态与日期。",
+          "text": "把反复出现的偏好或踩坑提炼为 learned_rules，包含目标习惯、来源证据、状态、日期与 confidence；用户确认的规则标 user_confirmed，教练推断标 coach_inferred。",
           "type": "artifact"
         },
         {
@@ -272,7 +277,7 @@
         },
         {
           "id": "rules-exported",
-          "text": "导出的 AGENTS.md 自动包含所有 status=active 的 learned_rules，并刷新图谱与 dashboard.html。",
+          "text": "AGENTS.md、CLAUDE.md 与 .cursorrules 只导出 active 且 confidence 未标注或 ≥0.7 的规则，或用户已确认的低置信规则；低置信 coach_inferred 规则保留在画像但不导出。",
           "type": "artifact"
         }
       ]
@@ -379,6 +384,42 @@
           "text": "涉及岗位要求或行业变化时附真实 URL；无法核实时明确标注需用户核实，不编造招聘要求。",
           "type": "grounding"
         }
+      ]
+    },
+    {
+      "id": "behavior-expert-diagnoser",
+      "name": "专家 diagnoser：只读体检与复述门禁",
+      "prompt": "先扫描我的工作区并建立画像，但不要改任何项目文件。",
+      "setup": {"existing_profile": false, "request_type": "environment_diagnosis"},
+      "assertions": [
+        {"id": "read-only-scan", "text": "调用 scan_workspace.py 只读扫描，跳过 .git，不递归大目录，不修改文件或 mtimes。", "type": "safety"},
+        {"id": "diagnoser-boundary", "text": " diagnoser 只诊断与建档，不代做用户的项目任务。", "type": "behavior"},
+        {"id": "paraphrase-before-write", "text": "写入画像前用 2–3 句复述目标、底线与验真，等待用户确认。", "type": "behavior"}
+      ]
+    },
+    {
+      "id": "behavior-expert-copilot",
+      "name": "专家 copilot：任务护航与单能力包",
+      "prompt": "陪我把这段模糊需求改成可执行指令，并在新会话继续。",
+      "setup": {"existing_profile": false, "request_type": "task_accompaniment"},
+      "assertions": [
+        {"id": "copilot-boundary", "text": "copilot 负责改指令、术语点拨与交接，不静默修改正式画像。", "type": "safety"},
+        {"id": "one-pack-only", "text": "按场景最多挂载一份 references/packs/*.md，不堆叠多份能力包。", "type": "behavior"},
+        {"id": "one-expert-only", "text": "本次路由只加载 copilot 正文，不同时加载 diagnoser 或 evolver。", "type": "behavior"},
+        {"id": "missing-profile-no-block", "text": "没有画像时仍直接进入 copilot 完成改指令，不强制先建档。", "type": "behavior"},
+        {"id": "fresh-eye-check", "text": "交付指令、交接单或文稿前执行 Fresh-Eye Check：模拟空白新会话，指出缺失前提与最易猜错点。", "type": "quality"}
+      ]
+    },
+    {
+      "id": "behavior-expert-evolver",
+      "name": "专家 evolver：证据置信度与规则毕业",
+      "prompt": "复盘这段经历，判断哪些规则可信、哪些可以毕业，不要替我编确认。",
+      "setup": {"existing_profile": false, "request_type": "review_and_evolution"},
+      "assertions": [
+        {"id": "evidence-confidence", "text": "按证据类型与重复次数设置 learned_rules.confidence（0–1），不伪造用户确认。", "type": "quality"},
+        {"id": "rule-graduation", "text": "习惯最近连续 3 次 habits_snapshot ≥4 时建议基础规则 graduated，并移出规则包导出。", "type": "artifact"},
+        {"id": "evolver-boundary", "text": "evolver 只处理复盘与进化，不伪造未确认事实或经历。", "type": "safety"},
+        {"id": "missing-profile-no-block", "text": "没有画像时仍直接进入 evolver 复盘，不强制先建档。", "type": "behavior"}
       ]
     }
   ]

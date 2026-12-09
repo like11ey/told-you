@@ -156,3 +156,7 @@
 ```
 
 同日复盘同时追加到 `daily_reflections`，并写入五维 `habits_snapshot`。复盘规则只有被用户确认后才能标记为 `user_confirmed`；教练推断标记为 `coach_inferred`。
+
+## 9. v0.4 专家入口
+
+复盘与规则置信度由 `experts/evolver.md` 处理；需要场景化复盘时挂载 `references/packs/learning-and-mastery.md`、`references/packs/research-and-synthesis.md` 或 `references/packs/knowledge-and-workflow.md`。

@@ -109,6 +109,42 @@
       "prompt": "我研一电子信息，帮我规划毕业后求职还是考研，并生成 90 天准备计划。",
       "should_trigger": true,
       "reason": "毕业去向规划与 90 天里程碑入口。"
+    },
+    {
+      "id": "trigger-19",
+      "prompt": "这条 learned rule 的置信度可靠吗？要不要导出到 AGENTS.md？",
+      "should_trigger": true,
+      "reason": "规则置信度与高置信导出属于 evolver 入口。"
+    },
+    {
+      "id": "trigger-20",
+      "prompt": "只把高置信规则导出，低置信且未经我确认的不要写进规则包。",
+      "should_trigger": true,
+      "reason": "明确请求按置信度过滤规则导出。"
+    },
+    {
+      "id": "trigger-21",
+      "prompt": "新会话开始了，请从 active_handoff.md 恢复上次进度。",
+      "should_trigger": true,
+      "reason": "从冷热上下文交接单恢复任务。"
+    },
+    {
+      "id": "trigger-22",
+      "prompt": "先扫描我的工作区，告诉我环境、目录和画像文件有没有问题。",
+      "should_trigger": true,
+      "reason": "显式请求 diagnoser 的只读环境体检。"
+    },
+    {
+      "id": "trigger-23",
+      "prompt": "进入做事中模式，陪我把这个模糊需求改成可执行指令。",
+      "should_trigger": true,
+      "reason": "自然语言请求 copilot 专家模式。"
+    },
+    {
+      "id": "trigger-24",
+      "prompt": "我的目录里正好有 active_handoff.md，请把这个函数名从 data 改成 records。",
+      "should_trigger": false,
+      "reason": "普通单步代码修改不应因为存在交接单而触发教练。"
     }
   ]
 }

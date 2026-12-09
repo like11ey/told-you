@@ -38,6 +38,7 @@
       "habit_target": "prompt_clarity",
       "source_evidence": "多次复盘中重复出现来源核查遗漏。",
       "evidence_type": "user_confirmed",
+      "confidence": 0.95,
       "status": "active",
       "added_at": "2026-12-08"
     },
@@ -47,6 +48,7 @@
       "habit_target": "session_context",
       "source_evidence": "跨天实验曾因缺少交接而重复确认参数。",
       "evidence_type": "coach_inferred",
+      "confidence": 0.6,
       "status": "active",
       "added_at": "2026-12-08"
     },
@@ -56,6 +58,7 @@
       "habit_target": "workspace_hygiene",
       "source_evidence": "拆分会话后目录与上下文恢复速度改善。",
       "evidence_type": "user_confirmed",
+      "confidence": 0.9,
       "status": "active",
       "added_at": "2026-12-08"
     }

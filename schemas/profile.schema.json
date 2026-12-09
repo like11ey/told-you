@@ -129,6 +129,12 @@
             "enum": ["user_confirmed", "coach_inferred"],
             "default": "user_confirmed"
           },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.9
+          },
           "status": { "type": "string", "enum": ["active", "graduated", "paused"] },
           "added_at": { "type": "string", "format": "date" }
         }

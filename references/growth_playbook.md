@@ -300,3 +300,7 @@ personal-flow/
 - 每个 milestone 写 `title/due_date/status/acceptance`；`due_date` 可为 `null`，缺日期时留待确认，不伪造截止日。
 - 已达到 L3 且生成毕业计划时使用 `maturity_level=L3_launch`，并保留历史等级里程碑；L2 不得仅因生成计划自动晋级。
 - 页面生成的是「规划草稿」，用户确认时间与优先级后才写入正式画像。
+
+## 10. v0.4 专家入口
+
+开始前找 `experts/diagnoser.md`，做事中找 `experts/copilot.md`，做完后的规则置信度、毕业与跃迁由 `experts/evolver.md` 处理。场景方法按需挂载 `references/packs/career-and-decisions.md` 或 `references/packs/knowledge-and-workflow.md`；扩展契约见 `references/packs/_PACK_SPEC.md`。
