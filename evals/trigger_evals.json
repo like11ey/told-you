@@ -168,7 +168,7 @@
       "id": "trigger-28",
       "prompt": "我想做一个行业竞品分析，先别动手，逐题深度拷问我，把盲区和取舍都问透。",
       "should_trigger": true,
-      "reason": "明确要求进入深度拷问模式（Deep Grill Engine）。"
+      "reason": "明确要求进入逐题深度拷问模式。"
     }
   ]
 }

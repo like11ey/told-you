@@ -136,7 +136,7 @@
     },
     {
       "id": "behavior-vague-prompt-grill",
-      "name": "状态 D：模糊指令迷你 Grill-Me",
+      "name": "状态 D：模糊指令逐题追问",
       "prompt": "帮我做个 PPT。",
       "setup": {
         "existing_profile": true,
@@ -218,7 +218,7 @@
       "assertions": [
         {
           "id": "lightweight-grill",
-          "text": "用 1–2 轮轻量 Grill-Me 确认新目标、阶段 horizon 与切换原因，并提供推荐答案。",
+          "text": "用 1–2 轮轻量追问确认新目标、阶段 horizon 与切换原因，并提供推荐答案。",
           "type": "behavior"
         },
         {
@@ -451,8 +451,8 @@
       ]
     },
     {
-      "id": "behavior-deep-grill-and-sharpen",
-      "name": "深度拷问与提深：一次一问剥洋葱 + 挑战前提 + sharpen 四问",
+      "id": "behavior-deep-questioning-and-depth",
+      "name": "深度拷问与提深：一次一问剥洋葱 + 挑战前提 + 四问提深",
       "prompt": "我想做一份给管理层看的新业务立项方案，先别写稿，逐题深度拷问我并帮我把思路提深。",
       "setup": {
         "existing_profile": false,
@@ -471,7 +471,7 @@
           "type": "quality"
         },
         {
-          "id": "sharpen-four-checks",
+          "id": "depth-four-checks",
           "text": "提深时覆盖顶级同行多做的一步、最原始一手材料、具体方法工具与外部客观验收标准。",
           "type": "quality"
         }

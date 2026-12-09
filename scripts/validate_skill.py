@@ -111,7 +111,7 @@ def validate_skill_md() -> None:
 def validate_experts_and_packs() -> None:
     for rel, markers in {
         "experts/diagnoser.md": ["scan_workspace.py", "profile_ops.py", "profile_contract.py", "professional", "self_learner", "Paraphrase Gate", "每次只问 1 个"],
-        "experts/copilot.md": ["Quick-Win First", "Deep Grill Engine", "每次只问 1 个", "Sharpen", "Reframe", "Paraphrase Gate", "Fresh-Eye Check", "一键说人话", "≤12 行", "profile_ops.py"],
+        "experts/copilot.md": ["Quick-Win First", "逐题剥洋葱深度拷问", "每次只问 1 个", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "一键说人话", "≤12 行", "profile_ops.py"],
         "experts/evolver.md": ["distill_conversation.py", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
     }.items():
         path = ROOT / rel
@@ -460,7 +460,7 @@ def validate_assets_readme_evals_and_cleanliness() -> None:
     check(isinstance(behavior, dict) and len(behavior.get("evals", [])) >= 17, "behavior_evals.json needs >=17 scenarios")
     if isinstance(behavior, dict):
         ids = {item.get("id") for item in behavior.get("evals", []) if isinstance(item, dict)}
-        for req_id in ("behavior-beginner-quick-win", "behavior-deep-grill-and-sharpen", "behavior-help-only-no-work"):
+        for req_id in ("behavior-beginner-quick-win", "behavior-deep-questioning-and-depth", "behavior-help-only-no-work"):
             check(req_id in ids, f"behavior_evals.json must include {req_id}")
 
     # 4. Zero bare relative script execution paths across operational docs
@@ -498,6 +498,13 @@ def validate_assets_readme_evals_and_cleanliness() -> None:
         ("3 行" + "交接单", "conflicting 3-line handoff spec"),
         ("<=15-line" + " handoff", "conflicting 15-line handoff spec"),
         ("student" + "-ai-coach", "legacy brand name"),
+        ("pst" + "ack", "external project reference"),
+        ("pot" + "eto", "external project reference"),
+        ("cursor/" + "plugins", "external project reference"),
+        ("grill" + "-me", "external project reference"),
+        ("grill" + " me", "external project reference"),
+        ("ecc " + "规则", "external project reference"),
+        ("ecc " + "置信度", "external project reference"),
         ("E:\\" + "个人项目", "local Windows path leak"),
         ("C:\\Users\\" + "Admin", "local home path leak"),
     )
@@ -528,7 +535,7 @@ def main() -> int:
             print(f"- {err}", file=sys.stderr)
         return 1
     print(f"OK: {CHECKS} checks passed")
-    print("- SKILL.md v0.7.0 contract, help-only mode, Deep Grill Engine, and no-Python graceful fallback")
+    print("- SKILL.md v0.7.0 contract, help-only mode, deep questioning, and no-Python graceful fallback")
     print("- 3 orthogonal experts, 6 capability packs, and unified <=12-line handoff")
     print("- profile schema (student/professional/self_learner) and all 5 example profiles")
     print("- real E2E pipeline: init -> scan -> distill(corrections) -> merge-draft -> validate -> export-rules -> check-graduation")
