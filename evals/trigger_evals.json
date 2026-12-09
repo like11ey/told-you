@@ -157,6 +157,18 @@
       "prompt": "我零代码想用 AI 做一个整理 Excel 报表的自动化小工具，不知道怎么开始。",
       "should_trigger": true,
       "reason": "零代码真实任务求助，应触发先赢第一仗并挂载 coding-and-building 能力包。"
+    },
+    {
+      "id": "trigger-27",
+      "prompt": "怎么用 told-you？我刚装好，先别帮我干活，告诉我日常怎么开始。",
+      "should_trigger": true,
+      "reason": "纯求助模式：只答用法并给一句可复制提问，不擅自启动重任务。"
+    },
+    {
+      "id": "trigger-28",
+      "prompt": "我想做一个行业竞品分析，先别动手，逐题深度拷问我，把盲区和取舍都问透。",
+      "should_trigger": true,
+      "reason": "明确要求进入深度拷问模式（Deep Grill Engine）。"
     }
   ]
 }

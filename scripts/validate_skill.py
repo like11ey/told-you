@@ -82,16 +82,20 @@ def validate_skill_md() -> None:
     check(bool(desc) and len(desc) <= 1024 and not re.search(r"<[^>]+>", desc), "SKILL.md description invalid")
     check("Use when" in desc and "触发词" in desc, "SKILL.md description must include bilingual triggers")
     check(meta.get("license") == "MIT", "SKILL.md license must be MIT")
-    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.6\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.6.0")
+    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.7\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.7.0")
     for marker in (
         "CRITICAL",
+        "纯求助模式",
         "Quick-Win First",
+        "Candor over sycophancy",
+        "一次只问一个硬问题",
+        "一键说人话",
         "Paraphrase Gate",
         "experts/diagnoser.md",
         "experts/copilot.md",
         "experts/evolver.md",
         "一次只加载一位专家",
-        "最多一份",
+        "最多挂载一份",
         "active_handoff.md",
         "≤12 行",
         "无 Python",
@@ -106,9 +110,9 @@ def validate_skill_md() -> None:
 
 def validate_experts_and_packs() -> None:
     for rel, markers in {
-        "experts/diagnoser.md": ["scan_workspace.py", "profile_ops.py", "profile_contract.py", "professional", "self_learner", "Paraphrase Gate"],
-        "experts/copilot.md": ["Quick-Win First", "Paraphrase Gate", "Fresh-Eye Check", "≤12 行", "profile_ops.py"],
-        "experts/evolver.md": ["distill_conversation.py", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
+        "experts/diagnoser.md": ["scan_workspace.py", "profile_ops.py", "profile_contract.py", "professional", "self_learner", "Paraphrase Gate", "每次只问 1 个"],
+        "experts/copilot.md": ["Quick-Win First", "Deep Grill Engine", "每次只问 1 个", "Sharpen", "Reframe", "Paraphrase Gate", "Fresh-Eye Check", "一键说人话", "≤12 行", "profile_ops.py"],
+        "experts/evolver.md": ["distill_conversation.py", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
     }.items():
         path = ROOT / rel
         check(path.is_file(), f"Missing expert: {rel}")
@@ -426,12 +430,18 @@ def validate_assets_readme_evals_and_cleanliness() -> None:
             w, h = struct.unpack(">II", raw[16:24])
             check((w, h) == (1344, 756), f"Unexpected dimensions for {name}: {w}x{h}")
 
-    # 2. README essentials & aligned pack names
+    # 2. README essentials & clear user onboarding
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for phrase in (
         "assets/hero-banner.png",
         "assets/arch-three-experts.png",
         "assets/evolution-loop.png",
+        "Told You 有什么不同",
+        "怎么确认已经生效",
+        "装好之后怎么用",
+        "一句话拽回来",
+        "常见问题",
+        "<details>",
         "npx skills add like11ey/told-you",
         "https://github.com/like11ey/told-you.git",
         "Quick-Win First",
@@ -439,18 +449,19 @@ def validate_assets_readme_evals_and_cleanliness() -> None:
         "profile_contract.py",
         "distill_conversation.py",
         "认知建构、结构表达、学术调研、零代码构建、生涯跃迁、知识工作流",
-        "v0.6.0",
+        "v0.7.0",
     ):
         check(phrase in readme, f"README.md missing: {phrase}")
 
     # 3. Evals structure
     trigger = load_json(ROOT / "evals" / "trigger_evals.json")
     behavior = load_json(ROOT / "evals" / "behavior_evals.json")
-    check(isinstance(trigger, dict) and len(trigger.get("evals", [])) >= 24, "trigger_evals.json needs >=24 cases")
-    check(isinstance(behavior, dict) and len(behavior.get("evals", [])) >= 15, "behavior_evals.json needs >=15 scenarios")
+    check(isinstance(trigger, dict) and len(trigger.get("evals", [])) >= 26, "trigger_evals.json needs >=26 cases")
+    check(isinstance(behavior, dict) and len(behavior.get("evals", [])) >= 17, "behavior_evals.json needs >=17 scenarios")
     if isinstance(behavior, dict):
         ids = {item.get("id") for item in behavior.get("evals", []) if isinstance(item, dict)}
-        check("behavior-beginner-quick-win" in ids, "behavior_evals.json must include behavior-beginner-quick-win")
+        for req_id in ("behavior-beginner-quick-win", "behavior-deep-grill-and-sharpen", "behavior-help-only-no-work"):
+            check(req_id in ids, f"behavior_evals.json must include {req_id}")
 
     # 4. Zero bare relative script execution paths across operational docs
     bare_script_re = re.compile(r"(?<![/<>A-Za-z0-9_.-])scripts/[a-z_]+\.py\b")
@@ -517,7 +528,7 @@ def main() -> int:
             print(f"- {err}", file=sys.stderr)
         return 1
     print(f"OK: {CHECKS} checks passed")
-    print("- SKILL.md v0.6.0 contract, Quick-Win First, and no-Python graceful fallback")
+    print("- SKILL.md v0.7.0 contract, help-only mode, Deep Grill Engine, and no-Python graceful fallback")
     print("- 3 orthogonal experts, 6 capability packs, and unified <=12-line handoff")
     print("- profile schema (student/professional/self_learner) and all 5 example profiles")
     print("- real E2E pipeline: init -> scan -> distill(corrections) -> merge-draft -> validate -> export-rules -> check-graduation")
