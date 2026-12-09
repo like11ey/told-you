@@ -24,7 +24,7 @@ py -B "<skill-root>/scripts/distill_conversation.py" --transcript "<workspace>/s
 
 脚本生成 `learning_brief.md` 与 `learning_event_draft.json`（自动提取收获、卡点、证据、下一步，以及**用户纠正 AI 的瞬间作为 `confidence: 0.3` 候选规则**），不改动正式画像。
 
-先向用户呈现简报与候选纠偏，逐项确认平台、Agent、证据与下一步；没有会话文本时，一次只问一个开放问题（“刚才哪一步返工最久，或者你哪一次纠正 AI 最管用？”）。
+先向用户呈现简报与候选纠偏，逐项确认平台、Agent、证据（区分 `proposed` / `executed` / `verified`）与下一步；没有会话文本时，一次只问一个开放问题（“刚才哪一步返工最久，或者你哪一次纠正 AI 最管用？”）。
 
 ## 3. 纠错优先级阶梯与半年有效期过滤
 
@@ -80,7 +80,7 @@ status == "active" 且 (confidence 缺省 或 confidence >= 0.7 或 evidence_typ
 
 每次确认更新后按序执行（无 Python 时以纯 Markdown 完成同等核对）：
 
-1. 刷新 `active_handoff.md`（硬限 ≤12 行）；
+1. 刷新 `active_handoff.md`（硬限 ≤12 行，标明 `proposed` / `executed` / `verified` 当前态）；
 2. 运行画像校验并确认退出码为 0：Windows 用 `py -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"`；macOS/Linux 用 `python3 -B` 搭配相同参数；
 3. 运行规则导出生成可直接复制的短规则片段：Windows 用 `py -B "<skill-root>/scripts/profile_ops.py" export-rules --profile "<workspace>/user_profile.json"`；macOS/Linux 用 `python3 -B` 搭配相同参数；
 4. 用简明短句输出终端简报：报告本次变化、规则置信度或毕业状态、下一阶段最优先动作，以及 `user_profile.json` 与 `active_handoff.md` 路径。

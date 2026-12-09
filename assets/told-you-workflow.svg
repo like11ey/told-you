@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="490" viewBox="0 0 1440 490" role="img">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#8EA0C5"/>
+  </marker>
+  <filter id="softShadow" x="-15%" y="-20%" width="130%" height="145%">
+    <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#2F3A5F" flood-opacity="0.10"/>
+  </filter>
+  <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+    <stop offset="0%" stop-color="#F8FAFF"/>
+    <stop offset="100%" stop-color="#EEF3FF"/>
+  </linearGradient>
+</defs>
+<rect width="1440" height="490" fill="url(#bg)"/>
+<style>
+  text { font-family: "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", "PingFang SC", Arial, sans-serif; }
+  .mono { font-family: "JetBrains Mono", Consolas, monospace; }
+</style>
+<text x="60" y="60" font-size="30" font-weight="900" fill="#233044" text-anchor="start">一次完整协作的 6 步闭环</text>
+<text x="60" y="92" font-size="16" font-weight="500" fill="#667085" text-anchor="start">从模糊想法到实测交付，再到下一次对话自动变聪明</text>
+<rect x="60" y="142" width="196" height="194" rx="24" fill="#DDEBFF" stroke="#7AA7FF" stroke-width="1.4" filter="url(#softShadow)"/>
+<circle cx="158.0" cy="182" r="20" fill="#FFFFFF" stroke="#7AA7FF" stroke-width="1.8"/>
+<text x="158.0" y="188" font-size="18" font-weight="900" fill="#7AA7FF" text-anchor="middle">1</text>
+<text x="158.0" y="240" font-size="18" font-weight="800" fill="#233044" text-anchor="middle">逐题拷问</text>
+<text x="158.0" y="276" font-size="13" font-weight="700" fill="#233044" text-anchor="middle">每次只问 1 题</text>
+<text x="158.0" y="302" font-size="12" font-weight="500" fill="#667085" text-anchor="middle">挑隐性假设与矛盾</text>
+<line x1="260" y1="239" x2="280" y2="239" stroke="#8EA0C5" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="284" y="142" width="196" height="194" rx="24" fill="#E9DFFF" stroke="#9D7BFF" stroke-width="1.4" filter="url(#softShadow)"/>
+<circle cx="382.0" cy="182" r="20" fill="#FFFFFF" stroke="#9D7BFF" stroke-width="1.8"/>
+<text x="382.0" y="188" font-size="18" font-weight="900" fill="#9D7BFF" text-anchor="middle">2</text>
+<text x="382.0" y="240" font-size="18" font-weight="800" fill="#233044" text-anchor="middle">提深命名</text>
+<text x="382.0" y="276" font-size="13" font-weight="700" fill="#233044" text-anchor="middle">四问变深不变大</text>
+<text x="382.0" y="302" font-size="12" font-weight="500" fill="#667085" text-anchor="middle">翻译行话与一手来源</text>
+<line x1="484" y1="239" x2="504" y2="239" stroke="#8EA0C5" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="508" y="142" width="196" height="194" rx="24" fill="#DFF7EA" stroke="#58C58A" stroke-width="1.4" filter="url(#softShadow)"/>
+<circle cx="606.0" cy="182" r="20" fill="#FFFFFF" stroke="#58C58A" stroke-width="1.8"/>
+<text x="606.0" y="188" font-size="18" font-weight="900" fill="#58C58A" text-anchor="middle">3</text>
+<text x="606.0" y="240" font-size="18" font-weight="800" fill="#233044" text-anchor="middle">复述门禁</text>
+<text x="606.0" y="276" font-size="13" font-weight="700" fill="#233044" text-anchor="middle">2-3 句确认底线</text>
+<text x="606.0" y="302" font-size="12" font-weight="500" fill="#667085" text-anchor="middle">交付物与验真线对齐</text>
+<line x1="708" y1="239" x2="728" y2="239" stroke="#8EA0C5" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="732" y="142" width="196" height="194" rx="24" fill="#FFE1E1" stroke="#FF8A8A" stroke-width="1.4" filter="url(#softShadow)"/>
+<circle cx="830.0" cy="182" r="20" fill="#FFFFFF" stroke="#FF8A8A" stroke-width="1.8"/>
+<text x="830.0" y="188" font-size="18" font-weight="900" fill="#FF8A8A" text-anchor="middle">4</text>
+<text x="830.0" y="240" font-size="18" font-weight="800" fill="#233044" text-anchor="middle">三态交付</text>
+<text x="830.0" y="276" font-size="13" font-weight="700" fill="#233044" text-anchor="middle">区分提议/执行/验真</text>
+<text x="830.0" y="302" font-size="12" font-weight="500" fill="#667085" text-anchor="middle">拿实测输出交卷</text>
+<line x1="932" y1="239" x2="952" y2="239" stroke="#8EA0C5" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="956" y="142" width="196" height="194" rx="24" fill="#FFE9C7" stroke="#FFB552" stroke-width="1.4" filter="url(#softShadow)"/>
+<circle cx="1054.0" cy="182" r="20" fill="#FFFFFF" stroke="#FFB552" stroke-width="1.8"/>
+<text x="1054.0" y="188" font-size="18" font-weight="900" fill="#FFB552" text-anchor="middle">5</text>
+<text x="1054.0" y="240" font-size="18" font-weight="800" fill="#233044" text-anchor="middle">12 行交接</text>
+<text x="1054.0" y="276" font-size="13" font-weight="700" fill="#233044" text-anchor="middle">热书签写入本地</text>
+<text x="1054.0" y="302" font-size="12" font-weight="500" fill="#667085" text-anchor="middle">换窗口只带交接单</text>
+<line x1="1156" y1="239" x2="1176" y2="239" stroke="#8EA0C5" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="1180" y="142" width="196" height="194" rx="24" fill="#DDEBFF" stroke="#7AA7FF" stroke-width="1.4" filter="url(#softShadow)"/>
+<circle cx="1278.0" cy="182" r="20" fill="#FFFFFF" stroke="#7AA7FF" stroke-width="1.8"/>
+<text x="1278.0" y="188" font-size="18" font-weight="900" fill="#7AA7FF" text-anchor="middle">6</text>
+<text x="1278.0" y="240" font-size="18" font-weight="800" fill="#233044" text-anchor="middle">纠偏进化</text>
+<text x="1278.0" y="276" font-size="13" font-weight="700" fill="#233044" text-anchor="middle">提取纠偏进规则</text>
+<text x="1278.0" y="302" font-size="12" font-weight="500" fill="#667085" text-anchor="middle">连续达标自动毕业</text>
+<rect x="200" y="382" width="1040" height="66" rx="22" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
+<text x="720" y="421" font-size="15" font-weight="700" fill="#233044" text-anchor="middle">长任务防跑偏：目标（不变基准）/ 当前路线（随证据调整）/ 下一步（最小可验收动作）严格分离，连续 2 轮无新进展即止损。</text>
+</svg>

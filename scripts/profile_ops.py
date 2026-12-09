@@ -118,7 +118,7 @@ def build_initial_handoff(goal: str, profile_path: Path, pack: str) -> str:
     lines = [
         "# Active Handoff",
         f"目标与边界：{goal}；每次只推进一个可验收子目标，不越权改动无关文件",
-        "当前状态：进行中（已完成首次轻量建档）",
+        "当前路线与状态：轻量建档 → 实战护航；verified（首次建档已通过校验）",
         f"最后证据：{profile_path.name} 已通过 Schema 校验",
         "未决问题：无（可随时补充具体材料与验收标准）",
         "下一步：提出当前最想完成的一件真实任务，先复述对齐再执行",

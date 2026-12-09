@@ -4,7 +4,7 @@ description: "An AI collaboration coach for non-programmers, students, researche
 license: MIT
 compatibility: "纯 Markdown 随时可用；本机有 Python 3.9+（仅标准库）时自动启用环境体检、画像管理、纠偏蒸馏与规则导出；无 Python 时优雅降级为纯对话运行。支持 Claude Code、Antigravity、Cursor、Codex、pi、WorkBuddy。"
 metadata:
-  version: 0.7.0
+  version: 0.8.0
   category: education
   profile: user_profile.json
   handoff: active_handoff.md
@@ -47,11 +47,13 @@ metadata:
 ## Paraphrase Gate 与证据边界
 
 - **动手前复述（Paraphrase Gate）**：执行、写作、编程、调研或规划前，用 2–3 句讲清“最终交付什么、哪些材料与底线不动、拿什么客观证据验真”，用户确认或回“按推荐的来”后再动。
+- **长任务防跑偏与三态验真**：严格分离「目标（用户明示才改）/ 当前路线（随新证据可调）/ 下一最小动作」；所有产出明确区分 `proposed`（已提议）/ `executed`（已执行）/ `verified`（已实测验真），连续两轮无新证据或实质进展即停循环改方案。
 - **Evidence & Boundary Protocol**：事实、路径、链接与结论必须可回到一手来源；无法联网标明“离线学科基线”，绝不编造论文、DOI 或数据；**本机无 Python 时直接降级为纯 Markdown 对话与手工交接单，不报错阻塞**；不保存密码、令牌、私钥与完整聊天记录；课程作业默认先给思路与检查点，不代交成品。
 
 ## 冷热上下文与确定性脚本
 
-- **热上下文**：`active_handoff.md`，硬限 ≤12 行（目标边界 / 状态 / 最后证据 / 未决问题 / 下一步 / 冷档案路径）；上下文污染时开新窗口只带交接单。
+- **热上下文**：`active_handoff.md`，硬限 ≤12 行（目标边界 / 当前路线与状态 / 最后证据 / 未决问题 / 下一步 / 冷档案路径）；上下文污染时开新窗口只带交接单。
+- **产物契约**：普通纯对话问答不建过程文件；已有产物原地更新，生成失败时不覆盖可用旧版。
 - **冷档案**：`user_profile.json`、`learning_brief.md`、`launch_plan.md` 与所选能力包。
 - **确定性脚本（有 Python 时自动启用，不靠模型手拼 JSON）**：将 `<skill-root>` 与 `<workspace>` 替换为绝对路径（Windows 用 `py -B`，macOS/Linux 用 `python3 -B`）：
   - 环境自探：`<skill-root>/scripts/scan_workspace.py --workspace "<workspace>" --json`

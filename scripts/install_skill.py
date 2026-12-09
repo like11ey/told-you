@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Iterable
 
 SKILL_NAME = "told-you"
-# Runtime-only payload: exclude repository showcase/dev directories (assets, evals, examples, docs, README).
+# Runtime-only payload: exclude repository showcase/maintenance directories (assets, tools, plugin manifests, README).
 MANAGED_ITEMS = (
     "SKILL.md",
     "LICENSE",
@@ -26,7 +26,7 @@ MANAGED_ITEMS = (
     "scripts",
     "templates",
 )
-EXCLUDE_NAMES = {".git", "__pycache__", ".pytest_cache", ".DS_Store"}
+EXCLUDE_NAMES = {".git", "__pycache__", ".pytest_cache", ".DS_Store", "install_skill.py", "validate_skill.py"}
 EXCLUDE_GLOBS = (
     "*.pyc",
     "*.local.json",

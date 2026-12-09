@@ -13,5 +13,6 @@ secrets*
 credentials*
 __pycache__/
 *.pyc
+.pi/
 .DS_Store
 Thumbs.db

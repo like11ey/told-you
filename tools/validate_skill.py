@@ -15,12 +15,15 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-try:
-    from .profile_contract import validate_profile, validate_value
-except ImportError:  # direct script execution
-    from profile_contract import validate_profile, validate_value
-
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+
+try:
+    from profile_contract import validate_profile, validate_value
+except ImportError as exc:  # pragma: no cover
+    raise SystemExit(f"Cannot import profile_contract from scripts/: {exc}")
+
 ERRORS: list[str] = []
 CHECKS = 0
 
@@ -82,7 +85,7 @@ def validate_skill_md() -> None:
     check(bool(desc) and len(desc) <= 1024 and not re.search(r"<[^>]+>", desc), "SKILL.md description invalid")
     check("Use when" in desc and "触发词" in desc, "SKILL.md description must include bilingual triggers")
     check(meta.get("license") == "MIT", "SKILL.md license must be MIT")
-    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.7\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.7.0")
+    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.8\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.8.0")
     for marker in (
         "CRITICAL",
         "纯求助模式",
@@ -91,6 +94,9 @@ def validate_skill_md() -> None:
         "一次只问一个硬问题",
         "一键说人话",
         "Paraphrase Gate",
+        "proposed",
+        "executed",
+        "verified",
         "experts/diagnoser.md",
         "experts/copilot.md",
         "experts/evolver.md",
@@ -111,7 +117,7 @@ def validate_skill_md() -> None:
 def validate_experts_and_packs() -> None:
     for rel, markers in {
         "experts/diagnoser.md": ["scan_workspace.py", "profile_ops.py", "profile_contract.py", "professional", "self_learner", "Paraphrase Gate", "每次只问 1 个", "五维行为锚点", "01_raw/"],
-        "experts/copilot.md": ["Quick-Win First", "逐题剥洋葱深度拷问", "每次只问 1 个", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "一键说人话", "≤12 行", "profile_ops.py"],
+        "experts/copilot.md": ["Quick-Win First", "逐题剥洋葱深度拷问", "每次只问 1 个", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "长任务", "proposed", "executed", "verified", "一键说人话", "≤12 行", "profile_ops.py"],
         "experts/evolver.md": ["distill_conversation.py", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
     }.items():
         path = ROOT / rel
@@ -346,8 +352,10 @@ def validate_installer() -> None:
         check((installed / "experts" / "copilot.md").is_file(), "Installed skill missing experts/copilot.md")
         check((fake_home / ".claude" / "commands" / "told-you.md").is_file(), "Claude installer must install /told-you command")
 
-        for excluded in ("assets", "evals", "examples", "docs", "README.md"):
+        for excluded in ("assets", "tools", ".claude-plugin", ".codex-plugin", "evals", "examples", "docs", "README.md"):
             check(not (installed / excluded).exists(), f"Installer must exclude non-runtime item: {excluded}")
+        for excluded_script in ("install_skill.py", "validate_skill.py"):
+            check(not (installed / "scripts" / excluded_script).exists(), f"Installer must exclude maintenance script: {excluded_script}")
         total_bytes = sum(p.stat().st_size for p in installed.rglob("*") if p.is_file())
         check(total_bytes < 200_000, f"Installed runtime payload should be lean (<200 KB), got {total_bytes} bytes")
 
@@ -382,32 +390,68 @@ def validate_installer() -> None:
         check(link_dest.is_dir() and not link_dest.is_symlink() and (link_dest / "SKILL.md").is_file(), "Link replaced by --force copy must become a real directory")
 
 
+def validate_plugin_manifests() -> None:
+    claude_manifest = ROOT / ".claude-plugin" / "plugin.json"
+    codex_manifest = ROOT / ".codex-plugin" / "plugin.json"
+    for manifest_path in (claude_manifest, codex_manifest):
+        check(manifest_path.is_file(), f"Missing plugin manifest: {manifest_path.relative_to(ROOT)}")
+        if manifest_path.is_file():
+            data = load_json(manifest_path)
+            if isinstance(data, dict):
+                check(data.get("name") == "told-you", f"{manifest_path.name} name must be told-you")
+                check(data.get("version") == "0.8.0", f"{manifest_path.name} version must be 0.8.0")
+    if codex_manifest.is_file():
+        codex_data = load_json(codex_manifest)
+        if isinstance(codex_data, dict):
+            check(isinstance(codex_data.get("interface"), dict) and codex_data["interface"].get("displayName") == "Told You", "codex plugin.json must include interface.displayName")
+
+
 def validate_repo_cleanliness() -> None:
-    # Ensure unused directories stay deleted
-    for removed in ("docs", "evals", "examples"):
+    # Ensure unused directories and legacy binaries stay deleted
+    for removed in (".pi", "docs", "evals", "examples"):
         check(not (ROOT / removed).exists(), f"Unused directory must stay deleted: {removed}")
+    check(not (ROOT / "scripts" / "validate_skill.py").exists(), "validate_skill.py must live in tools/, not scripts/")
     for removed_ref in ("tracks_student.md", "growth_playbook.md", "review_playbook.md"):
         check(not (ROOT / "references" / removed_ref).exists(), f"Redundant reference must stay deleted: {removed_ref}")
+    for legacy_png in ("hero-banner.png", "arch-three-experts.png", "evolution-loop.png"):
+        check(not (ROOT / "assets" / legacy_png).exists(), f"Legacy PNG must stay deleted: assets/{legacy_png}")
 
-    # Three 1344x756 PNG banners
-    for name in ("hero-banner.png", "arch-three-experts.png", "evolution-loop.png"):
-        img = ROOT / "assets" / name
-        check(img.is_file(), f"Missing asset: assets/{name}")
-        if img.is_file():
-            raw = img.read_bytes()
-            check(raw[:8] == b"\x89PNG\r\n\x1a\n", f"Invalid PNG signature: {name}")
-            w, h = struct.unpack(">II", raw[16:24])
-            check((w, h) == (1344, 756), f"Unexpected dimensions for {name}: {w}x{h}")
+    # Five lightweight SVG diagrams + deterministic generator
+    diagram_script = ROOT / "tools" / "build_diagrams.py"
+    check(diagram_script.is_file(), "Missing tools/build_diagrams.py")
+    if diagram_script.is_file():
+        res_diag = run_py(diagram_script)
+        check(res_diag.returncode == 0, f"build_diagrams.py failed: {res_diag.stderr}")
+
+    svg_names = (
+        "told-you-hero.svg",
+        "told-you-architecture.svg",
+        "told-you-workflow.svg",
+        "told-you-evolution.svg",
+        "told-you-boundaries.svg",
+    )
+    for name in svg_names:
+        svg = ROOT / "assets" / name
+        check(svg.is_file(), f"Missing SVG asset: assets/{name}")
+        if svg.is_file():
+            raw = svg.read_text(encoding="utf-8")
+            stripped = raw.strip()
+            check(stripped.startswith("<svg") and stripped.endswith("</svg>"), f"Invalid SVG structure: {name}")
+            check("\ufffd" not in raw, f"U+FFFD found in {name}")
+            check(svg.stat().st_size < 30_000, f"SVG too large (>30 KB): {name}")
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for phrase in (
-        "assets/hero-banner.png",
-        "assets/arch-three-experts.png",
-        "assets/evolution-loop.png",
-        "Told You 有什么不同",
+        "assets/told-you-hero.svg",
+        "assets/told-you-architecture.svg",
+        "assets/told-you-workflow.svg",
+        "assets/told-you-evolution.svg",
+        "assets/told-you-boundaries.svg",
+        "为什么需要 Told You",
         "怎么确认已经生效",
-        "装好之后怎么用",
+        "一次完整的真实对话",
         "一句话拽回来",
+        "我们坚持的底线",
         "常见问题",
         "<details>",
         "npx skills add like11ey/told-you",
@@ -416,8 +460,13 @@ def validate_repo_cleanliness() -> None:
         "profile_ops.py",
         "profile_contract.py",
         "distill_conversation.py",
-        "认知建构、结构表达、学术调研、零代码构建、生涯跃迁、知识工作流",
-        "v0.7.0",
+        "认知建构",
+        "结构表达",
+        "学术调研",
+        "零代码构建",
+        "生涯跃迁",
+        "知识工作流",
+        "v0.8.0",
     ):
         check(phrase in readme, f"README.md missing: {phrase}")
 
@@ -460,6 +509,8 @@ def validate_repo_cleanliness() -> None:
         ("grill" + " me", "external project reference"),
         ("ecc " + "规则", "external project reference"),
         ("ecc " + "置信度", "external project reference"),
+        ("cc" + "fa", "external project reference"),
+        ("ccfa" + "-skills", "external project reference"),
         ("E:\\" + "个人项目", "local Windows path leak"),
         ("C:\\Users\\" + "Admin", "local home path leak"),
     )
@@ -479,6 +530,7 @@ def validate_repo_cleanliness() -> None:
 def main() -> int:
     validate_skill_md()
     validate_experts_and_packs()
+    validate_plugin_manifests()
     validate_schema_and_end_to_end()
     validate_installer()
     validate_repo_cleanliness()
@@ -489,12 +541,12 @@ def main() -> int:
             print(f"- {err}", file=sys.stderr)
         return 1
     print(f"OK: {CHECKS} checks passed")
-    print("- clean 29-file repo layout (docs/evals/examples and redundant legacy references removed)")
-    print("- SKILL.md v0.7.0 contract, help-only mode, deep questioning, and no-Python fallback")
-    print("- 3 orthogonal experts, 6 capability packs, and unified <=12-line handoff")
+    print("- clean v0.8.0 repo layout (.pi, legacy PNGs, docs/evals/examples removed; tools/ separated)")
+    print("- SKILL.md v0.8.0 contract, help-only mode, deep questioning, continuity states, and no-Python fallback")
+    print("- 3 orthogonal experts, 6 capability packs, native Claude/Codex plugin manifests, and <=12-line handoff")
     print("- real E2E pipeline across undergrad/master/professional/self_learner stages")
     print("- lean runtime-only atomic installer (<200 KB) with privacy & overlap protection")
-    print("- 3 minimalist 1344x756 PNG banners, zero bare script paths, and zero external-project or ghost residue")
+    print("- 5 lightweight deterministic SVG diagrams, zero bare script paths, and zero external-project residue")
     return 0
 
 

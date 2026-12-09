@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+"""Deterministic SVG diagram generator for Told You (v0.8.0) using only the Python stdlib."""
+
+from __future__ import annotations
+
+from html import escape
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "assets"
+
+PALETTE = {
+    "ink": "#233044",
+    "muted": "#667085",
+    "line": "#D9E1F2",
+    "bg_top": "#F8FAFF",
+    "bg_bottom": "#EEF3FF",
+    "white": "#FFFFFF",
+    "blue": "#DDEBFF",
+    "blue_accent": "#7AA7FF",
+    "purple": "#E9DFFF",
+    "purple_accent": "#9D7BFF",
+    "green": "#DFF7EA",
+    "green_accent": "#58C58A",
+    "coral": "#FFE1E1",
+    "coral_accent": "#FF8A8A",
+    "amber": "#FFE9C7",
+    "amber_accent": "#FFB552",
+    "slate_bg": "#1E293B",
+}
+
+
+def attrs(**kwargs: object) -> str:
+    return " ".join(
+        f'{k.replace("_", "-")}="{escape(str(v), quote=True)}"'
+        for k, v in kwargs.items()
+        if v is not None
+    )
+
+
+def text(
+    x: float,
+    y: float,
+    content: str,
+    size: int = 16,
+    weight: int = 500,
+    fill: str | None = None,
+    anchor: str = "start",
+    cls: str | None = None,
+) -> str:
+    return (
+        f'<text {attrs(x=x, y=y, font_size=size, font_weight=weight, fill=fill or PALETTE["ink"], text_anchor=anchor, **({"class": cls} if cls else {}))}>'
+        f"{escape(content)}</text>"
+    )
+
+
+def rect(
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    fill: str,
+    stroke: str | None = None,
+    r: int = 18,
+    width: float = 1.4,
+    shadow: bool = False,
+) -> str:
+    extra = ' filter="url(#softShadow)"' if shadow else ""
+    return f'<rect {attrs(x=x, y=y, width=w, height=h, rx=r, fill=fill, stroke=stroke or PALETTE["line"], stroke_width=width)}{extra}/>'
+
+
+def circle(
+    cx: float,
+    cy: float,
+    r: float,
+    fill: str,
+    stroke: str | None = None,
+    width: float = 1.6,
+    shadow: bool = False,
+) -> str:
+    extra = ' filter="url(#softShadow)"' if shadow else ""
+    return f'<circle {attrs(cx=cx, cy=cy, r=r, fill=fill, stroke=stroke or PALETTE["line"], stroke_width=width)}{extra}/>'
+
+
+def line(
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+    color: str = "#8EA0C5",
+    width: float = 2.2,
+    arrow: bool = True,
+) -> str:
+    marker = ' marker-end="url(#arrow)"' if arrow else ""
+    return f'<line {attrs(x1=x1, y1=y1, x2=x2, y2=y2, stroke=color, stroke_width=width, stroke_linecap="round")}{marker}/>'
+
+
+def path(
+    d: str,
+    color: str = "#8EA0C5",
+    width: float = 2.4,
+    arrow: bool = False,
+    dash: str | None = None,
+) -> str:
+    marker = ' marker-end="url(#arrow)"' if arrow else ""
+    dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+    return f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"{marker}{dash_attr}/>'
+
+
+def svg_wrap(width: int, height: int, body: list[str]) -> str:
+    header = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#8EA0C5"/>
+  </marker>
+  <filter id="softShadow" x="-15%" y="-20%" width="130%" height="145%">
+    <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#2F3A5F" flood-opacity="0.10"/>
+  </filter>
+  <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+    <stop offset="0%" stop-color="{PALETTE['bg_top']}"/>
+    <stop offset="100%" stop-color="{PALETTE['bg_bottom']}"/>
+  </linearGradient>
+</defs>
+<rect width="{width}" height="{height}" fill="url(#bg)"/>
+<style>
+  text {{ font-family: "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", "PingFang SC", Arial, sans-serif; }}
+  .mono {{ font-family: "JetBrains Mono", Consolas, monospace; }}
+</style>"""
+    return "\n".join([header, *body, "</svg>\n"])
+
+
+def build_hero() -> str:
+    w, h = 1400, 620
+    body = [
+        '<path d="M760 0 C930 90 880 240 1070 285 C1210 318 1280 215 1400 250 V0 Z" fill="#E6EEFF" opacity="0.75"/>',
+        '<path d="M840 620 C930 500 1060 540 1150 425 C1235 310 1300 370 1400 325 V620 Z" fill="#EFE8FF" opacity="0.70"/>',
+        # Left text block
+        text(72, 92, "跨 AGENT AI 协作教练 · v0.8.0", size=16, weight=800, fill=PALETTE["purple_accent"]),
+        text(72, 162, "把模糊想法说透，", size=44, weight=900),
+        text(72, 222, "把每次纠偏留下来", size=44, weight=900),
+        text(72, 272, "普通人、学生、研究者与职场人都能用：自然语言触发，无 Python 也可纯对话运行。", size=18, weight=500, fill=PALETTE["muted"]),
+        # 3 pills
+        rect(72, 312, 146, 42, PALETTE["blue"], PALETTE["blue"], r=21),
+        text(145, 339, "先赢第一仗", size=14, weight=700, anchor="middle"),
+        rect(234, 312, 146, 42, PALETTE["purple"], PALETTE["purple"], r=21),
+        text(307, 339, "逐题剥洋葱", size=14, weight=700, anchor="middle"),
+        rect(396, 312, 162, 42, PALETTE["green"], PALETTE["green"], r=21),
+        text(477, 339, "结构优先防错", size=14, weight=700, anchor="middle"),
+        # Bottom summary card
+        rect(72, 418, 635, 108, PALETTE["white"], PALETTE["line"], r=24, shadow=True),
+        circle(118, 472, 20, PALETTE["green"], PALETTE["green_accent"], width=1.8),
+        text(118, 479, "✓", size=20, weight=900, fill=PALETTE["green_accent"], anchor="middle"),
+        text(154, 463, "不强迫先填表，先帮你把眼前这件真实工作做成。", size=16, weight=700),
+        text(154, 492, "适配 Claude Code · Cursor · Codex · Antigravity · Pi · WorkBuddy", size=13, weight=600, fill=PALETTE["muted"]),
+        # Right hub & 4 satellites
+        path("M 920 140 Q 1060 55 1210 140", color=PALETTE["line"], width=1.8, dash="6 7"),
+        path("M 1210 140 Q 1330 300 1210 470", color=PALETTE["line"], width=1.8, dash="6 7"),
+        path("M 1210 470 Q 1060 555 920 470", color=PALETTE["line"], width=1.8, dash="6 7"),
+        path("M 920 470 Q 800 300 920 140", color=PALETTE["line"], width=1.8, dash="6 7"),
+        path("M 1065 305 Q 995 225 920 140", color=PALETTE["purple_accent"], width=3.0),
+        path("M 1065 305 Q 1140 225 1210 140", color=PALETTE["blue_accent"], width=3.0),
+        path("M 1065 305 Q 1140 385 1210 470", color=PALETTE["green_accent"], width=3.0),
+        path("M 1065 305 Q 995 385 920 470", color=PALETTE["amber_accent"], width=3.0),
+        # Center hub
+        circle(1065, 305, 86, PALETTE["white"], PALETTE["purple_accent"], width=3.0, shadow=True),
+        circle(1065, 305, 58, PALETTE["purple"], PALETTE["purple_accent"], width=1.5),
+        text(1065, 301, "Told You", size=22, weight=900, anchor="middle"),
+        text(1065, 327, "协作教练", size=14, weight=700, fill=PALETTE["muted"], anchor="middle"),
+        # Satellite 1: 深度拷问
+        circle(920, 140, 62, PALETTE["purple"], PALETTE["purple_accent"], width=2.0, shadow=True),
+        circle(920, 121, 11, PALETTE["purple_accent"], PALETTE["purple_accent"]),
+        text(920, 155, "深度拷问", size=16, weight=800, anchor="middle"),
+        text(920, 175, "每次 1 题", size=12, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        # Satellite 2: 视角提深
+        circle(1210, 140, 62, PALETTE["blue"], PALETTE["blue_accent"], width=2.0, shadow=True),
+        circle(1210, 121, 11, PALETTE["blue_accent"], PALETTE["blue_accent"]),
+        text(1210, 155, "视角提深", size=16, weight=800, anchor="middle"),
+        text(1210, 175, "四问命名", size=12, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        # Satellite 3: 12 行交接
+        circle(1210, 470, 62, PALETTE["green"], PALETTE["green_accent"], width=2.0, shadow=True),
+        circle(1210, 451, 11, PALETTE["green_accent"], PALETTE["green_accent"]),
+        text(1210, 485, "12 行交接", size=16, weight=800, anchor="middle"),
+        text(1210, 505, "换窗不断片", size=12, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        # Satellite 4: 规则进化
+        circle(920, 470, 62, PALETTE["amber"], PALETTE["amber_accent"], width=2.0, shadow=True),
+        circle(920, 451, 11, PALETTE["amber_accent"], PALETTE["amber_accent"]),
+        text(920, 485, "规则进化", size=16, weight=800, anchor="middle"),
+        text(920, 505, "熟练后毕业", size=12, weight=600, fill=PALETTE["muted"], anchor="middle"),
+    ]
+    return svg_wrap(w, h, body)
+
+
+def build_architecture() -> str:
+    w, h = 1400, 720
+    body = [
+        text(60, 60, "Told You 五层正交架构", size=32, weight=900),
+        text(60, 92, "按需加载不塞爆上下文：1 总控 + 3 专家 + 6 能力包 + 确定性脚本 + 冷热档案", size=16, weight=500, fill=PALETTE["muted"]),
+        # Main container
+        rect(56, 124, 1288, 548, PALETTE["white"], PALETTE["line"], r=28, shadow=True),
+        # Left column: SKILL.md router
+        rect(86, 200, 232, 240, PALETTE["blue"], PALETTE["blue_accent"], r=26),
+        circle(202, 252, 28, PALETTE["white"], PALETTE["blue_accent"], width=2.0),
+        text(202, 259, "↗", size=22, weight=900, fill=PALETTE["blue_accent"], anchor="middle"),
+        text(202, 305, "入口与路由门禁", size=18, weight=800, anchor="middle"),
+        text(202, 333, "SKILL.md (<105 行)", size=13, weight=700, fill=PALETTE["muted"], anchor="middle", cls="mono"),
+        rect(108, 355, 188, 30, PALETTE["white"], PALETTE["line"], r=15),
+        text(202, 375, "纯求助模式：不擅自开工", size=12, weight=700, anchor="middle"),
+        rect(108, 394, 188, 30, PALETTE["white"], PALETTE["line"], r=15),
+        text(202, 414, "先赢第一仗 · 复述门禁", size=12, weight=700, anchor="middle"),
+        # Fanning curves from router to 3 experts
+        path("M 318 320 C 375 320 380 205 436 205", color=PALETTE["purple_accent"], width=2.8, arrow=True),
+        path("M 318 320 C 375 320 380 320 436 320", color=PALETTE["green_accent"], width=2.8, arrow=True),
+        path("M 318 320 C 375 320 380 435 436 435", color=PALETTE["amber_accent"], width=2.8, arrow=True),
+        # Middle column: 3 experts
+        rect(440, 158, 456, 94, PALETTE["purple"], PALETTE["purple_accent"], r=22),
+        circle(484, 205, 22, PALETTE["white"], PALETTE["purple_accent"], width=1.8),
+        text(484, 211, "A", size=16, weight=900, fill=PALETTE["purple_accent"], anchor="middle"),
+        text(520, 198, "开始前 · Diagnoser", size=18, weight=800),
+        text(520, 226, "只读扫描工作区 · 选模型与思考档 · 行为锚点轻量建档", size=13, weight=600, fill=PALETTE["muted"]),
+        rect(440, 273, 456, 94, PALETTE["green"], PALETTE["green_accent"], r=22),
+        circle(484, 320, 22, PALETTE["white"], PALETTE["green_accent"], width=1.8),
+        text(484, 326, "B", size=16, weight=900, fill=PALETTE["green_accent"], anchor="middle"),
+        text(520, 313, "做事中 · Copilot", size=18, weight=800),
+        text(520, 341, "逐题剥洋葱 · 四问提深 · 长任务防跑偏与三态验真", size=13, weight=600, fill=PALETTE["muted"]),
+        rect(440, 388, 456, 94, PALETTE["amber"], PALETTE["amber_accent"], r=22),
+        circle(484, 435, 22, PALETTE["white"], PALETTE["amber_accent"], width=1.8),
+        text(484, 441, "C", size=16, weight=900, fill=PALETTE["amber_accent"], anchor="middle"),
+        text(520, 428, "做完后 · Evolver", size=18, weight=800),
+        text(520, 456, "纠偏蒸馏 · 结构防错阶梯 · 规则升级与自动毕业", size=13, weight=600, fill=PALETTE["muted"]),
+        # Converging curves to right column
+        path("M 896 205 C 948 205 950 265 1002 265", color=PALETTE["purple_accent"], width=2.4, arrow=True),
+        path("M 896 320 C 948 320 950 265 1002 265", color=PALETTE["green_accent"], width=2.4, arrow=True),
+        path("M 896 435 C 948 435 950 385 1002 385", color=PALETTE["amber_accent"], width=2.4, arrow=True),
+        # Right column top: Deterministic scripts
+        rect(1006, 158, 308, 178, PALETTE["slate_bg"], PALETTE["slate_bg"], r=22),
+        text(1030, 194, "确定性脚本层（纯标准库）", size=15, weight=800, fill="#FFFFFF"),
+        text(1030, 224, "scan_workspace.py · 只读体检", size=12, weight=600, fill="#CBD5E1", cls="mono"),
+        text(1030, 248, "profile_ops.py · 建档与规则引擎", size=12, weight=600, fill="#CBD5E1", cls="mono"),
+        text(1030, 272, "distill_conversation.py · 纠偏提取", size=12, weight=600, fill="#CBD5E1", cls="mono"),
+        text(1030, 296, "profile_contract.py · Schema 校验", size=12, weight=600, fill="#CBD5E1", cls="mono"),
+        text(1030, 320, "无 Python 时自动降级为纯对话", size=12, weight=700, fill="#93C5FD"),
+        # Right column bottom: Cold/Hot context
+        rect(1006, 354, 308, 128, PALETTE["coral"], PALETTE["coral_accent"], r=22),
+        text(1030, 388, "本地冷热上下文（零上传）", size=15, weight=800),
+        text(1030, 416, "热书签：active_handoff.md (≤12 行)", size=12, weight=700, fill=PALETTE["muted"]),
+        text(1030, 440, "冷档案：user_profile.json", size=12, weight=700, fill=PALETTE["muted"]),
+        text(1030, 464, "可导出：AGENTS.md / CLAUDE.md", size=12, weight=700, fill=PALETTE["muted"]),
+        # Bottom strip: 6 capability packs
+        rect(86, 514, 1228, 126, "#F8FAFF", PALETTE["line"], r=22),
+        text(112, 548, "六大场景能力包（每次最多挂载 1 份，按需读取不堆上下文）", size=15, weight=800),
+        rect(112, 566, 184, 54, PALETTE["white"], PALETTE["line"], r=14),
+        text(204, 590, "认知建构", size=14, weight=800, anchor="middle"),
+        text(204, 609, "学习 / 讲题", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        rect(310, 566, 184, 54, PALETTE["white"], PALETTE["line"], r=14),
+        text(402, 590, "结构表达", size=14, weight=800, anchor="middle"),
+        text(402, 609, "汇报 / PPT / 文稿", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        rect(508, 566, 184, 54, PALETTE["white"], PALETTE["line"], r=14),
+        text(600, 590, "学术调研", size=14, weight=800, anchor="middle"),
+        text(600, 609, "科研 / 论文核验", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        rect(706, 566, 184, 54, PALETTE["white"], PALETTE["line"], r=14),
+        text(798, 590, "零代码构建", size=14, weight=800, anchor="middle"),
+        text(798, 609, "脚本 / 自动化原型", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        rect(904, 566, 184, 54, PALETTE["white"], PALETTE["line"], r=14),
+        text(996, 590, "生涯跃迁", size=14, weight=800, anchor="middle"),
+        text(996, 609, "求职 / 方向切换", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
+        rect(1102, 566, 184, 54, PALETTE["white"], PALETTE["line"], r=14),
+        text(1194, 590, "知识工作流", size=14, weight=800, anchor="middle"),
+        text(1194, 609, "目录 / 交接 / 复盘", size=11, weight=600, fill=PALETTE["muted"], anchor="middle"),
+    ]
+    return svg_wrap(w, h, body)
+
+
+def build_workflow() -> str:
+    w, h = 1440, 490
+    steps = [
+        ("1", "逐题拷问", "每次只问 1 题", "挑隐性假设与矛盾", PALETTE["blue"], PALETTE["blue_accent"]),
+        ("2", "提深命名", "四问变深不变大", "翻译行话与一手来源", PALETTE["purple"], PALETTE["purple_accent"]),
+        ("3", "复述门禁", "2-3 句确认底线", "交付物与验真线对齐", PALETTE["green"], PALETTE["green_accent"]),
+        ("4", "三态交付", "区分提议/执行/验真", "拿实测输出交卷", PALETTE["coral"], PALETTE["coral_accent"]),
+        ("5", "12 行交接", "热书签写入本地", "换窗口只带交接单", PALETTE["amber"], PALETTE["amber_accent"]),
+        ("6", "纠偏进化", "提取纠偏进规则", "连续达标自动毕业", PALETTE["blue"], PALETTE["blue_accent"]),
+    ]
+    body = [
+        text(60, 60, "一次完整协作的 6 步闭环", size=30, weight=900),
+        text(60, 92, "从模糊想法到实测交付，再到下一次对话自动变聪明", size=16, weight=500, fill=PALETTE["muted"]),
+    ]
+    start_x = 60
+    card_w = 196
+    gap = 28
+    for idx, (num, title_txt, line1, line2, fill_c, accent_c) in enumerate(steps):
+        x = start_x + idx * (card_w + gap)
+        y = 142
+        body.append(rect(x, y, card_w, 194, fill_c, accent_c, r=24, shadow=True))
+        body.append(circle(x + card_w / 2, y + 40, 20, PALETTE["white"], accent_c, width=1.8))
+        body.append(text(x + card_w / 2, y + 46, num, size=18, weight=900, fill=accent_c, anchor="middle"))
+        body.append(text(x + card_w / 2, y + 98, title_txt, size=18, weight=800, anchor="middle"))
+        body.append(text(x + card_w / 2, y + 134, line1, size=13, weight=700, fill=PALETTE["ink"], anchor="middle"))
+        body.append(text(x + card_w / 2, y + 160, line2, size=12, weight=500, fill=PALETTE["muted"], anchor="middle"))
+        if idx < len(steps) - 1:
+            ax1 = x + card_w + 4
+            ax2 = x + card_w + gap - 4
+            body.append(line(ax1, y + 97, ax2, y + 97, color="#8EA0C5", width=2.4, arrow=True))
+    # Bottom summary pill
+    body.append(rect(200, 382, 1040, 66, PALETTE["white"], PALETTE["line"], r=22, shadow=True))
+    body.append(
+        text(
+            720,
+            421,
+            "长任务防跑偏：目标（不变基准）/ 当前路线（随证据调整）/ 下一步（最小可验收动作）严格分离，连续 2 轮无新进展即止损。",
+            size=15,
+            weight=700,
+            anchor="middle",
+        )
+    )
+    return svg_wrap(w, h, body)
+
+
+def build_evolution() -> str:
+    w, h = 1400, 560
+    body = [
+        text(60, 60, "纠偏自进化与结构防错阶梯", size=30, weight=900),
+        text(60, 92, "能靠目录和脚本根治的坑，绝不堆文字规则祈祷 AI 记住", size=16, weight=500, fill=PALETTE["muted"]),
+        # Left panel: 3-tier error prevention ladder
+        rect(60, 132, 600, 376, PALETTE["white"], PALETTE["line"], r=26, shadow=True),
+        text(92, 174, "纠错优先级阶梯（从上到下）", size=20, weight=800),
+        rect(92, 202, 536, 78, PALETTE["green"], PALETTE["green_accent"], r=18),
+        text(118, 234, "1. 先改目录或结构（最高优先级）", size=16, weight=800),
+        text(118, 260, "如只读原始材料放 01_raw/，让误覆盖根本不会发生", size=13, weight=600, fill=PALETTE["muted"]),
+        rect(92, 298, 536, 78, PALETTE["blue"], PALETTE["blue_accent"], r=18),
+        text(118, 330, "2. 再上模板与确定性脚本校验", size=16, weight=800),
+        text(118, 356, "格式、字段与导出门槛交给 profile_contract.py 兜底", size=13, weight=600, fill=PALETTE["muted"]),
+        rect(92, 394, 536, 78, PALETTE["amber"], PALETTE["amber_accent"], r=18),
+        text(118, 426, "3. 最后才写半年有效期文字规则", size=16, weight=800),
+        text(118, 452, "只保留半年后依然成立、且真正改变下次行为的短句", size=13, weight=600, fill=PALETTE["muted"]),
+        # Right panel: Confidence & Graduation loop
+        rect(700, 132, 640, 376, PALETTE["white"], PALETTE["line"], r=26, shadow=True),
+        text(732, 174, "规则置信度演化与自动毕业瘦身", size=20, weight=800),
+        rect(732, 202, 272, 114, PALETTE["purple"], PALETTE["purple_accent"], r=18),
+        text(754, 236, "0.3 · 初次纠偏候选", size=16, weight=800),
+        text(754, 264, "distill_conversation.py", size=12, weight=600, fill=PALETTE["muted"], cls="mono"),
+        text(754, 288, "仅记录草稿，不污染规则", size=13, weight=600, fill=PALETTE["muted"]),
+        line(1010, 259, 1030, 259, color=PALETTE["purple_accent"], width=2.4, arrow=True),
+        rect(1036, 202, 272, 114, PALETTE["blue"], PALETTE["blue_accent"], r=18),
+        text(1058, 236, "0.6 · 重复出现提醒", size=16, weight=800),
+        text(1058, 264, "第二次踩坑自动提示", size=13, weight=600, fill=PALETTE["muted"]),
+        text(1058, 288, "交给用户决定是否固化", size=13, weight=600, fill=PALETTE["muted"]),
+        path("M 1172 316 L 1172 346", color=PALETTE["green_accent"], width=2.4, arrow=True),
+        rect(1036, 352, 272, 120, PALETTE["green"], PALETTE["green_accent"], r=18),
+        text(1058, 386, "0.9 · 用户确认导出", size=16, weight=800),
+        text(1058, 414, "写入 user_profile.json", size=12, weight=600, fill=PALETTE["muted"], cls="mono"),
+        text(1058, 440, "同步进 AGENTS.md / CLAUDE.md", size=12, weight=600, fill=PALETTE["muted"]),
+        line(1030, 412, 1010, 412, color=PALETTE["coral_accent"], width=2.4, arrow=True),
+        rect(732, 352, 272, 120, PALETTE["coral"], PALETTE["coral_accent"], r=18),
+        text(754, 386, "graduated · 自动毕业", size=16, weight=800),
+        text(754, 414, "连续 3 次复盘稳定 ≥4 分", size=13, weight=600, fill=PALETTE["muted"]),
+        text(754, 440, "退出规则导出，永不臃肿", size=13, weight=600, fill=PALETTE["muted"]),
+    ]
+    return svg_wrap(w, h, body)
+
+
+def build_boundaries() -> str:
+    w, h = 1280, 620
+    rows = [
+        ("纯求助 / 问怎么用", "SKILL.md 纯求助模式", "只答用法并给一句可复制提问 · 绝不擅自开工或改文件", PALETTE["blue"], PALETTE["blue_accent"]),
+        ("开始前 · 杂乱或选模型", "experts/diagnoser.md", "只读扫描工作区、定模型与思考档 · 不代做重活", PALETTE["purple"], PALETTE["purple_accent"]),
+        ("做事中 · 模糊需求或救火", "experts/copilot.md", "逐题拷问、提深命名、先赢第一仗 · 不静默改正式画像", PALETTE["green"], PALETTE["green_accent"]),
+        ("做完后 · 复盘与防复发", "experts/evolver.md", "蒸馏纠偏、结构优先防错、规则毕业 · 不伪造未确认事实", PALETTE["amber"], PALETTE["amber_accent"]),
+        ("长任务 · 跑偏或反复空转", "Copilot 三态验真协议", "分离目标/路线/动作，区分三态 · 2 轮无新进展即止损", PALETTE["coral"], PALETTE["coral_accent"]),
+    ]
+    body = [
+        text(60, 60, "清晰的职责与协作边界", size=30, weight=900),
+        text(60, 92, "同一时间只加载一位专家，各司其职不越权", size=16, weight=500, fill=PALETTE["muted"]),
+        text(86, 134, "你遇到的场景", size=13, weight=700, fill=PALETTE["muted"]),
+        text(370, 134, "唯一主责入口", size=13, weight=700, fill=PALETTE["muted"]),
+        text(670, 134, "做什么 · 明确不做什么", size=13, weight=700, fill=PALETTE["muted"]),
+    ]
+    for idx, (scene, owner, boundary, fill_c, accent_c) in enumerate(rows):
+        y = 152 + idx * 84
+        body.append(rect(60, y, 1160, 68, PALETTE["white"], PALETTE["line"], r=18, shadow=True))
+        body.append(rect(76, y + 14, 248, 40, fill_c, accent_c, r=12, width=1.2))
+        body.append(text(200, y + 40, scene, size=14, weight=800, anchor="middle"))
+        body.append(text(370, y + 40, owner, size=15, weight=800, fill=PALETTE["purple_accent"], cls="mono"))
+        body.append(text(670, y + 40, boundary, size=14, weight=600, fill=PALETTE["muted"]))
+    return svg_wrap(w, h, body)
+
+
+def main() -> int:
+    ASSETS.mkdir(parents=True, exist_ok=True)
+    outputs = {
+        ASSETS / "told-you-hero.svg": build_hero(),
+        ASSETS / "told-you-architecture.svg": build_architecture(),
+        ASSETS / "told-you-workflow.svg": build_workflow(),
+        ASSETS / "told-you-evolution.svg": build_evolution(),
+        ASSETS / "told-you-boundaries.svg": build_boundaries(),
+    }
+    for path_out, content in outputs.items():
+        path_out.write_text(content, encoding="utf-8")
+        print(f"OK: {path_out.relative_to(ROOT)} ({len(content.encode('utf-8'))} bytes)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
