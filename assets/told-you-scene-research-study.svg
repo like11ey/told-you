@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="660" viewBox="0 0 1440 660" role="img">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#8EA0C5"/>
+  </marker>
+  <filter id="softShadow" x="-15%" y="-20%" width="130%" height="145%">
+    <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#2F3A5F" flood-opacity="0.10"/>
+  </filter>
+  <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+    <stop offset="0%" stop-color="#F8FAFF"/>
+    <stop offset="100%" stop-color="#EEF3FF"/>
+  </linearGradient>
+</defs>
+<rect width="1440" height="660" fill="url(#bg)"/>
+<style>
+  text { font-family: "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", "PingFang SC", Arial, sans-serif; }
+  .mono { font-family: "JetBrains Mono", Consolas, monospace; }
+</style>
+<text x="60" y="56" font-size="30" font-weight="900" fill="#233044" text-anchor="start">真实场景 2 &amp; 3：科研拒编文献 · 啃难题/写脚本学徒交棒</text>
+<text x="60" y="88" font-size="16" font-weight="500" fill="#667085" text-anchor="start">不止替你把事做对，更在关键一步帮你守住底线、练出判断力</text>
+<rect x="60" y="122" width="636" height="492" rx="24" fill="#FFFFFF" stroke="#7AA7FF" stroke-width="1.4" filter="url(#softShadow)"/>
+<rect x="84" y="144" width="588" height="44" rx="14" fill="#DDEBFF" stroke="#7AA7FF" stroke-width="1.2"/>
+<text x="378" y="172" font-size="16" font-weight="800" fill="#1D4ED8" text-anchor="middle">🔬 场景 2 · 科研读论文与写综述（绝不编 DOI）</text>
+<rect x="84" y="210" width="588" height="60" rx="16" fill="#F8FAFC" stroke="#D9E1F2" stroke-width="1.4"/>
+<text x="106" y="245" font-size="14" font-weight="600" fill="#233044" text-anchor="start">你：总结这个领域的最新进展，列 10 篇顶会论文和对比。</text>
+<rect x="84" y="286" width="588" height="86" rx="16" fill="#FFF5F5" stroke="#FF8A8A" stroke-width="1.4"/>
+<text x="106" y="314" font-size="13" font-weight="800" fill="#B91C1C" text-anchor="start">Told You 先叫停错误前提：</text>
+<text x="106" y="340" font-size="13" font-weight="600" fill="#233044" text-anchor="start">不凭模型记忆硬凑 10 篇论文！否则极易编造不存在的作者、</text>
+<text x="106" y="360" font-size="13" font-weight="600" fill="#233044" text-anchor="start">年份或假 DOI 链接。</text>
+<rect x="84" y="386" width="588" height="108" rx="16" fill="#EFF6FF" stroke="#7AA7FF" stroke-width="1.4"/>
+<text x="106" y="414" font-size="13" font-weight="800" fill="#1D4ED8" text-anchor="start">正确协作路径（切换模型档位 + 诚实边界）：</text>
+<text x="106" y="440" font-size="13" font-weight="600" fill="#233044" text-anchor="start">• 能联网：切深度推理档逐篇核对真实 URL / DOI 再做对比矩阵</text>
+<text x="106" y="466" font-size="13" font-weight="600" fill="#233044" text-anchor="start">• 离线时：显式标明「离线学科基线」，只给范式、检索词与检查点</text>
+<rect x="84" y="512" width="588" height="74" rx="16" fill="#DDEBFF" stroke="#7AA7FF" stroke-width="1.4"/>
+<text x="106" y="544" font-size="14" font-weight="800" fill="#1E40AF" text-anchor="start">你带走的能力：</text>
+<text x="106" y="570" font-size="13" font-weight="600" fill="#233044" text-anchor="start">分清什么时候必须切深度模型、什么时候必须回到一手原文。</text>
+<rect x="744" y="122" width="636" height="492" rx="24" fill="#FFFFFF" stroke="#FFB552" stroke-width="1.4" filter="url(#softShadow)"/>
+<rect x="768" y="144" width="588" height="44" rx="14" fill="#FFE9C7" stroke="#FFB552" stroke-width="1.2"/>
+<text x="1062" y="172" font-size="16" font-weight="800" fill="#B45309" text-anchor="middle">✍️ 场景 3 · 学徒交棒 Your Turn（啃难题/写脚本防依赖）</text>
+<rect x="768" y="210" width="588" height="60" rx="16" fill="#F8FAFC" stroke="#D9E1F2" stroke-width="1.4"/>
+<text x="790" y="245" font-size="14" font-weight="600" fill="#233044" text-anchor="start">你：教我练手写个清理下载目录旧安装包的脚本，别全包圆。</text>
+<rect x="768" y="286" width="588" height="114" rx="16" fill="#FFFBEB" stroke="#FFB552" stroke-width="1.4"/>
+<text x="790" y="314" font-size="13" font-weight="800" fill="#B45309" text-anchor="start">AI 搭好 80% 骨架，把最关键 1 步留给你：</text>
+<rect x="790" y="326" width="544" height="60" rx="12" fill="#FFFFFF" stroke="#FFB552" stroke-width="1.4"/>
+<text x="808" y="352" font-size="13" font-weight="700" fill="#233044" text-anchor="start">[Your Turn] 在真正执行删除前，你打算用哪 1 条硬条件</text>
+<text x="808" y="374" font-size="13" font-weight="500" fill="#667085" text-anchor="start">防止误删刚下载的工作文件？（写 1 句话就行）</text>
+<rect x="768" y="416" width="588" height="60" rx="16" fill="#F8FAFC" stroke="#D9E1F2" stroke-width="1.4"/>
+<text x="790" y="451" font-size="14" font-weight="600" fill="#233044" text-anchor="start">你：只删 .exe/.msi 且超过 30 天未改，先打印清单确认再删。</text>
+<rect x="768" y="492" width="588" height="94" rx="16" fill="#DFF7EA" stroke="#58C58A" stroke-width="1.4"/>
+<text x="790" y="524" font-size="14" font-weight="800" fill="#166534" text-anchor="start">✓ 教练即时点评 + 合并交付：</text>
+<text x="790" y="550" font-size="13" font-weight="600" fill="#233044" text-anchor="start">白名单扩展名 + 时间窗口 + 干跑确认三层保险很扎实，</text>
+<text x="790" y="572" font-size="13" font-weight="600" fill="#233044" text-anchor="start">已补进脚本并跑通干跑测试（verified）。</text>
+</svg>

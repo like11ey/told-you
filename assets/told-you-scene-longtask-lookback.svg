@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="660" viewBox="0 0 1440 660" role="img">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#8EA0C5"/>
+  </marker>
+  <filter id="softShadow" x="-15%" y="-20%" width="130%" height="145%">
+    <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#2F3A5F" flood-opacity="0.10"/>
+  </filter>
+  <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+    <stop offset="0%" stop-color="#F8FAFF"/>
+    <stop offset="100%" stop-color="#EEF3FF"/>
+  </linearGradient>
+</defs>
+<rect width="1440" height="660" fill="url(#bg)"/>
+<style>
+  text { font-family: "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", "PingFang SC", Arial, sans-serif; }
+  .mono { font-family: "JetBrains Mono", Consolas, monospace; }
+</style>
+<text x="60" y="56" font-size="30" font-weight="900" fill="#233044" text-anchor="start">真实场景 4 &amp; 5：平时不打断、换窗不断片、每周自动体检进化</text>
+<text x="60" y="88" font-size="16" font-weight="500" fill="#667085" text-anchor="start">把零碎纠偏变成长期稳定的个人 AI 协作习惯</text>
+<rect x="60" y="124" width="420" height="490" rx="24" fill="#FFFFFF" stroke="#FFB552" stroke-width="1.4" filter="url(#softShadow)"/>
+<rect x="84" y="148" width="372" height="42" rx="14" fill="#FFE9C7" stroke="#FFB552" stroke-width="1.2"/>
+<text x="270" y="175" font-size="16" font-weight="800" fill="#B45309" text-anchor="middle">💡 随行微教练（Observe）</text>
+<rect x="84" y="210" width="372" height="74" rx="14" fill="#F8FAFC" stroke="#D9E1F2" stroke-width="1.4"/>
+<text x="102" y="238" font-size="13" font-weight="600" fill="#233044" text-anchor="start">你：把 raw/sales.csv 按大区汇总，</text>
+<text x="102" y="262" font-size="13" font-weight="600" fill="#233044" text-anchor="start">缺的月份直接写待补。</text>
+<rect x="84" y="298" width="372" height="114" rx="14" fill="#F8FAFC" stroke="#D9E1F2" stroke-width="1.4"/>
+<text x="102" y="326" font-size="13" font-weight="800" fill="#15803D" text-anchor="start">AI 正常完成计算与交付：</text>
+<text x="102" y="352" font-size="13" font-weight="500" fill="#233044" text-anchor="start">• 华东 / 华南汇总对比表（已核对原表）</text>
+<text x="102" y="376" font-size="13" font-weight="500" fill="#233044" text-anchor="start">• 11 月数据缺失已标注“待补”</text>
+<text x="102" y="398" font-size="12" font-weight="500" fill="#667085" text-anchor="start">（中间全程零打断、零说教）</text>
+<rect x="84" y="426" width="372" height="108" rx="14" fill="#FFFBEB" stroke="#FFB552" stroke-width="1.4"/>
+<text x="102" y="454" font-size="13" font-weight="800" fill="#B45309" text-anchor="start">💡 教练笔记（仅末尾附 1 行）：</text>
+<text x="102" y="480" font-size="12" font-weight="600" fill="#233044" text-anchor="start">你给了原文件路径和防编底线，省掉 2 轮返工；</text>
+<text x="102" y="504" font-size="12" font-weight="600" fill="#233044" text-anchor="start">下次再补一句“结论不超过 10 行”会更稳。</text>
+<text x="270" y="582" font-size="13" font-weight="700" fill="#667085" text-anchor="middle">不打断干活 · 每次只练 1 个习惯</text>
+<rect x="510" y="124" width="420" height="490" rx="24" fill="#FFFFFF" stroke="#58C58A" stroke-width="1.4" filter="url(#softShadow)"/>
+<rect x="534" y="148" width="372" height="42" rx="14" fill="#DFF7EA" stroke="#58C58A" stroke-width="1.2"/>
+<text x="720" y="175" font-size="16" font-weight="800" fill="#15803D" text-anchor="middle">🗂️ 12 行热书签换窗续接</text>
+<rect x="534" y="210" width="372" height="266" rx="16" fill="#1E293B" stroke="#1E293B" stroke-width="1.4"/>
+<circle cx="556" cy="232" r="5" fill="#FF5F56" stroke="#FF5F56" stroke-width="1.6"/>
+<circle cx="574" cy="232" r="5" fill="#FFBD2E" stroke="#FFBD2E" stroke-width="1.6"/>
+<circle cx="592" cy="232" r="5" fill="#27C93F" stroke="#27C93F" stroke-width="1.6"/>
+<text x="612" y="237" font-size="12" font-weight="700" fill="#94A3B8" text-anchor="start" class="mono">active_handoff.md (&lt;=12 行)</text>
+<text x="554" y="274" font-size="13" font-weight="600" fill="#E2E8F0" text-anchor="start">目标：Q4 增员周报（不编环比）</text>
+<text x="554" y="306" font-size="13" font-weight="600" fill="#93C5FD" text-anchor="start">状态：executed（待补转化率基线）</text>
+<text x="554" y="338" font-size="13" font-weight="600" fill="#86EFAC" text-anchor="start">证据：04_outputs/weekly_v02.md</text>
+<text x="554" y="370" font-size="13" font-weight="600" fill="#FCA5A5" text-anchor="start">禁止：不得覆盖 01_raw/ 原表</text>
+<text x="554" y="402" font-size="13" font-weight="600" fill="#FDE68A" text-anchor="start">下一步：补基线后做最终验真</text>
+<text x="554" y="434" font-size="12" font-weight="600" fill="#CBD5E1" text-anchor="start" class="mono">冷档案：~/.told-you/profile.json</text>
+<rect x="534" y="492" width="372" height="56" rx="14" fill="#DFF7EA" stroke="#58C58A" stroke-width="1.4"/>
+<text x="720" y="526" font-size="13" font-weight="700" fill="#166534" text-anchor="middle">新窗口说“读 active_handoff.md 接着做”</text>
+<text x="720" y="582" font-size="13" font-weight="700" fill="#667085" text-anchor="middle">不把昨天跑偏的废话带进新窗口</text>
+<rect x="960" y="124" width="420" height="490" rx="24" fill="#FFFFFF" stroke="#9D7BFF" stroke-width="1.4" filter="url(#softShadow)"/>
+<rect x="984" y="148" width="372" height="42" rx="14" fill="#E9DFFF" stroke="#9D7BFF" stroke-width="1.2"/>
+<text x="1170" y="175" font-size="16" font-weight="800" fill="#6D28D9" text-anchor="middle">📊 授权 7 天协作体检单</text>
+<rect x="984" y="210" width="372" height="74" rx="14" fill="#F5F3FF" stroke="#9D7BFF" stroke-width="1.4"/>
+<text x="1004" y="240" font-size="14" font-weight="800" fill="#233044" text-anchor="start">扫描 14 份会话 · 68 条提问</text>
+<text x="1004" y="266" font-size="13" font-weight="600" fill="#667085" text-anchor="start">纠偏/返工信号 11 次（纠偏率 16.2%）</text>
+<rect x="984" y="298" width="372" height="74" rx="14" fill="#F8FAFC" stroke="#D9E1F2" stroke-width="1.4"/>
+<text x="1004" y="326" font-size="12" font-weight="700" fill="#667085" text-anchor="start">四阶段分布：</text>
+<text x="1004" y="352" font-size="13" font-weight="700" fill="#233044" text-anchor="start">探索 19  ·  交付 36  ·  验真 9  ·  沉淀 4</text>
+<rect x="984" y="386" width="372" height="92" rx="14" fill="#FFF5F5" stroke="#FF8A8A" stroke-width="1.4"/>
+<text x="1004" y="414" font-size="13" font-weight="800" fill="#B91C1C" text-anchor="start">下周最值得先改的 1 个习惯：</text>
+<text x="1004" y="440" font-size="13" font-weight="600" fill="#233044" text-anchor="start">发任务前先写清「给谁看 + 禁编项 + 验收线」</text>
+<text x="1004" y="464" font-size="12" font-weight="500" fill="#667085" text-anchor="start">（命中最多的卡点：prompt_clarity）</text>
+<rect x="984" y="492" width="372" height="56" rx="14" fill="#DDEBFF" stroke="#7AA7FF" stroke-width="1.4"/>
+<text x="1170" y="526" font-size="13" font-weight="700" fill="#1E40AF" text-anchor="middle">确认后写入 ~/.told-you/profile.json</text>
+<text x="1170" y="582" font-size="13" font-weight="700" fill="#667085" text-anchor="middle">本机只读自动脱敏 · 零数据上传</text>
+</svg>
