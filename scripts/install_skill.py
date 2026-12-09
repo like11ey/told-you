@@ -31,7 +31,8 @@ MANAGED_ITEMS = (
 )
 EXCLUDE_NAMES = {".git", "__pycache__", ".pytest_cache", ".DS_Store"}
 EXCLUDE_GLOBS = (
-    "*.pyc", "*.local.json", "user_profile.json", "dashboard.html",
+    "*.pyc", "*.local.json", "user_profile.json", "active_handoff.md",
+    "learning_brief.md", "launch_plan.md",
     ".env*", "*.pem", "*.key", "secrets*", "credentials*",
 )
 INSTALL_TARGETS = ("claude", "antigravity", "cursor", "codex", "pi", "workbuddy")
@@ -40,8 +41,6 @@ TARGETS = ("auto", *INSTALL_TARGETS, "all")
 
 def ignore_names(_directory: str, names: list[str]) -> set[str]:
     ignored = {name for name in names if name in EXCLUDE_NAMES}
-    if Path(_directory).name == "docs":
-        ignored.update(name for name in ("demo", "index.html") if name in names)
     ignored.update(
         name for name in names if any(fnmatch.fnmatch(name, pattern) for pattern in EXCLUDE_GLOBS)
     )

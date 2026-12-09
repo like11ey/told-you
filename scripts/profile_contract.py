@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
+import sys
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -128,3 +130,25 @@ def load_schema(path: Path) -> dict[str, Any]:
 
 def validate_profile(profile: dict[str, Any], schema_path: Path) -> list[str]:
     return validate_value(profile, load_schema(schema_path), "profile")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Validate a Told You user_profile.json file.")
+    parser.add_argument("--profile", required=True, help="Path to user_profile.json")
+    args = parser.parse_args(argv)
+    schema_path = Path(__file__).resolve().parent.parent / "schemas" / "profile.schema.json"
+    try:
+        profile = json.loads(Path(args.profile).read_text(encoding="utf-8-sig"))
+        errors = validate_profile(profile, schema_path)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(f"Profile validation failed: {exc}", file=sys.stderr)
+        return 1
+    if errors:
+        print("Profile validation failed: " + "; ".join(errors), file=sys.stderr)
+        return 1
+    print(f"OK: {args.profile}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

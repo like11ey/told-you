@@ -92,7 +92,7 @@
 今天最大的变化是 ___；下一步是 ___，由 ___ 在 ___ 前完成。
 ```
 
-用户确认后，一次性追加 `learning_events` 与 `daily_reflections`，刷新 `dashboard.html`。
+用户确认后，一次性追加 `learning_events` 与 `daily_reflections`，运行 `profile_contract.py --profile` 校验画像，并输出终端 Markdown 简报。
 
 ## 4. 跨赛道处方
 

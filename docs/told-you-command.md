@@ -5,7 +5,7 @@
 - [1. Claude Code `/told-you`](#1-claude-code-told-you)
 - [2. 跨 Agent 口令](#2-跨-agent-口令)
 - [3. 本地会话导入](#3-本地会话导入)
-- [4. 刷新画像页](#4-刷新画像页)
+- [4. 校验画像与交接](#4-校验画像与交接)
 - [5. 隐私边界](#5-隐私边界)
 
 - [6. 三专家路由](#6-三专家路由)
@@ -75,19 +75,23 @@ python3 -B "<skill-root>/scripts/distill_conversation.py" --transcript "<workspa
 3. 在画像同目录写入 `learning_event_draft.json`，不修改 `user_profile.json`；
 4. 用户核对平台、Agent、截止日与证据后，才由宿主 Agent 去重合并事件，且不自动修改五维习惯分。
 
-## 4. 刷新画像页
+## 4. 校验画像与交接
+
+更新画像后，运行纯 Python 标准库校验器；它不上传数据，也不生成前端页面。
 
 Windows：
 
 ```powershell
-py -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
+py -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"
 ```
 
 macOS / Linux：
 
 ```bash
-python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
+python3 -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"
 ```
+
+校验通过后，终端简报必须报告 `user_profile.json` 与 `active_handoff.md` 路径，并给出可复制的 `AGENTS.md` 高置信度规则片段。
 
 ## 5. 隐私边界
 
@@ -104,4 +108,4 @@ python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/use
 - **做事中**：`experts/copilot.md` 负责改指令、术语点拨、跨天交接与任务护航。
 - **做完后**：`experts/evolver.md` 负责复盘蒸馏、规则置信度与毕业、跃迁、方向切换和毕业规划。
 
-需要具体方法时，由当前专家挂载最多一份 `references/packs/*.md`，避免同时加载多位专家或多份能力包。`active_handoff.md` 是不超过 15 行的冷热上下文交接文件，与 Dashboard 里的 3 行复制版交接单是两个不同产物。
+需要具体方法时，由当前专家挂载最多一份 `references/packs/*.md`，避免同时加载多位专家或多份能力包。`active_handoff.md` 是不超过 12 行的冷热上下文交接文件，用于下一次会话快速恢复。

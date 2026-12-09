@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the Told You skill, examples, evals, and XSS hardening."""
+"""Validate the pure Told You skill, examples, evals, assets, and CLIs."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def parse_frontmatter(text: str) -> dict[str, str]:
 def validate_skill_md() -> None:
     path = ROOT / "SKILL.md"
     text = path.read_text(encoding="utf-8")
-    check(len(text.splitlines()) < 120, "SKILL.md must be fewer than 120 lines")
+    check(len(text.splitlines()) < 105, "SKILL.md must be fewer than 105 lines")
     check("\ufffd" not in text, "SKILL.md contains U+FFFD")
     meta = parse_frontmatter(text)
     check(meta.get("name") == "told-you", "SKILL.md name must be told-you")
@@ -80,12 +80,13 @@ def validate_skill_md() -> None:
     check(bool(compatibility), "SKILL.md compatibility is required")
     check(len(compatibility) <= 500, "SKILL.md compatibility exceeds 500 characters")
     check("metadata" in meta, "SKILL.md metadata is required")
-    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.4\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.4.0")
+    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.5\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.5.0")
     for phrase in [
         "CRITICAL", "Paraphrase Gate", "experts/diagnoser.md", "experts/copilot.md", "experts/evolver.md",
-        "一次只加载一位专家", "最多挂载一份", "active_handoff.md", "≤15 行", "scripts/scan_workspace.py",
-        "Evidence & Boundary Protocol", "冷热上下文", "真实 URL", "离线学科基线", "scripts/render_dashboard.py",
-        "dashboard.html", "told-you 建档", "told-you 复盘", "told-you 改指令", "told-you 换方向",
+        "一次只加载一位专家", "最多挂载一份", "active_handoff.md", "≤12 行", "scripts/profile_contract.py",
+        "scripts/scan_workspace.py", "distill_conversation.py", "learning_brief.md", "launch_plan.md",
+        "Evidence & Boundary Protocol", "冷热上下文", "真实 URL", "离线学科基线",
+        "told-you 建档", "told-you 复盘", "told-you 改指令", "told-you 换方向",
     ]:
         check(phrase in text, f"SKILL.md missing required v0.4 marker: {phrase}")
 
@@ -245,48 +246,6 @@ def validate_evals() -> None:
             for assertion in assertions:
                 check(isinstance(assertion, dict) and bool(assertion.get("id")) and bool(assertion.get("text")), "Each assertion needs id and text")
 
-def validate_template() -> None:
-    path = ROOT / "templates" / "dashboard.template.html"
-    text = path.read_text(encoding="utf-8")
-    check(text.count("__PROFILE_JSON__") == 1, "Template must contain one profile marker")
-    check(not re.search(r"(?:src|href)\s*=\s*['\"]https?://", text, re.I), "Template must not load external HTTP resources")
-    check("@import" not in text.lower(), "Template must not use CSS @import")
-    check("\ufffd" not in text, "Template contains U+FFFD")
-    for marker in [
-        'id="knowledge-graph"', 'id="correlation-panel"', 'id="maturity-pill"', 'id="focus-pill"',
-        'id="view-growth"', 'id="add-rule-form"', 'id="rule-list"', 'id="milestone-timeline"',
-        'id="export-profile"', 'data-copy="agents"',
-        'data-copy="claude"', 'data-copy="cursorrules"', 'data-copy="handoff"',
-        'data-copy="win"', 'data-copy="mac"', 'id="habit-editors"',
-        'id="review-form"', 'id="review-events"',
-        'id="future-form"', 'id="future-status"', 'id="future-milestones"',
-    ]:
-        check(marker in text, f"Template missing interaction marker: {marker}")
-    make_svg = re.search(r"function makeSvg\([^)]*\)\s*\{(.*?)\n\}", text, re.S)
-    check(bool(make_svg), "Could not locate makeSvg function")
-    if make_svg:
-        body = make_svg.group(1)
-        check('if (key === "textContent") node.textContent = String(value ?? "");' in body, "makeSvg must assign textContent inside the function")
-        check('else if (value !== null && value !== undefined) node.setAttribute(key, String(value));' in body, "makeSvg must use setAttribute for ordinary attributes")
-    check('py "<skill-root>/scripts/render_dashboard.py"' in text and 'python3 "<skill-root>/scripts/render_dashboard.py"' in text, "Exported rules must use cross-platform skill-root paths")
-    check('"- 修改画像后运行 scripts/render_dashboard.py' not in text, "Exported rules must not use a bare render script path")
-
-    check(not re.search(r"\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b", text), "Dashboard must not use unsafe HTML insertion APIs")
-    check('inferHabitSnapshot' not in text, "Review form must not infer habit-score changes without explicit evidence")
-    check('const snapshot = {...state.habits_radar};' in text, "Review form must keep habit scores unchanged")
-    check('evidence_type:"user_confirmed"' in text, "Manual rules must use a schema-valid evidence_type")
-    check('confidence:0.9' in text, "Manual rules must default to confidence 0.9")
-    check('置信度未标注' in text and 'confidenceLabel' in text and '已固化' in text and '观察中' in text, "Rule cards must show confidence badges")
-    check('rule.confidence === undefined || rule.confidence >= 0.7 || rule.evidence_type === "user_confirmed"' in text, "Rule exports must apply the confidence policy")
-    handoff_template = ROOT / "templates" / "active_handoff.template.md"
-    check(handoff_template.is_file(), "Missing templates/active_handoff.template.md")
-    if handoff_template.is_file():
-        check(len(handoff_template.read_text(encoding="utf-8").splitlines()) <= 15, "active_handoff.template.md must be at most 15 lines")
-    check('if (state.maturity_level === "L3_architect") state.maturity_level = "L3_launch";' in text, "Launch planning must not promote L2 users automatically")
-    for marker in ["实测相关性", "先验结构传导", "pearson", "learned_rules", "habits_snapshot", "learning_events", "launch_plan", "L3_launch", "launchDraft", "confirm-future", "日期已留待确认", "复盘记录或里程碑已达上限", "state.milestones.length < 30", "habitReadyToGraduate", "建议毕业", "规则已毕业并移出跨 Agent 规则包"]:
-        check(marker in text, f"Dashboard missing growth/correlation marker: {marker}")
-    check('class="graph-mobile-hint"' in text and "窄屏可左右滑动查看完整图谱" in text, "Dashboard must include the narrow-screen graph hint")
-
 def validate_branding() -> None:
     legacy_terms = ["student" + "-ai-coach", "端" + "砚", "书" + "生", "墨" + "砚"]
     result = subprocess.run(
@@ -305,7 +264,6 @@ def validate_branding() -> None:
             check(term not in text, f"Legacy brand residue {term!r} remains in {relative}")
     check("name: told-you" in (ROOT / "SKILL.md").read_text(encoding="utf-8"), "SKILL.md must use the told-you name")
     check("Told You" in (ROOT / "README.md").read_text(encoding="utf-8"), "README.md must use the Told You display name")
-    check("Told You" in (ROOT / "templates" / "dashboard.template.html").read_text(encoding="utf-8"), "Dashboard must use the Told You display name")
     ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
     for pattern in ["*.pem", "*.key", "secrets*", "credentials*"]:
         check(pattern in ignore, f".gitignore missing sensitive-file pattern: {pattern}")
@@ -358,103 +316,35 @@ def validate_invalid_profile() -> None:
         with tempfile.TemporaryDirectory(prefix="told-you-invalid-") as temp:
             temp_path = Path(temp)
             profile_path = temp_path / "invalid.json"
-            out_path = temp_path / "dashboard.html"
             profile_path.write_text(json.dumps(invalid, ensure_ascii=False), encoding="utf-8")
             result = subprocess.run(
-                [sys.executable, str(ROOT / "scripts" / "render_dashboard.py"), "--profile", str(profile_path), "--out", str(out_path)],
+                [sys.executable, "-B", str(ROOT / "scripts" / "profile_contract.py"), "--profile", str(profile_path)],
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
             )
             check(result.returncode != 0, f"Invalid profile was accepted: {label}")
-            check(not out_path.exists(), f"Invalid profile produced dashboard.html: {label}")
             check("Profile validation failed" in result.stderr, f"Invalid profile error was not explicit: {label}")
 
 
-
-def validate_xss() -> None:
-    profile = load_json(ROOT / "examples" / "undergrad_cs_profile.json")
-    if not isinstance(profile, dict):
-        return
-    malicious = copy.deepcopy(profile)
-    payloads = [
-        "<script>alert(1)</script>",
-        '</script><script>alert(2)</script>',
-        '\"><img src=x onerror=alert(3)>',
-    ]
-    malicious["major"] = payloads[0]
-    malicious["sub_direction"] = payloads[1]
-    malicious["agents"] = [payloads[2]]
-    malicious["research_sources"] = [{
-        "title": payloads[0],
-        "url": "https://example.com/?q=" + payloads[1],
-        "accessed_at": "2026-12-08",
-        "is_offline_baseline": False,
-        "notes": payloads[2],
-    }]
-    malicious["active_focus"] = {
-        "title": payloads[0], "custom_track": "research", "horizon": payloads[1],
-        "switch_reason": payloads[2], "updated_at": "2026-12-08T00:00:00Z"
-    }
-    malicious["learned_rules"] = [{
-        "id": "rule-xss", "rule": payloads[0], "habit_target": "prompt_clarity",
-        "source_evidence": payloads[1], "status": "active", "added_at": "2026-12-08"
-    }]
-    malicious["milestones"] = [{
-        "date": "2026-12-08", "event_type": "rule_milestone", "title": payloads[0], "detail": payloads[1]
-    }]
-    malicious["learning_events"] = [{
-        "date": "2026-12-08", "source": "conversation", "platform": payloads[0], "agent": payloads[1],
-        "notes": payloads[2], "takeaways": [payloads[0]], "blocks": [payloads[1]],
-        "evidence": [payloads[2]], "next_step": {"action": payloads[0], "owner": "我", "due_date": "2026-12-09", "status": "pending"}
-    }]
-    malicious["launch_plan"] = {
-        "grad_track": "employment", "employment": True, "current_offer": False,
-        "current_internship": False, "current_project": True, "target_industry": payloads[0],
-        "weekly_hours": 8, "horizon_days": 90,
-        "milestones": [{"title": payloads[0], "due_date": None, "status": "pending", "acceptance": payloads[1]}],
-        "gap_analysis": [payloads[1]],
-        "direction_options": [{"title": payloads[0], "fit": payloads[1], "next_step": payloads[2]}]
-    }
-    with tempfile.TemporaryDirectory(prefix="told-you-") as temp:
-        temp_path = Path(temp)
-        profile_path = temp_path / "malicious.json"
-        out_path = temp_path / "dashboard.html"
-        profile_path.write_text(json.dumps(malicious, ensure_ascii=False), encoding="utf-8")
-        result = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "render_dashboard.py"), "--profile", str(profile_path), "--out", str(out_path)],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-        check(result.returncode == 0, f"Malicious profile render failed: {result.stderr.strip()}")
-        if result.returncode != 0 or not out_path.is_file():
-            return
-        html = out_path.read_text(encoding="utf-8")
-        for payload in payloads:
-            check(payload not in html, f"Raw XSS payload leaked into HTML: {payload}")
-        check("\\u003cscript\\u003e" in html, "Inline JSON did not escape opening script tag")
-        check("\\u003c/script\\u003e" in html, "Inline JSON did not escape closing script tag")
-        check("\ufffd" not in html, "Rendered malicious dashboard contains U+FFFD")
-        match = re.search(r"const PROFILE = (.*?);\nconst state", html, re.S)
-        check(bool(match), "Could not locate inline profile JSON")
-        if match:
-            try:
-                restored = json.loads(match.group(1))
-                check(restored == malicious, "Escaped inline JSON did not round-trip correctly")
-            except json.JSONDecodeError as exc:
-                check(False, f"Inline profile JSON is invalid after escaping: {exc}")
 
 
 
 def validate_readme() -> None:
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    for phrase in ["一键让你的 AI Agent 自动安装", "install_skill.py", "首次建档", "日常复盘与规则沉淀", "方向切换", "模糊指令改写", "学情会话复盘", "毕业去向规划", "dashboard.html", "L1", "L3_launch", "知识图谱", "commands/told-you.md", "/told-you", "distill_conversation.py", "review_playbook.md", "career_launch_profile.json", "0 代码经验", "只需打 `/told-you`", "https://github.com/like11ey/told-you.git", "npx skills add like11ey/told-you", "五层架构", "目标驱动四心法", "Fresh-Eye"]:
+    for phrase in [
+        "一键安装", "方式 A", "方式 B", "npx skills add like11ey/told-you",
+        "https://github.com/like11ey/told-you.git", "五层正交架构", "目标驱动四心法",
+        "Fresh-Eye Check", "ECC", "0.3", "0.7", "0.9", "graduated", "L1 Starter",
+        "L2 Builder", "L3 Architect", "profile_contract.py", "scan_workspace.py",
+        "distill_conversation.py", "validate_skill.py", "active_handoff.md", "零前端依赖",
+        "commands/told-you.md", "/told-you",
+    ]:
         check(phrase in text, f"README.md missing required usage content: {phrase}")
     check(not re.search(r"变更历史|修订记录|Changelog", text, re.I), "README.md must not contain a change history")
-    check('python3 -B scripts/install_skill.py' in text, "README must include macOS/Linux installer commands")
+    check('python3 -B scripts/install_skill.py' not in text, "README must not use a bare installer script path")
+    check(not re.search(r'[A-Za-z]:\\[^\s`"<>]+|file://[^\s`"<>]+', text), "README.md must not contain local absolute paths")
     for pattern in [".env*", "*.pem", "*.key", "secrets*", "credentials*"]:
         check(pattern in text, f"README missing sensitive exclusion: {pattern}")
 
@@ -472,6 +362,8 @@ def validate_install_skill() -> None:
         check(declared == ["claude", "antigravity", "cursor", "codex", "pi", "workbuddy"], "INSTALL_TARGETS must contain exactly six installable targets")
     for pattern in [".env*", "*.pem", "*.key", "secrets*", "credentials*"]:
         check(pattern in source_text, f"install_skill.py missing sensitive exclusion: {pattern}")
+    for pattern in ["active_handoff.md", "learning_brief.md", "launch_plan.md"]:
+        check(pattern in source_text, f"install_skill.py missing runtime privacy exclusion: {pattern}")
 
     with tempfile.TemporaryDirectory(prefix="told-you-install-") as temp:
         temp_path = Path(temp)
@@ -508,8 +400,11 @@ def validate_install_skill() -> None:
         check(forced.returncode == 0, f"Forced reinstall failed: {forced.stderr.strip()}")
         check(not list(installed.rglob("__pycache__")), "Installed skill must not contain __pycache__")
         check((installed / "docs" / "told-you-command.md").is_file(), "Installed skill must include command documentation")
-        check(not (installed / "docs" / "demo").exists(), "Installer must exclude docs/demo showcase HTML")
-        check(not (installed / "docs" / "index.html").exists(), "Installer must exclude docs/index.html landing page")
+        check((installed / "assets" / "hero-banner.png").is_file(), "Installer must include the hero illustration")
+        check((installed / "assets" / "arch-three-experts.png").is_file(), "Installer must include the architecture illustration")
+        check((installed / "assets" / "evolution-loop.png").is_file(), "Installer must include the evolution illustration")
+        check((installed / "scripts" / "profile_contract.py").is_file(), "Installer must include profile_contract.py")
+        check(not (installed / "scripts" / "render_dashboard.py").exists(), "Installer must not include the removed renderer")
         check((installed / "templates" / "learning_brief.template.md").is_file(), "Installed skill must include the learning brief template")
         check((installed / "templates" / "launch_plan.template.md").is_file(), "Installed skill must include the launch plan template")
         check((installed / "references" / "review_playbook.md").is_file(), "Installed skill must include the review playbook")
@@ -679,46 +574,80 @@ def validate_review_assets() -> None:
 
 
 
-def validate_docs_demo() -> None:
-    index = ROOT / "docs" / "index.html"
-    demos = [ROOT / "docs" / "demo" / f"{name}.html" for name in ["undergrad", "grad", "career"]]
-    check(index.is_file(), "Missing docs/index.html")
-    for path in demos:
-        check(path.is_file(), f"Missing Pages demo: {path}")
-    for path in [index, *demos]:
-        if not path.is_file():
-            continue
-        text = path.read_text(encoding="utf-8")
-        check("\ufffd" not in text, f"{path.name} contains U+FFFD")
-        check(not re.search(r"(?:src|href)\s*=\s*['\"]https?://(?!github\.com/like11ey/told-you)", text, re.I), f"{path.name} must not load external CDN resources")
-        check("@import" not in text.lower(), f"{path.name} must not use CSS @import")
-        check("__PROFILE_JSON__" not in text, f"{path.name} must be fully rendered")
-    if index.is_file():
-        text = index.read_text(encoding="utf-8")
-        for phrase in ["0 代码经验", "./demo/undergrad.html", "./demo/grad.html", "./demo/career.html", "https://github.com/like11ey/told-you"]:
-            check(phrase in text, f"docs/index.html missing: {phrase}")
-    for path in demos:
-        if path.is_file():
-            check("const PROFILE =" in path.read_text(encoding="utf-8"), f"{path.name} must embed its public example profile")
+def validate_profile_contract_cli() -> None:
+    script = ROOT / "scripts" / "profile_contract.py"
+    check(script.is_file(), "Missing scripts/profile_contract.py")
+    if not script.is_file():
+        return
+    examples = sorted((ROOT / "examples").glob("*.json"))
+    check(len(examples) >= 4, "profile_contract.py must validate all public examples")
+    for path in examples:
+        result = subprocess.run(
+            [sys.executable, "-B", str(script), "--profile", str(path)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        check(result.returncode == 0, f"profile_contract.py rejected {path.name}: {result.stderr.strip()}")
+        check(result.stdout.startswith("OK:"), f"profile_contract.py success output missing for {path.name}")
+    with tempfile.TemporaryDirectory(prefix="told-you-contract-") as temp:
+        invalid = Path(temp) / "invalid.json"
+        invalid.write_text("{}", encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, "-B", str(script), "--profile", str(invalid)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        check(result.returncode == 1, "profile_contract.py must return 1 for an invalid profile")
+        check("Profile validation failed" in result.stderr, "profile_contract.py must explain invalid profiles on stderr")
 
-def validate_gallery_assets() -> None:
+
+def validate_pure_skill_and_assets() -> None:
+    forbidden = [
+        "render_" + "dashboard", "dashboard" + ".html", "dashboard" + ".template",
+        "like11ey" + ".github.io", "docs/" + "demo", "docs/" + "index",
+    ]
+    result = subprocess.run(
+        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8"
+    )
+    check(result.returncode == 0, "Could not list tracked files for pure-skill scan")
+    files = [item for item in result.stdout.split("\0") if item]
+    check(bool(files), "Pure-skill scan found no tracked files")
+    for relative in files:
+        if relative == "scripts/validate_skill.py":
+            continue
+        path = ROOT / relative
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for term in forbidden:
+            check(term not in text, f"Frontend residue {term!r} remains in {relative}")
+    for relative in [
+        "scripts/render_dashboard.py", "templates/dashboard.template.html", "docs/index.html",
+        "docs/demo/undergrad.html", "docs/demo/grad.html", "docs/demo/career.html",
+    ]:
+        check(not (ROOT / relative).exists(), f"Deleted frontend path still exists: {relative}")
     expected = {
-        "dashboard-preview.png": (1440, 900),
-        "demo-graph-highlight.png": (1488, 948),
-        "demo-prompt-diff.png": (1488, 948),
-        "demo-growth-rules.png": (1488, 948),
-        "demo-tracks-matrix.png": (1488, 948),
-        "demo-evolution-compare.png": (1488, 948),
+        "hero-banner.png": (1344, 756),
+        "arch-three-experts.png": (1344, 756),
+        "evolution-loop.png": (1344, 756),
     }
     for name, size in expected.items():
         path = ROOT / "assets" / name
-        check(path.is_file(), f"Missing gallery asset: {name}")
+        check(path.is_file(), f"Missing v0.5 illustration: {name}")
         if not path.is_file():
             continue
         data = path.read_bytes()
         check(data.startswith(b"\x89PNG\r\n\x1a\n"), f"{name} must be a valid PNG")
-        check(len(data) >= 24 and struct.unpack(">II", data[16:24]) == size, f"{name} must be {size[0]}x{size[1]}")
-        check(len(data) > 100_000, f"{name} must be a full-quality screenshot")
+        check(len(data) >= 24 and struct.unpack(">II", data[16:24]) == size, f"{name} must be 1344x756")
+    ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    for pattern in ["user_profile.json", "active_handoff.md", "learning_brief.md", "launch_plan.md"]:
+        check(pattern in ignore, f".gitignore missing runtime artifact: {pattern}")
+    check("dashboard" + ".html" not in ignore, ".gitignore must not retain the removed dashboard artifact")
+    handoff = ROOT / "templates" / "active_handoff.template.md"
+    check(handoff.is_file(), "Missing templates/active_handoff.template.md")
+    if handoff.is_file():
+        check(len(handoff.read_text(encoding="utf-8").splitlines()) <= 12, "active_handoff.template.md must be at most 12 lines")
+
+
 
 def validate_experts_and_packs() -> None:
     experts = {
@@ -770,8 +699,10 @@ def validate_script_path_contract() -> None:
         (ROOT / "experts" / "copilot.md", None),
         (ROOT / "experts" / "evolver.md", None),
         (ROOT / "commands" / "told-you.md", None),
+        (ROOT / "docs" / "told-you-command.md", None),
+        (ROOT / "references" / "model_thinking_guide.md", None),
         (ROOT / "references" / "packs" / "_PACK_SPEC.md", None),
-        (ROOT / "README.md", "一键让你的 AI Agent 自动安装"),
+        (ROOT / "README.md", "一键安装"),
     ]
     for path, section in targets:
         relative = path.relative_to(ROOT).as_posix()
@@ -780,7 +711,7 @@ def validate_script_path_contract() -> None:
             continue
         text = path.read_text(encoding="utf-8")
         if section:
-            text = text.split(f"## ⚡ {section}", 1)[1].split("\n## ", 1)[0]
+            text = text.split(f"## {section}", 1)[1].split("\n## ", 1)[0]
         violations: list[str] = []
         in_fence = False
         cd_seen = False
@@ -853,15 +784,13 @@ def main() -> int:
     validate_references()
     validate_schema_and_examples()
     validate_evals()
-    validate_template()
     validate_branding()
     validate_invalid_profile()
-    validate_xss()
+    validate_profile_contract_cli()
+    validate_pure_skill_and_assets()
     validate_readme()
     validate_install_skill()
     validate_review_assets()
-    validate_docs_demo()
-    validate_gallery_assets()
     validate_experts_and_packs()
     validate_script_path_contract()
     validate_workspace_scanner()
@@ -875,17 +804,17 @@ def main() -> int:
     print("- references TOC and required sections")
     print("- profile schema and all public examples")
     print("- trigger/behavior eval structure")
-    print("- dashboard template interactions and no external CDN")
+    print("- pure Skill contract, profile CLI, and zero frontend residue")
     print("- Told You naming and no legacy brand residue")
     print("- invalid profile rejection and malicious habit-key rejection")
-    print("- malicious profile XSS escaping and JSON round-trip")
+    print("- profile_contract CLI positive/negative cases")
 
     print("- v0.1 backward compatibility, v0.2 growth, and v0.3 launch examples")
-    print("- knowledge graph, review, graduation planning, and safe DOM rendering")
+    print("- growth, review, graduation planning, and handoff artifacts")
     print("- README one-click install and isolated installer safety tests")
     print("- review playbook, command docs, templates, and deterministic conversation import")
-    print("- Pages landing/demos and five validated gallery assets")
+    print("- three 1344x756 PNG illustrations and runtime privacy exclusions")
     print("- three orthogonal experts and six capability packs")
-    print("- read-only workspace scanner and <=15-line handoff template")
+    print("- read-only workspace scanner and <=12-line handoff template")
 if __name__ == "__main__":
     raise SystemExit(main())

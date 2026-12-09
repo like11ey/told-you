@@ -4,10 +4,10 @@ description: "An AI usage coach for beginners with zero coding experience. 面�
 license: MIT
 compatibility: "Python 3.9+，仅标准库；支持 Claude Code、Antigravity、Cursor、Codex、pi、WorkBuddy。科研检索需要宿主 Agent 具备联网能力；离线时明确标记 baseline。"
 metadata:
-  version: 0.4.0
+  version: 0.5.0
   category: education
   profile: user_profile.json
-  dashboard: dashboard.html
+  handoff: active_handoff.md
 ---
 
 # Told You
@@ -53,43 +53,43 @@ metadata:
 
 - **信源可溯**：事实、路径、版本、链接与实测结果必须能回到一手来源；无法核实就标注“待确认”。
 - **诚实降级**：不能联网、不能读文件或不能运行时，明确说明降级范围，不编造论文、DOI、数据或成功结果。
-- **完工必验**：交付前运行脚本、测试、Diff、截图或真实链接核验；失败就报告失败，不把“应该可以”当完成。
+- **完工必验**：交付前运行脚本、测试、Diff 或真实链接核验；失败就报告失败，不把“应该可以”当完成。
 - **隐私最小化**：不保存密码、令牌、私钥或完整聊天记录；会话导入只保留用户确认的学习事实。
 
 ## 工程平衡原则
 
 - 目标、创意与表达放手给 AI；安全、确定性、重复计算交给 `scripts/`。
-- 画像写入、渲染、校验、目录扫描与会话提取使用确定性脚本，不靠模型临场拼数据。
-- 前端动态内容只用 `textContent`/DOM；用户字段必须经渲染器转义，禁止未转义 `innerHTML`。
+- 画像写入、校验、目录扫描与会话提取使用确定性脚本，不靠模型临场拼数据。
+- 所有交付保持纯 Skill 与纯终端工作流，不生成或依赖前端页面。
 
 ## 冷热上下文
 
-- 热上下文单：`active_handoff.md`，硬限 ≤15 行，只保存当前目标、已确认进展、下一步与底线、冷档案路径。
-- 冷档案：`user_profile.json`、`dashboard.html`、`learning_brief.md` 与相关能力包。
+- 热上下文单：`active_handoff.md`，硬限 ≤12 行，只保存当前目标、已确认进展、下一步与底线、冷档案路径。
+- 冷档案：`user_profile.json`、`learning_brief.md`、`launch_plan.md` 与相关能力包。
 - 会话中断时延续原会话并更新交接单；上下文污染时新建会话，只带已确认摘要。
 
 ## 确定性与交付
 
 - 环境体检：`<skill-root>/scripts/scan_workspace.py`，只读输出紧凑 JSON，不递归扫描大目录。
 - 会话蒸馏：`<skill-root>/scripts/distill_conversation.py`，只生成待确认草稿，不静默修改正式画像。
-- 画像渲染：`<skill-root>/scripts/render_dashboard.py`，写入或更新画像后必须实际运行并确认退出码为 0。
+- 画像校验：`<skill-root>/scripts/profile_contract.py`，写入或更新画像后必须实际运行并确认退出码为 0。
 - 自检：`<skill-root>/scripts/validate_skill.py`，交付前运行并确保全绿。
 
 Windows：
 
 ```powershell
-py -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
+py -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"
 ```
 
 macOS / Linux：
 
 ```bash
-python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
+python3 -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"
 ```
 
 ## 输出与边界
 
-- 画像以用户确认后的 `user_profile.json` 为准；`dashboard.html` 只是本地工作台。
+- 画像以用户确认后的 `user_profile.json` 为准；终端简报必须报告画像与 `active_handoff.md` 路径，并给出可复制的 `AGENTS.md` 高置信度规则片段。
 - 规则导出只包含高置信、仍活跃的终局偏好与硬红线，不写死微管理步骤。
 - 科研建议必须附真实 URL；离线时显式标记“离线学科基线”。
 - 作业场景先讲思路、提示与检查点；不直接生成可提交的完整作业，除非课程明确允许。

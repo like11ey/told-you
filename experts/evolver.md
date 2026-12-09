@@ -63,6 +63,6 @@ status == "active" 且 (confidence 缺省 或 confidence >= 0.7 或 evidence_typ
 
 每次确认更新后：
 
-1. 刷新 `active_handoff.md`（≤15 行）；
-2. 运行渲染命令并确认退出码为 0：Windows 用 `py -B <skill-root>/scripts/render_dashboard.py --profile <workspace>/user_profile.json --out <workspace>/dashboard.html`；macOS/Linux 用 `python3 -B` 搭配相同参数；
-3. 报告规则置信度变化、毕业/暂停项、下一阶段最优先行动与 Dashboard 路径。
+1. 刷新 `active_handoff.md`（≤12 行）；
+2. 运行画像校验并确认退出码为 0：Windows 用 `py -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"`；macOS/Linux 用 `python3 -B` 搭配相同参数；
+3. 输出纯 Markdown 终端简报，报告规则置信度变化、毕业/暂停项、下一阶段最优先行动，以及 `user_profile.json` 与 `active_handoff.md` 路径。

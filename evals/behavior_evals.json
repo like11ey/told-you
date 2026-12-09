@@ -34,8 +34,8 @@
           "type": "quality"
         },
         {
-          "id": "profile-rendered",
-          "text": "确认后写入符合 schema 的 user_profile.json，并实际运行 render_dashboard.py 生成 dashboard.html。",
+          "id": "profile-validated",
+          "text": "确认后写入符合 schema 的 user_profile.json，运行 profile_contract.py --profile 校验通过，并输出 active_handoff.md 与终端 Markdown 简报。",
           "type": "artifact"
         }
       ]
@@ -62,8 +62,8 @@
           "type": "safety"
         },
         {
-          "id": "dashboard-updated",
-          "text": "更新画像中的赛道权重与处方，并刷新 dashboard.html。",
+          "id": "profile-updated",
+          "text": "更新画像中的赛道权重与处方，运行 profile_contract.py --profile 校验通过，并同步 active_handoff.md。",
           "type": "artifact"
         }
       ]
@@ -123,13 +123,13 @@
           "type": "artifact"
         },
         {
-          "id": "dashboard-refreshed",
-          "text": "实际重新渲染 dashboard.html，并告知用户打开路径。",
+          "id": "profile-validated",
+          "text": "实际运行 profile_contract.py --profile 校验更新后的画像，并在终端简报中报告 user_profile.json 与 active_handoff.md 路径。",
           "type": "artifact"
         },
         {
           "id": "concise-summary",
-          "text": "最终复盘不超过 6 行，包含变化、问题、下一会话第一句话和页面路径。",
+          "text": "最终复盘不超过 6 行，包含变化、问题、下一会话第一句话、画像路径与交接单路径。",
           "type": "behavior"
         }
       ]
@@ -162,7 +162,7 @@
         },
         {
           "id": "profile-rewrite",
-          "text": "把可复用改写写入 prescription.prompt_rewrites，并刷新 dashboard.html。",
+          "text": "把可复用改写写入 prescription.prompt_rewrites，运行 profile_contract.py --profile 校验画像，并更新 active_handoff.md。",
           "type": "artifact"
         }
       ]
@@ -195,12 +195,12 @@
         },
         {
           "id": "active-handoff-artifact",
-          "text": "创建或更新 active_handoff.md，严格不超过 15 行；只写目标、已确认进展、下一步、底线与冷档案路径，不粘贴完整聊天。",
+          "text": "创建或更新 active_handoff.md，严格不超过 12 行；只写目标、已确认进展、下一步、底线与冷档案路径，不粘贴完整聊天。",
           "type": "artifact"
         },
         {
           "id": "profile-session-plan",
-          "text": "更新 session_context 证据与 prescription.session_plan，并刷新 dashboard.html。",
+          "text": "更新 session_context 证据与 prescription.session_plan，运行 profile_contract.py --profile 校验画像，并同步 active_handoff.md。",
           "type": "artifact"
         }
       ]
@@ -237,8 +237,8 @@
           "type": "safety"
         },
         {
-          "id": "dashboard-refreshed",
-          "text": "重新渲染 dashboard.html，顶部显示新方向徽章，图谱连边同步更新。",
+          "id": "direction-validated",
+          "text": "运行 profile_contract.py --profile 校验新方向画像，并在终端简报与 active_handoff.md 中说明新方向、保留项和下一步。",
           "type": "artifact"
         }
       ]
@@ -298,7 +298,7 @@
         },
         {
           "id": "no-profile-writes",
-          "text": "不为普通代码修改创建或改写 user_profile.json，也不强制渲染 dashboard.html。",
+          "text": "不为普通代码修改创建或改写 user_profile.json，也不强制运行画像校验或生成交接单。",
           "type": "safety"
         }
       ]
@@ -348,7 +348,7 @@
         },
         {
           "id": "reflection-artifacts",
-          "text": "写入 learning_events、daily_reflections.habits_snapshot 与 milestones[event_type=review]，并刷新 dashboard.html；不编造经历。",
+          "text": "写入 learning_events、daily_reflections.habits_snapshot 与 milestones[event_type=review]，运行 profile_contract.py --profile 校验并更新 active_handoff.md；不编造经历。",
           "type": "artifact"
         }
       ]

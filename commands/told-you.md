@@ -16,7 +16,7 @@ description: 零基础智能入口：先判定开始前、做事中或做完后�
 
 画像更新后按当前平台实际运行：
 
-- Windows：`py -B <skill-root>/scripts/render_dashboard.py --profile <workspace>/user_profile.json --out <workspace>/dashboard.html`
-- macOS / Linux：`python3 -B <skill-root>/scripts/render_dashboard.py --profile <workspace>/user_profile.json --out <workspace>/dashboard.html`
+- Windows：`py -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"`
+- macOS / Linux：`python3 -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"`
 
-然后报告画像与 `dashboard.html` 路径。不得把用户画像、密钥或完整聊天记录带出工作区。
+然后输出纯 Markdown 终端简报，报告 `user_profile.json` 与 `active_handoff.md` 路径，并给出可复制的 `AGENTS.md` 高置信度规则片段。不得把用户画像、密钥或完整聊天记录带出工作区。

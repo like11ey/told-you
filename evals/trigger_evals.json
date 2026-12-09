@@ -76,9 +76,9 @@
     },
     {
       "id": "trigger-13",
-      "prompt": "我已经有 user_profile.json，帮我根据今天的实验记录刷新 dashboard.html。",
+      "prompt": "我已经有 user_profile.json，帮我根据今天的实验记录复盘并更新 user_profile.json 与 active_handoff.md。",
       "should_trigger": true,
-      "reason": "画像更新与可视化工作台。"
+      "reason": "基于今日实验记录更新画像与冷热上下文交接。"
     },
     {
       "id": "trigger-14",
