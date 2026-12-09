@@ -10,7 +10,6 @@
     "sub_direction",
     "os",
     "agents",
-    "track_weights",
     "habits_radar",
     "research_sources",
     "daily_reflections",
@@ -19,7 +18,8 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "1.0"
+      "type": "string",
+      "enum": ["1.0", "2.0"]
     },
     "updated_at": {
       "type": "string",
@@ -60,6 +60,16 @@
         "homework": { "type": "number", "minimum": 0, "maximum": 1 },
         "ppt_writing": { "type": "number", "minimum": 0, "maximum": 1 },
         "research": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "focus_tracks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["learning", "writing", "research", "building", "career", "workflow"]
       }
     },
     "habits_radar": {

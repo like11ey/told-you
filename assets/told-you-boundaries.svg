@@ -35,7 +35,7 @@
 <rect x="76" y="334" width="248" height="40" rx="12" fill="#DFF7EA" stroke="#58C58A" stroke-width="1.2"/>
 <text x="200" y="360" font-size="14" font-weight="800" fill="#233044" text-anchor="middle">做事中 · 模糊需求或救火</text>
 <text x="370" y="360" font-size="15" font-weight="800" fill="#9D7BFF" text-anchor="start" class="mono">experts/copilot.md</text>
-<text x="670" y="360" font-size="14" font-weight="600" fill="#667085" text-anchor="start">逐题拷问、提深命名、先赢第一仗 · 不静默改正式画像</text>
+<text x="670" y="360" font-size="14" font-weight="600" fill="#667085" text-anchor="start">清晰度×风险快车道直通；模糊或高风险再逐题拷问</text>
 <rect x="60" y="404" width="1160" height="68" rx="18" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
 <rect x="76" y="418" width="248" height="40" rx="12" fill="#FFE9C7" stroke="#FFB552" stroke-width="1.2"/>
 <text x="200" y="444" font-size="14" font-weight="800" fill="#233044" text-anchor="middle">做完后 · 复盘与防复发</text>

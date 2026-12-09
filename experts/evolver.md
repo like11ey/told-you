@@ -14,17 +14,21 @@
 
 只在“做完后”工作：复盘今天、从用户纠偏防复发、规则置信度与毕业瘦身、能力跃迁、方向切换、毕业与职业规划。不编造未确认事实，不把单次自评当长期证据。
 
-## 2. 先蒸馏纠偏再确认
+## 2. 会话内语义蒸馏优先（零导出摩擦）
 
-用户粘贴会话或要求复盘时，先运行确定性蒸馏脚本（Windows 用 `py -B`，macOS/Linux 用 `python3 -B`）：
+用户要求复盘时，**优先直接在当前会话内做语义提炼**（提取本次收获、卡点、证据——区分 `proposed` / `executed` / `verified`——以及用户纠正 AI 的瞬间，并先过半年有效期过滤），向用户逐项确认后直接调用确定性脚本写入全局画像 `~/.told-you/profile.json`（Windows 用 `py -B`，macOS/Linux 用 `python3 -B`）：
 
 ```powershell
-py -B "<skill-root>/scripts/distill_conversation.py" --transcript "<workspace>/session.txt" --profile "<workspace>/user_profile.json" --date <YYYY-MM-DD> --out "<workspace>/learning_brief.md"
+py -B "<skill-root>/scripts/profile_ops.py" record-reflection --summary "<本次收获>" --next-step "<下一步>" --rule-id "<rule-id>" --rule "<一句话硬约束>" --habit-target <habit> --evidence "<来源证据>" --confirm
 ```
 
-脚本生成 `learning_brief.md` 与 `learning_event_draft.json`（自动提取收获、卡点、证据、下一步，以及**用户纠正 AI 的瞬间作为 `confidence: 0.3` 候选规则**），不改动正式画像。
+仅当用户贴入或指定离线导出会话文本（`session.txt` / `.jsonl`）时，才启用可选离线导入脚本先产草稿：
 
-先向用户呈现简报与候选纠偏，逐项确认平台、Agent、证据（区分 `proposed` / `executed` / `verified`）与下一步；没有会话文本时，一次只问一个开放问题（“刚才哪一步返工最久，或者你哪一次纠正 AI 最管用？”）。
+```powershell
+py -B "<skill-root>/scripts/distill_conversation.py" --transcript "<workspace>/session.txt" --date <YYYY-MM-DD> --out "<workspace>/learning_brief.md"
+```
+
+没有可复盘素材时，一次只问一个开放问题（“刚才哪一步返工最久，或者你哪一次纠正 AI 最管用？”）。
 
 ## 3. 纠错优先级阶梯与半年有效期过滤
 
@@ -81,6 +85,6 @@ status == "active" 且 (confidence 缺省 或 confidence >= 0.7 或 evidence_typ
 每次确认更新后按序执行（无 Python 时以纯 Markdown 完成同等核对）：
 
 1. 刷新 `active_handoff.md`（硬限 ≤12 行，标明 `proposed` / `executed` / `verified` 当前态）；
-2. 运行画像校验并确认退出码为 0：Windows 用 `py -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"`；macOS/Linux 用 `python3 -B` 搭配相同参数；
-3. 运行规则导出生成可直接复制的短规则片段：Windows 用 `py -B "<skill-root>/scripts/profile_ops.py" export-rules --profile "<workspace>/user_profile.json"`；macOS/Linux 用 `python3 -B` 搭配相同参数；
-4. 用简明短句输出终端简报：报告本次变化、规则置信度或毕业状态、下一阶段最优先动作，以及 `user_profile.json` 与 `active_handoff.md` 路径。
+2. 运行画像校验并确认退出码为 0：Windows 用 `py -B "<skill-root>/scripts/profile_contract.py"`；macOS/Linux 用 `python3 -B` 搭配相同命令；
+3. 运行规则导出生成可直接复制的短规则片段：Windows 用 `py -B "<skill-root>/scripts/profile_ops.py" export-rules`；macOS/Linux 用 `python3 -B` 搭配相同命令；
+4. 用简明短句输出终端简报：报告本次变化、规则置信度或毕业状态、下一阶段最优先动作，以及全局 `~/.told-you/profile.json` 与 `active_handoff.md` 路径。

@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-18181B.svg)](LICENSE)
 [![Python 3.9+ Optional](https://img.shields.io/badge/Python-3.9%2B%20Optional-2563EB.svg)](https://www.python.org/)
-[![Skill](https://img.shields.io/badge/Agent%20Skill-v0.8.0-D97757.svg)](SKILL.md)
+[![Skill](https://img.shields.io/badge/Agent%20Skill-v0.9.0-D97757.svg)](SKILL.md)
 
 </div>
 
@@ -14,6 +14,7 @@
 
 - [快速开始](#快速开始)
 - [为什么需要 Told You](#为什么需要-told-you)
+- [真实场景：Told You 怎么教你用好 AI](#真实场景told-you-怎么教你用好-ai)
 - [一次完整的真实对话](#一次完整的真实对话)
 - [日常开场白与急救句](#日常开场白与急救句)
 - [工作原理与职责边界](#工作原理与职责边界)
@@ -73,9 +74,10 @@ npx skills add like11ey/told-you
 |---|---|
 | 需求还很模糊，AI 直接猜着写出一堆废稿 | 动手前**逐题剥洋葱拷问**，一次只问最致命的 1 个分叉，并给出带代价的推荐立场 |
 | 自己词穷，不知道业内行家怎么提问、怎么验收 | 用**四问提深**找出一手材料与客观检查点，再把行话翻成人话重写提示词 |
-| 聊太长跑偏、换个窗口就从零重新解释 | 生成硬限 ≤12 行的 `active_handoff.md` 热书签，新窗口只读它就能无缝续接 |
+| 聊太长跑偏、换个窗口就从零重新解释 | 个人习惯与已确认规则存全局 `~/.told-you/profile.json` 跨项目复用；当前任务用 ≤12 行 `active_handoff.md` 热书签无缝续接 |
 | 长任务改着改着忘了原目标，或光说“改好了”没证据 | 严格分离**目标 / 路线 / 下一步**，产出区分 `proposed` / `executed` / `verified` 三态，连续两轮无新进展即止损 |
-| 每次纠正 AI 的话下次又忘了，规则越堆越臃肿 | 自动提取纠偏瞬间，**结构防错优先于文字规则**；习惯稳定达标 3 次后自动毕业退场 |
+| 需求已经很清楚，却被反复追问拖慢节奏 | **清晰度 × 风险快车道**：三要素齐备且低风险可逆时 1 句复述直接开工，不搞过度仪式感 |
+| 每次纠正 AI 的话下次又忘了，规则越堆越臃肿 | 会话内直接语义提炼纠偏并调 `record-reflection` 落盘（无需手动导出聊天记录）；习惯稳定达标 3 次后自动毕业退场 |
 | 不懂代码、没装 Python，怕被命令行卡住 | 自然语言直接触发，后台脚本由 AI 自动调用；无 Python 环境自动降级为纯对话模式 |
 
 ### 我们珍视什么
@@ -85,6 +87,37 @@ npx skills add like11ey/told-you
 - **结构防错胜过堆文字。** 能靠只读 `01_raw/` 目录或校验脚本挡住的错误，绝不靠堆几十行文字规则去祈祷 AI 记住。
 - **目标与证据可追溯。** 计划了、执行了、实测验真了是三件不同的事；没拿真实文件或命令输出验过，就不算交付完成。
 - **一句话就能拽回来。** 听不懂回一句“说人话”，赶时间回一句“按推荐的直接开干”，随时掌控节奏。
+
+---
+
+## 真实场景：Told You 怎么教你用好 AI
+
+Told You 不靠背几百字提示词模板来教人，而是在你每一次真实干活时，把**行家的提问思路、防编造底线和验收方法**直接教给你：
+
+### 场景 1 · 职场汇报与方案（别让 AI 写万能套话和假数字）
+- **常见原问法**：“帮我把这份周报改得专业一点，突出亮点。”
+- **Told You 怎么教你**：先追问“老板看完最需要拍板的唯一决定是什么”，把流水账改成决策摘要；遇到缺失的环比基线，强制标成“待补基线”，严禁 AI 顺手编造增长率。
+- **你带走的能力**：学会用「唯一决策 + 一手材料 + 不编缺失项」给 AI 下指令，而不是只喊“写专业点”。
+
+### 场景 2 · 科研读论文与写综述（绝不编文献和 DOI）
+- **常见原问法**：“总结一下这个领域的最新进展，列 10 篇顶会论文和对比。”
+- **Told You 怎么教你**：提醒你“能联网时必须回真实一手 URL / DOI，无法联网直接标明离线学科基线”；同时把模型切换到**深度推理档 + 高思考深度**来做机制对比矩阵，而不是用轻量档凭记忆乱编引用。
+- **你带走的能力**：分清“什么时候该切深度模型”“什么时候必须给一手原文”，彻底告别虚假引用。
+
+### 场景 3 · 大学生与自学啃难题（把 AI 当私教，而不是抄答案机器）
+- **常见原问法**：“直接把这道算法题 / 推导题的完整答案写给我。”
+- **Told You 怎么教你**：拒绝直接代交成品，先让你用两句话复述自己卡在哪一步，只给最小提示和检查点；如果你觉得术语太绕，回一句“说人话”，它会立刻换成大白话重讲。
+- **你带走的能力**：把 AI 用成苏格拉底式教练，自己真正掌握解法，而不是只会复制粘贴。
+
+### 场景 4 · 零代码做小工具与多文件处理（防止越改越乱、误覆盖原文件）
+- **常见原问法**：“帮我写个脚本整理桌面上的 50 份表格，改了 30 轮怎么越改越坏？”
+- **Told You 怎么教你**：先只读扫描目录，建议把原始表放进只读 `01_raw/` 防覆盖；每次只推一个最小可验收动作并要求拿到真实运行输出（`verified`）；聊长了立刻刷新 ≤12 行的 `active_handoff.md` 换新窗口续接。
+- **你带走的能力**：学会用目录结构防错、用小步实测验收和短交接单管理长任务，不再在一个污染窗口里死磕。
+
+### 场景 5 · 高阶用户日常提效（有约束时直通，纠偏跨项目复用）
+- **常见原问法**：“目标文件、底线和验收命令我都写全了，别每次改个小地方还反问我两轮。”
+- **Told You 怎么教你**：自动识别**清晰度 × 风险快车道**——三要素齐备且低风险可逆时，1 句极简复述后直接开工；你在对话中随口纠正的习惯，会直接通过 `record-reflection` 存入全局 `~/.told-you/profile.json`，换到下一个项目照样生效。
+- **你带走的能力**：零阻力保持高吞吐，同时让个人工程纪律越用越稳。
 
 ---
 
@@ -123,7 +156,7 @@ Told You 会在当前文件夹里写一份不超过 12 行的 `active_handoff.md
 
 > **你**：复盘一下今天，把我刚才纠正你的地方沉淀下来。
 
-它会自动捞出你对话里纠正过它的瞬间（比如“别编缺失指标”“先给结论再给数据”），先给你核对；确认后写入本地 `user_profile.json` 并生成可直接贴进 `AGENTS.md` / `CLAUDE.md` 的短规则。同一个坑如果靠目录结构或模板就能根治（比如把原始报表单独放进只读的 `01_raw/`），它会优先建议改目录而不是堆更多文字规则。
+它会在会话内直接提炼你纠正过它的瞬间（比如“别编缺失指标”“先给结论再给数据”），先给你核对；确认后直接写入全局 `~/.told-you/profile.json`（跨项目生效），并生成可直接贴进 `AGENTS.md` / `CLAUDE.md` 的短规则。同一个坑如果靠目录结构或模板就能根治（比如把原始报表单独放进只读的 `01_raw/`），它会优先建议改目录而不是堆更多文字规则。
 
 ---
 
@@ -160,11 +193,11 @@ Told You 把一个笨重的大提示词拆成五层，每次对话只加载当�
 
 | 层 | 组成 | 职责 |
 |---|---|---|
-| 入口与路由 | `SKILL.md`（`<105` 行） | 识别意图、纯求助门禁、控制上下文体量与三态验真 |
+| 入口与路由 | `SKILL.md`（`<105` 行） | 识别意图、纯求助门禁、清晰度×风险快车道与三态验真 |
 | 三位正交专家 | Diagnoser · Copilot · Evolver | 开始前体检建档、做事中深度拷问与防跑偏护航、做完后纠偏防复发与规则进化 |
 | 六大能力包 | 认知建构、结构表达、学术调研、零代码构建、生涯跃迁、知识工作流 | 覆盖学习、写作汇报、科研、零代码工具、求职与知识整理，每次最多挂载一份 |
-| 确定性脚本 | `scan_workspace.py`、`profile_ops.py`、`distill_conversation.py`、`profile_contract.py` | 承担扫描、建档、纠偏提取、校验与规则过滤，仅用 Python 标准库 |
-| 冷热上下文 | `active_handoff.md`（≤12 行）+ `user_profile.json` / `learning_brief.md` / `launch_plan.md` | 热书签快速续接，冷档案按需读取，纯问答不建多余过程文件 |
+| 确定性脚本 | `scan_workspace.py`、`profile_ops.py`、`profile_contract.py`、`distill_conversation.py` | 承担扫描、全局建档与 `record-reflection`、Schema v2.0 校验与可选离线日志导入，仅用 Python 标准库 |
+| 双层本地存储 | 全局 `~/.told-you/profile.json` + 项目级 `active_handoff.md`（≤12 行） | 全局个人规则跨项目复用，项目热书签按任务隔离，纯问答不建多余过程文件 |
 
 ### 清晰的职责与协作边界
 
@@ -201,8 +234,8 @@ Told You 把一个笨重的大提示词拆成五层，每次对话只加载当�
 **3. 为什么它有时候不直接给成品，反而先反问我或说“不”？**
 因为需求含糊或前提矛盾时直接开工，90% 会产出看似完整实则不能用的废稿。花 1–2 分钟对齐关键分叉，比事后返工 5 轮省得多。赶时间时随时回复“按推荐的直接开干”即可跳过。
 
-**4. 我工作文件夹里多出来的 `user_profile.json` 和 `active_handoff.md` 是什么？能删吗？**
-`user_profile.json` 是你的个人习惯与规则档案，`active_handoff.md` 是不超过 12 行的换窗口书签。它们都只保存在你自己的电脑上，随时可以编辑或删除。
+**4. 我电脑里的 `~/.told-you/profile.json` 和工作区 `active_handoff.md` 是什么？能删吗？**
+`~/.told-you/profile.json` 是你的跨项目个人习惯与规则档案，`active_handoff.md` 是不超过 12 行的当前项目换窗口书签。它们都只保存在你自己的电脑上，随时可以编辑或删除。
 
 **5. 规则越攒越多，会不会把提示词塞满？**
 不会。同一类错能靠目录结构或脚本防住的，不写进文字规则；某个习惯连续 3 次复盘稳定达到 4 分以上时，对应基础规则会自动标记毕业并退出规则包导出。
@@ -235,20 +268,22 @@ Told You 把一个笨重的大提示词拆成五层，每次对话只加载当�
 所有运行期命令请将 `<skill-root>` 与 `<workspace>` 替换为绝对路径（macOS / Linux 将 `py -B` 换为 `python3 -B`）：
 
 ```powershell
-# 1. 只读扫描工作区（不递归、跳过 .git）
+# 1. 只读扫描工作区与全局画像状态（不递归、跳过 .git）
 py -B "<skill-root>/scripts/scan_workspace.py" --workspace "<workspace>" --json
 
-# 2. 初始化合法画像与 <=12 行交接单（支持 undergrad/master/phd/professional/self_learner）
-py -B "<skill-root>/scripts/profile_ops.py" init --out "<workspace>/user_profile.json" --handoff "<workspace>/active_handoff.md" --stage professional --major "产品运营" --primary-track writing
+# 2. 初始化全局画像（默认 ~/.told-you/profile.json）与 <=12 行项目交接单
+py -B "<skill-root>/scripts/profile_ops.py" init --handoff "<workspace>/active_handoff.md" --stage professional --major "产品运营" --primary-track writing
 
-# 3. 蒸馏会话记录与用户纠偏瞬间（只产草稿，不修改画像）
-py -B "<skill-root>/scripts/distill_conversation.py" --transcript "<workspace>/session.txt" --profile "<workspace>/user_profile.json" --date 2026-12-09 --out "<workspace>/learning_brief.md"
+# 3. 会话内语义复盘直接落盘（零导出摩擦；加 --confirm 升为 0.9 已确认规则）
+py -B "<skill-root>/scripts/profile_ops.py" record-reflection --summary "对齐唯一决策与一手基线" --next-step "核对下周数据表" --rule-id "no-fabricated-metrics" --rule "缺基线标待补，绝不编造环比数字。" --habit-target prompt_clarity --evidence "周报复盘确认" --confirm
 
-# 4. 确认后合并草稿、检测毕业规则、导出高置信规则并校验画像
-py -B "<skill-root>/scripts/profile_ops.py" merge-draft --profile "<workspace>/user_profile.json" --draft "<workspace>/learning_event_draft.json" --confirm-rules
-py -B "<skill-root>/scripts/profile_ops.py" check-graduation --profile "<workspace>/user_profile.json" --json
-py -B "<skill-root>/scripts/profile_ops.py" export-rules --profile "<workspace>/user_profile.json"
-py -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"
+# 4. 检测毕业规则、导出高置信规则并校验全局画像
+py -B "<skill-root>/scripts/profile_ops.py" check-graduation --json
+py -B "<skill-root>/scripts/profile_ops.py" export-rules
+py -B "<skill-root>/scripts/profile_contract.py"
+
+# （可选）导入离线导出的历史会话文本：
+# py -B "<skill-root>/scripts/distill_conversation.py" --transcript "<workspace>/session.txt" --date 2026-12-09 --out "<workspace>/learning_brief.md"
 ```
 
 在仓库根目录进行维护（重新生成 SVG 配图与全仓端到端自检）：

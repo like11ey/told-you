@@ -60,8 +60,15 @@ def parse_frontmatter(text: str) -> dict[str, str]:
     return result
 
 
-def run_py(script: Path, *args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+def run_py(
+    script: Path,
+    *args: str,
+    cwd: Path | None = None,
+    extra_env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1")
+    if extra_env:
+        env.update(extra_env)
     return subprocess.run(
         [sys.executable, "-B", str(script), *args],
         cwd=str(cwd or ROOT),
@@ -85,7 +92,7 @@ def validate_skill_md() -> None:
     check(bool(desc) and len(desc) <= 1024 and not re.search(r"<[^>]+>", desc), "SKILL.md description invalid")
     check("Use when" in desc and "触发词" in desc, "SKILL.md description must include bilingual triggers")
     check(meta.get("license") == "MIT", "SKILL.md license must be MIT")
-    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.8\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.8.0")
+    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.9\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.9.0")
     for marker in (
         "CRITICAL",
         "纯求助模式",
@@ -94,6 +101,9 @@ def validate_skill_md() -> None:
         "一次只问一个硬问题",
         "一键说人话",
         "Paraphrase Gate",
+        "快车道",
+        "~/.told-you/profile.json",
+        "record-reflection",
         "proposed",
         "executed",
         "verified",
@@ -117,8 +127,8 @@ def validate_skill_md() -> None:
 def validate_experts_and_packs() -> None:
     for rel, markers in {
         "experts/diagnoser.md": ["scan_workspace.py", "profile_ops.py", "profile_contract.py", "professional", "self_learner", "Paraphrase Gate", "每次只问 1 个", "五维行为锚点", "01_raw/"],
-        "experts/copilot.md": ["Quick-Win First", "逐题剥洋葱深度拷问", "每次只问 1 个", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "长任务", "proposed", "executed", "verified", "一键说人话", "≤12 行", "profile_ops.py"],
-        "experts/evolver.md": ["distill_conversation.py", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
+        "experts/copilot.md": ["Quick-Win First", "逐题剥洋葱深度拷问", "每次只问 1 个", "快车道", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "长任务", "proposed", "executed", "verified", "一键说人话", "≤12 行", "profile_ops.py"],
+        "experts/evolver.md": ["record-reflection", "distill_conversation.py", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
     }.items():
         path = ROOT / rel
         check(path.is_file(), f"Missing expert: {rel}")
@@ -196,8 +206,49 @@ def validate_schema_and_end_to_end() -> None:
             data = load_json(stage_profile)
             if isinstance(data, dict):
                 check(not validate_value(data, schema, stage), f"Generated {stage} profile has schema errors")
-                weights = data.get("track_weights", {})
-                check(abs(sum(weights[k] for k in ("homework", "ppt_writing", "research")) - 1.0) < 1e-9, f"{stage} track_weights must sum to 1.0")
+                check(data.get("schema_version") == "2.0", f"{stage} profile must use schema_version 2.0")
+                check(isinstance(data.get("focus_tracks"), list) and len(data["focus_tracks"]) >= 1, f"{stage} profile must include focus_tracks")
+                check("track_weights" not in data, f"{stage} v2.0 profile must not emit hardcoded track_weights")
+                check("homework" not in json.dumps(data, ensure_ascii=False), f"{stage} v2.0 profile must not hardcode homework")
+
+        # Backward compatibility: legacy v1.0 profile with track_weights still passes validation
+        legacy_v1 = copy.deepcopy(load_json(Path(tmp) / "professional_profile.json"))
+        if isinstance(legacy_v1, dict):
+            legacy_v1["schema_version"] = "1.0"
+            legacy_v1.pop("focus_tracks", None)
+            legacy_v1["track_weights"] = {"homework": 0.2, "ppt_writing": 0.65, "research": 0.15}
+            check(not validate_profile(legacy_v1, schema_path), "Legacy v1.0 profile with track_weights must stay valid")
+
+        # Dual-layer global profile via TOLD_YOU_PROFILE env var (never touches real ~/.told-you)
+        global_profile = Path(tmp) / "global-home" / ".told-you" / "profile.json"
+        env_global = {"TOLD_YOU_PROFILE": str(global_profile)}
+        res_global_init = run_py(
+            profile_ops, "init",
+            "--stage", "professional",
+            "--major", "架构设计",
+            "--primary-track", "building",
+            cwd=Path(tmp),
+            extra_env=env_global,
+        )
+        check(res_global_init.returncode == 0 and global_profile.is_file(), f"Global default init via TOLD_YOU_PROFILE failed: {res_global_init.stderr}")
+        res_reflect = run_py(
+            profile_ops, "record-reflection",
+            "--summary", "高阶任务走快车道 1 句复述直接开工",
+            "--next-step", "验证端到端测试",
+            "--rule-id", "fast-lane-verified",
+            "--rule", "三要素齐备且低风险可逆时，1 句复述直接开工。",
+            "--habit-target", "prompt_clarity",
+            "--evidence", "会话内复盘确认",
+            "--confirm",
+            "--prompt-clarity", "4",
+            cwd=Path(tmp),
+            extra_env=env_global,
+        )
+        check(res_reflect.returncode == 0, f"record-reflection failed: {res_reflect.stderr}")
+        check(run_py(contract_script, cwd=Path(tmp), extra_env=env_global).returncode == 0, "Global default profile_contract check failed")
+        res_global_export = run_py(profile_ops, "export-rules", cwd=Path(tmp), extra_env=env_global)
+        check(res_global_export.returncode == 0 and "fast-lane-verified" in res_global_export.stdout, "Global export-rules must include confirmed record-reflection rule")
+        check(run_py(profile_ops, "check-graduation", "--json", cwd=Path(tmp), extra_env=env_global).returncode == 0, "Global check-graduation failed")
 
         # Negative validation checks
         base = load_json(Path(tmp) / "professional_profile.json")
@@ -237,11 +288,12 @@ def validate_schema_and_end_to_end() -> None:
         check(len(handoff_path.read_text(encoding="utf-8").splitlines()) <= 12, "Initialized active_handoff.md must be <=12 lines")
         check(run_py(profile_ops, "init", "--out", str(profile_path), cwd=ws).returncode != 0, "init must refuse overwrite without --force")
 
-        res_scan = run_py(scan_script, "--workspace", str(ws), "--json", cwd=ws)
+        res_scan = run_py(scan_script, "--workspace", str(ws), "--json", cwd=ws, extra_env=env_global)
         check(res_scan.returncode == 0, f"scan_workspace failed: {res_scan.stderr}")
         if res_scan.returncode == 0:
             scan_data = json.loads(res_scan.stdout)
             check(scan_data.get("has_profile") is True and scan_data.get("has_active_handoff") is True, "scan_workspace must detect profile & handoff")
+            check(scan_data.get("has_global_profile") is True and str(global_profile) == scan_data.get("global_profile_path"), "scan_workspace must detect global profile")
 
         transcript = ws / "session.txt"
         transcript.write_text(
@@ -399,7 +451,7 @@ def validate_plugin_manifests() -> None:
             data = load_json(manifest_path)
             if isinstance(data, dict):
                 check(data.get("name") == "told-you", f"{manifest_path.name} name must be told-you")
-                check(data.get("version") == "0.8.0", f"{manifest_path.name} version must be 0.8.0")
+                check(data.get("version") == "0.9.0", f"{manifest_path.name} version must be 0.9.0")
     if codex_manifest.is_file():
         codex_data = load_json(codex_manifest)
         if isinstance(codex_data, dict):
@@ -448,6 +500,7 @@ def validate_repo_cleanliness() -> None:
         "assets/told-you-evolution.svg",
         "assets/told-you-boundaries.svg",
         "为什么需要 Told You",
+        "真实场景：Told You 怎么教你用好 AI",
         "怎么确认已经生效",
         "一次完整的真实对话",
         "一句话拽回来",
@@ -457,6 +510,8 @@ def validate_repo_cleanliness() -> None:
         "npx skills add like11ey/told-you",
         "https://github.com/like11ey/told-you.git",
         "Quick-Win First",
+        "~/.told-you/profile.json",
+        "record-reflection",
         "profile_ops.py",
         "profile_contract.py",
         "distill_conversation.py",
@@ -466,7 +521,7 @@ def validate_repo_cleanliness() -> None:
         "零代码构建",
         "生涯跃迁",
         "知识工作流",
-        "v0.8.0",
+        "v0.9.0",
     ):
         check(phrase in readme, f"README.md missing: {phrase}")
 
@@ -541,10 +596,10 @@ def main() -> int:
             print(f"- {err}", file=sys.stderr)
         return 1
     print(f"OK: {CHECKS} checks passed")
-    print("- clean v0.8.0 repo layout (.pi, legacy PNGs, docs/evals/examples removed; tools/ separated)")
-    print("- SKILL.md v0.8.0 contract, help-only mode, deep questioning, continuity states, and no-Python fallback")
+    print("- clean v0.9.0 repo layout (.pi, legacy PNGs, docs/evals/examples removed; tools/ separated)")
+    print("- SKILL.md v0.9.0 contract, help-only mode, clarity x risk fast-lane, dual-layer storage, and no-Python fallback")
     print("- 3 orthogonal experts, 6 capability packs, native Claude/Codex plugin manifests, and <=12-line handoff")
-    print("- real E2E pipeline across undergrad/master/professional/self_learner stages")
+    print("- schema v2.0 (v1.0 backward-compatible) + in-session record-reflection E2E pipeline")
     print("- lean runtime-only atomic installer (<200 KB) with privacy & overlap protection")
     print("- 5 lightweight deterministic SVG diagrams, zero bare script paths, and zero external-project residue")
     return 0

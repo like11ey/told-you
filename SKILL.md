@@ -4,9 +4,9 @@ description: "An AI collaboration coach for non-programmers, students, researche
 license: MIT
 compatibility: "纯 Markdown 随时可用；本机有 Python 3.9+（仅标准库）时自动启用环境体检、画像管理、纠偏蒸馏与规则导出；无 Python 时优雅降级为纯对话运行。支持 Claude Code、Antigravity、Cursor、Codex、pi、WorkBuddy。"
 metadata:
-  version: 0.8.0
+  version: 0.9.0
   category: education
-  profile: user_profile.json
+  profile: ~/.told-you/profile.json
   handoff: active_handoff.md
 ---
 
@@ -46,27 +46,26 @@ metadata:
 
 ## Paraphrase Gate 与证据边界
 
-- **动手前复述（Paraphrase Gate）**：执行、写作、编程、调研或规划前，用 2–3 句讲清“最终交付什么、哪些材料与底线不动、拿什么客观证据验真”，用户确认或回“按推荐的来”后再动。
+- **清晰度 × 风险快车道**：目标、底线、验收三要素齐备且属低风险可逆操作时，1 句极简复述后直接开工不卡顿；缺要素、有前提矛盾或涉及高风险改动时，强制走逐题拷问与 **Paraphrase Gate（动手前复述）**：用 2–3 句讲清“最终交付什么、哪些材料与底线不动、拿什么客观证据验真”，确认后再动。
 - **长任务防跑偏与三态验真**：严格分离「目标（用户明示才改）/ 当前路线（随新证据可调）/ 下一最小动作」；所有产出明确区分 `proposed`（已提议）/ `executed`（已执行）/ `verified`（已实测验真），连续两轮无新证据或实质进展即停循环改方案。
 - **Evidence & Boundary Protocol**：事实、路径、链接与结论必须可回到一手来源；无法联网标明“离线学科基线”，绝不编造论文、DOI 或数据；**本机无 Python 时直接降级为纯 Markdown 对话与手工交接单，不报错阻塞**；不保存密码、令牌、私钥与完整聊天记录；课程作业默认先给思路与检查点，不代交成品。
 
 ## 冷热上下文与确定性脚本
 
-- **热上下文**：`active_handoff.md`，硬限 ≤12 行（目标边界 / 当前路线与状态 / 最后证据 / 未决问题 / 下一步 / 冷档案路径）；上下文污染时开新窗口只带交接单。
-- **产物契约**：普通纯对话问答不建过程文件；已有产物原地更新，生成失败时不覆盖可用旧版。
-- **冷档案**：`user_profile.json`、`learning_brief.md`、`launch_plan.md` 与所选能力包。
+- **双层存储**：全局个人画像与跨项目规则默认存 `~/.told-you/profile.json`（可用 `--profile` 按项目覆盖）；项目级热书签 `active_handoff.md`（硬限 ≤12 行）留当前工作区，上下文污染时开新窗口只带交接单。
+- **冷档案与产物契约**：`~/.told-you/profile.json`、`learning_brief.md`、`launch_plan.md` 与所选能力包；普通纯对话问答不建过程文件，已有产物原地更新且失败不覆盖可用旧版。
 - **确定性脚本（有 Python 时自动启用，不靠模型手拼 JSON）**：将 `<skill-root>` 与 `<workspace>` 替换为绝对路径（Windows 用 `py -B`，macOS/Linux 用 `python3 -B`）：
   - 环境自探：`<skill-root>/scripts/scan_workspace.py --workspace "<workspace>" --json`
-  - 画像与规则引擎：`<skill-root>/scripts/profile_ops.py`（`init` / `add-rule` / `merge-draft` / `export-rules` / `check-graduation`）
-  - 会话与纠偏蒸馏：`<skill-root>/scripts/distill_conversation.py --transcript "<workspace>/session.txt" --profile "<workspace>/user_profile.json" --out "<workspace>/learning_brief.md"`
+  - 画像与规则引擎：`<skill-root>/scripts/profile_ops.py`（`init` / `record-reflection` / `add-rule` / `export-rules` / `check-graduation`）
+  - 会话内语义提炼优先调 `record-reflection` 落盘；`distill_conversation.py` 作为可选离线日志导入工具（`<skill-root>/scripts/distill_conversation.py --transcript "<workspace>/session.txt"`）。
   - 画像校验（每次修改画像后必跑且退出码为 0）：
 
 ```powershell
-py -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"
+py -B "<skill-root>/scripts/profile_contract.py"
 ```
 
 ```bash
-python3 -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"
+python3 -B "<skill-root>/scripts/profile_contract.py"
 ```
 
-变更画像或规则后，输出简明 Markdown 简报，列出 `user_profile.json`、`active_handoff.md` 路径与由 `profile_ops.py export-rules` 生成的可粘贴规则片段。
+变更画像或规则后，输出简明 Markdown 简报，列出全局画像（`~/.told-you/profile.json`）、`active_handoff.md` 路径与由 `profile_ops.py export-rules` 生成的可粘贴规则片段。

@@ -40,7 +40,7 @@
 <circle cx="484" cy="320" r="22" fill="#FFFFFF" stroke="#58C58A" stroke-width="1.8"/>
 <text x="484" y="326" font-size="16" font-weight="900" fill="#58C58A" text-anchor="middle">B</text>
 <text x="520" y="313" font-size="18" font-weight="800" fill="#233044" text-anchor="start">做事中 · Copilot</text>
-<text x="520" y="341" font-size="13" font-weight="600" fill="#667085" text-anchor="start">逐题剥洋葱 · 四问提深 · 长任务防跑偏与三态验真</text>
+<text x="520" y="341" font-size="13" font-weight="600" fill="#667085" text-anchor="start">逐题剥洋葱 · 清晰度×风险快车道 · 长任务防跑偏</text>
 <rect x="440" y="388" width="456" height="94" rx="22" fill="#FFE9C7" stroke="#FFB552" stroke-width="1.4"/>
 <circle cx="484" cy="435" r="22" fill="#FFFFFF" stroke="#FFB552" stroke-width="1.8"/>
 <text x="484" y="441" font-size="16" font-weight="900" fill="#FFB552" text-anchor="middle">C</text>
@@ -52,14 +52,14 @@
 <rect x="1006" y="158" width="308" height="178" rx="22" fill="#1E293B" stroke="#1E293B" stroke-width="1.4"/>
 <text x="1030" y="194" font-size="15" font-weight="800" fill="#FFFFFF" text-anchor="start">确定性脚本层（纯标准库）</text>
 <text x="1030" y="224" font-size="12" font-weight="600" fill="#CBD5E1" text-anchor="start" class="mono">scan_workspace.py · 只读体检</text>
-<text x="1030" y="248" font-size="12" font-weight="600" fill="#CBD5E1" text-anchor="start" class="mono">profile_ops.py · 建档与规则引擎</text>
-<text x="1030" y="272" font-size="12" font-weight="600" fill="#CBD5E1" text-anchor="start" class="mono">distill_conversation.py · 纠偏提取</text>
-<text x="1030" y="296" font-size="12" font-weight="600" fill="#CBD5E1" text-anchor="start" class="mono">profile_contract.py · Schema 校验</text>
+<text x="1030" y="248" font-size="12" font-weight="600" fill="#CBD5E1" text-anchor="start" class="mono">profile_ops.py · record-reflection</text>
+<text x="1030" y="272" font-size="12" font-weight="600" fill="#CBD5E1" text-anchor="start" class="mono">distill_conversation.py · 离线导入</text>
+<text x="1030" y="296" font-size="12" font-weight="600" fill="#CBD5E1" text-anchor="start" class="mono">profile_contract.py · Schema v2.0</text>
 <text x="1030" y="320" font-size="12" font-weight="700" fill="#93C5FD" text-anchor="start">无 Python 时自动降级为纯对话</text>
 <rect x="1006" y="354" width="308" height="128" rx="22" fill="#FFE1E1" stroke="#FF8A8A" stroke-width="1.4"/>
-<text x="1030" y="388" font-size="15" font-weight="800" fill="#233044" text-anchor="start">本地冷热上下文（零上传）</text>
-<text x="1030" y="416" font-size="12" font-weight="700" fill="#667085" text-anchor="start">热书签：active_handoff.md (≤12 行)</text>
-<text x="1030" y="440" font-size="12" font-weight="700" fill="#667085" text-anchor="start">冷档案：user_profile.json</text>
+<text x="1030" y="388" font-size="15" font-weight="800" fill="#233044" text-anchor="start">双层本地存储（零上传）</text>
+<text x="1030" y="416" font-size="12" font-weight="700" fill="#667085" text-anchor="start">全局画像：~/.told-you/profile.json</text>
+<text x="1030" y="440" font-size="12" font-weight="700" fill="#667085" text-anchor="start">项目书签：active_handoff.md (≤12 行)</text>
 <text x="1030" y="464" font-size="12" font-weight="700" fill="#667085" text-anchor="start">可导出：AGENTS.md / CLAUDE.md</text>
 <rect x="86" y="514" width="1228" height="126" rx="22" fill="#F8FAFF" stroke="#D9E1F2" stroke-width="1.4"/>
 <text x="112" y="548" font-size="15" font-weight="800" fill="#233044" text-anchor="start">六大场景能力包（每次最多挂载 1 份，按需读取不堆上下文）</text>

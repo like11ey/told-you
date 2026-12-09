@@ -75,9 +75,9 @@ project/
 
 ## 6. 确定性建档与初始化交接单
 
-1. 优先用确定性脚本初始化画像与 ≤12 行交接单，不靠模型手拼 JSON（Windows 用 `py -B`，macOS/Linux 用 `python3 -B`）：
-   - `py -B "<skill-root>/scripts/profile_ops.py" init --out "<workspace>/user_profile.json" --handoff "<workspace>/active_handoff.md" --stage <stage> --major "<领域或职业>" --sub-direction "<细分目标>" --primary-track <track> --agents "<常用Agent>"`
+1. 优先用确定性脚本初始化全局画像（默认 `~/.told-you/profile.json`，动态记录 `focus_tracks`：`learning` / `writing` / `research` / `building` / `career` / `workflow`）与项目级 ≤12 行交接单，不靠模型手拼 JSON（Windows 用 `py -B`，macOS/Linux 用 `python3 -B`）：
+   - `py -B "<skill-root>/scripts/profile_ops.py" init --handoff "<workspace>/active_handoff.md" --stage <stage> --major "<领域或职业>" --sub-direction "<细分目标>" --primary-track <track> --agents "<常用Agent>"`
 2. 如有细化修改，必须再跑画像校验并确认退出码为 0：
-   - Windows：`py -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"`
-   - macOS / Linux：`python3 -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"`
-3. 用清晰短句输出终端简报：报告 `user_profile.json`、`active_handoff.md` 路径、推荐的模型/思考档位与第一个立即可做的动作，随后交由 `experts/copilot.md` 陪跑实战。
+   - Windows：`py -B "<skill-root>/scripts/profile_contract.py"`
+   - macOS / Linux：`python3 -B "<skill-root>/scripts/profile_contract.py"`
+3. 用清晰短句输出终端简报：报告全局画像（`~/.told-you/profile.json`）、`active_handoff.md` 路径、推荐的模型/思考档位与第一个立即可做的动作，随后交由 `experts/copilot.md` 陪跑实战。

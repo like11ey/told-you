@@ -1,6 +1,6 @@
 {
   "name": "told-you",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "skills": "./",
   "description": "Cross-agent AI collaboration coach: deep onion-peeling questioning, prompt sharpening, 12-line handoff, and structure-first rule evolution.",
   "author": {

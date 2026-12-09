@@ -46,10 +46,13 @@ def scan_workspace(workspace: Path) -> dict[str, Any]:
                 top_level.append({"name": entry.name, "type": "unreadable"})
 
     profile_present = (root / "user_profile.json").is_file()
+    override_profile = os.environ.get("TOLD_YOU_PROFILE", "").strip()
+    global_profile_path = Path(override_profile).expanduser() if override_profile else (Path.home() / ".told-you" / "profile.json")
+    has_global_profile = global_profile_path.is_file()
     handoff_present = (root / "active_handoff.md").is_file()
     discoveries: list[str] = []
-    if not profile_present:
-        discoveries.append("missing user_profile.json; start with a lightweight profile interview")
+    if not profile_present and not has_global_profile:
+        discoveries.append("missing profile (~/.told-you/profile.json or local user_profile.json); quick-win first, then lightweight init")
     if not handoff_present:
         discoveries.append("missing active_handoff.md; create a <=12-line handoff before switching sessions")
     if not present_rules:
@@ -68,6 +71,8 @@ def scan_workspace(workspace: Path) -> dict[str, Any]:
         "directory_count": directory_count,
         "extension_mix": dict(sorted(extensions.items())),
         "has_profile": profile_present,
+        "has_global_profile": has_global_profile,
+        "global_profile_path": str(global_profile_path),
         "has_active_handoff": handoff_present,
         "existing_rule_files": present_rules,
         "suggested_findings": discoveries,

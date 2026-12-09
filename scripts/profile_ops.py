@@ -14,9 +14,9 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from .profile_contract import validate_profile
+    from .profile_contract import default_profile_path, validate_profile
 except ImportError:  # direct script execution
-    from profile_contract import validate_profile
+    from profile_contract import default_profile_path, validate_profile
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = ROOT / "schemas" / "profile.schema.json"
@@ -49,15 +49,15 @@ TRACK_TO_PACK = {
     "career": "career-and-decisions",
     "workflow": "knowledge-and-workflow",
 }
-TRACK_DEFAULT_WEIGHTS = {
-    "homework": {"homework": 0.6, "ppt_writing": 0.25, "research": 0.15},
-    "learning": {"homework": 0.6, "ppt_writing": 0.25, "research": 0.15},
-    "ppt_writing": {"homework": 0.2, "ppt_writing": 0.65, "research": 0.15},
-    "writing": {"homework": 0.2, "ppt_writing": 0.65, "research": 0.15},
-    "research": {"homework": 0.15, "ppt_writing": 0.25, "research": 0.6},
-    "building": {"homework": 0.5, "ppt_writing": 0.25, "research": 0.25},
-    "career": {"homework": 0.2, "ppt_writing": 0.5, "research": 0.3},
-    "workflow": {"homework": 0.3, "ppt_writing": 0.4, "research": 0.3},
+NORMALIZED_TRACK = {
+    "homework": "learning",
+    "learning": "learning",
+    "ppt_writing": "writing",
+    "writing": "writing",
+    "research": "research",
+    "building": "building",
+    "career": "career",
+    "workflow": "workflow",
 }
 
 
@@ -124,7 +124,7 @@ def build_initial_handoff(goal: str, profile_path: Path, pack: str) -> str:
         "下一步：提出当前最想完成的一件真实任务，先复述对齐再执行",
         "负责人与截止：我；待确认",
         "禁止事项：不编造来源与数据；不跳过复述确认直接猜着开工",
-        f"冷上下文：{profile_path.name}；能力包 references/packs/{pack}.md",
+        f"冷上下文：{profile_path}；能力包 references/packs/{pack}.md",
         "恢复检查：新会话先读本交接单与当前任务材料，核对目标与约束",
         "安全边界：不保存密码、令牌、私钥与完整隐私聊天记录",
         f"最近更新：{timestamp}",
@@ -140,8 +140,12 @@ def is_exportable_rule(rule: dict[str, Any]) -> bool:
     return confidence is None or confidence >= 0.7 or evidence_type == "user_confirmed"
 
 
+def resolve_profile_path(raw: str | None) -> Path:
+    return Path(raw).expanduser() if raw else default_profile_path()
+
+
 def cmd_init(args: argparse.Namespace) -> int:
-    out_path = Path(args.out)
+    out_path = resolve_profile_path(args.out)
     if out_path.exists() and not args.force:
         print(
             f"profile_ops: target already exists: {out_path}. Re-run with --force to overwrite.",
@@ -150,6 +154,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         return 1
 
     primary_track = args.primary_track
+    normalized_track = NORMALIZED_TRACK[primary_track]
     pack = args.pack or TRACK_TO_PACK[primary_track]
     agents = [item.strip() for item in args.agents.split(",") if item.strip()] or ["Claude Code"]
     seen: list[str] = []
@@ -161,14 +166,14 @@ def cmd_init(args: argparse.Namespace) -> int:
     goal_title = (args.focus or args.sub_direction or f"{args.major}日常 AI 协作").strip()[:120]
 
     profile: dict[str, Any] = {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "updated_at": now_iso(),
         "stage": args.stage,
         "major": args.major.strip(),
         "sub_direction": args.sub_direction.strip(),
         "os": os_name,
         "agents": seen,
-        "track_weights": dict(TRACK_DEFAULT_WEIGHTS[primary_track]),
+        "focus_tracks": [normalized_track],
         "habits_radar": {
             "model_selection": args.model_selection,
             "thinking_control": args.thinking_control,
@@ -179,7 +184,7 @@ def cmd_init(args: argparse.Namespace) -> int:
         "maturity_level": "L1_starter",
         "active_focus": {
             "title": goal_title,
-            "custom_track": primary_track,
+            "custom_track": normalized_track,
             "horizon": args.horizon.strip(),
             "switch_reason": "首次轻量建档",
             "updated_at": now_iso(),
@@ -190,7 +195,7 @@ def cmd_init(args: argparse.Namespace) -> int:
             {
                 "id": f"os-{os_name}",
                 "title": "运行环境已初始化",
-                "detail": f"{os_name}；已通过 profile_ops.py 生成并校验 user_profile.json。",
+                "detail": f"{os_name}；已通过 profile_ops.py 生成并校验 {out_path.name}。",
                 "severity": "info",
             }
         ],
@@ -211,7 +216,7 @@ def cmd_init(args: argparse.Namespace) -> int:
             }
         ],
         "prescription": {
-            "primary_track": primary_track,
+            "primary_track": normalized_track,
             "active_pack": pack,
             "focus_habits": ["prompt_clarity", "model_selection"],
             "next_actions": [
@@ -252,7 +257,7 @@ def cmd_init(args: argparse.Namespace) -> int:
 
 
 def cmd_add_rule(args: argparse.Namespace) -> int:
-    profile_path = Path(args.profile)
+    profile_path = resolve_profile_path(args.profile)
     profile = load_profile(profile_path)
     rules = list(profile.get("learned_rules") or [])
     new_rule: dict[str, Any] = {
@@ -287,7 +292,7 @@ def cmd_add_rule(args: argparse.Namespace) -> int:
 
 
 def cmd_merge_draft(args: argparse.Namespace) -> int:
-    profile_path = Path(args.profile)
+    profile_path = resolve_profile_path(args.profile)
     draft_path = Path(args.draft)
     profile = load_profile(profile_path)
     draft = json.loads(draft_path.read_text(encoding="utf-8-sig"))
@@ -355,7 +360,7 @@ def cmd_merge_draft(args: argparse.Namespace) -> int:
 
 
 def cmd_export_rules(args: argparse.Namespace) -> int:
-    profile = load_profile(Path(args.profile))
+    profile = load_profile(resolve_profile_path(args.profile))
     rules = [item for item in (profile.get("learned_rules") or []) if isinstance(item, dict)]
     exported = [rule for rule in rules if is_exportable_rule(rule)]
     skipped = len(rules) - len(exported)
@@ -393,7 +398,7 @@ def cmd_export_rules(args: argparse.Namespace) -> int:
 
 
 def cmd_check_graduation(args: argparse.Namespace) -> int:
-    profile = load_profile(Path(args.profile))
+    profile = load_profile(resolve_profile_path(args.profile))
     snapshots = [
         item["habits_snapshot"]
         for item in (profile.get("daily_reflections") or [])
@@ -440,12 +445,70 @@ def cmd_check_graduation(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_record_reflection(args: argparse.Namespace) -> int:
+    """Record an in-session semantic reflection and optional rule directly into the profile."""
+    profile_path = resolve_profile_path(args.profile)
+    profile = load_profile(profile_path)
+    reflect_date = args.date or date.today().isoformat()
+
+    reflection: dict[str, Any] = {
+        "date": reflect_date,
+        "summary": args.summary.strip()[:1000],
+        "changes": {"in_session": True},
+        "next_step": args.next_step.strip()[:500],
+    }
+
+    habit_overrides = {habit: getattr(args, habit) for habit in HABITS if getattr(args, habit) is not None}
+    if habit_overrides:
+        base_radar = dict(profile.get("habits_radar") or {})
+        snapshot = {habit: int(habit_overrides.get(habit, base_radar.get(habit, 3))) for habit in HABITS}
+        reflection["habits_snapshot"] = snapshot
+        profile["habits_radar"] = snapshot
+
+    reflections = list(profile.get("daily_reflections") or [])
+    reflections.append(reflection)
+    profile["daily_reflections"] = reflections
+
+    rule_status = "none"
+    if args.rule_id and args.rule:
+        rules = list(profile.get("learned_rules") or [])
+        rule_id = args.rule_id.strip()[:40]
+        new_rule: dict[str, Any] = {
+            "id": rule_id,
+            "rule": args.rule.strip()[:200],
+            "habit_target": args.habit_target,
+            "source_evidence": args.evidence.strip()[:200],
+            "evidence_type": "user_confirmed" if args.confirm else "coach_inferred",
+            "confidence": 0.9 if args.confirm else 0.3,
+            "status": "active",
+            "added_at": reflect_date,
+        }
+        updated = False
+        for index, existing in enumerate(rules):
+            if isinstance(existing, dict) and existing.get("id") == rule_id:
+                rules[index] = new_rule
+                updated = True
+                break
+        if not updated:
+            if len(rules) >= 40:
+                print("profile_ops: learned_rules already at maxItems (40); graduate or pause old rules first.", file=sys.stderr)
+                return 1
+            rules.append(new_rule)
+        profile["learned_rules"] = rules
+        rule_status = f"{'updated' if updated else 'added'}:{rule_id}(conf={new_rule['confidence']})"
+
+    profile["updated_at"] = now_iso()
+    save_validated_profile(profile_path, profile)
+    print(f"OK: recorded reflection ({reflect_date}); rule={rule_status}; profile={profile_path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_init = sub.add_parser("init", help="Initialize a valid minimal user_profile.json (and optional active_handoff.md)")
-    p_init.add_argument("--out", required=True, help="Output user_profile.json path")
+    p_init = sub.add_parser("init", help="Initialize a valid minimal profile (defaults to ~/.told-you/profile.json)")
+    p_init.add_argument("--out", default=None, help="Output profile JSON path (defaults to ~/.told-you/profile.json)")
     p_init.add_argument("--handoff", help="Optional active_handoff.md path to initialize (<=12 lines)")
     p_init.add_argument("--stage", choices=STAGES, default="self_learner")
     p_init.add_argument("--major", default="通用任务", help="Major, domain, or job role")
@@ -462,7 +525,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.set_defaults(func=cmd_init)
 
     p_rule = sub.add_parser("add-rule", help="Add or update a learned rule and validate")
-    p_rule.add_argument("--profile", required=True)
+    p_rule.add_argument("--profile", default=None, help="Profile JSON path (defaults to ~/.told-you/profile.json)")
     p_rule.add_argument("--id", required=True)
     p_rule.add_argument("--rule", required=True)
     p_rule.add_argument("--habit-target", choices=HABITS, required=True)
@@ -473,8 +536,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_rule.add_argument("--date", default="")
     p_rule.set_defaults(func=cmd_add_rule)
 
-    p_merge = sub.add_parser("merge-draft", help="Merge a confirmed learning_event_draft.json into user_profile.json")
-    p_merge.add_argument("--profile", required=True)
+    p_reflect = sub.add_parser("record-reflection", help="Record an in-session semantic reflection and optional rule")
+    p_reflect.add_argument("--profile", default=None, help="Profile JSON path (defaults to ~/.told-you/profile.json)")
+    p_reflect.add_argument("--summary", required=True, help="Concise takeaway/reflection summary")
+    p_reflect.add_argument("--next-step", required=True, help="Next concrete action")
+    p_reflect.add_argument("--date", default="", help="YYYY-MM-DD (defaults to today)")
+    p_reflect.add_argument("--rule-id", default="", help="Optional rule ID to upsert")
+    p_reflect.add_argument("--rule", default="", help="Optional rule text to upsert")
+    p_reflect.add_argument("--habit-target", choices=HABITS, default="prompt_clarity")
+    p_reflect.add_argument("--evidence", default="in-session reflection")
+    p_reflect.add_argument("--confirm", action="store_true", help="Mark rule as user_confirmed (confidence 0.9)")
+    for habit in HABITS:
+        p_reflect.add_argument(f"--{habit.replace('_', '-')}", dest=habit, type=int, choices=(1, 2, 3, 4, 5), default=None)
+    p_reflect.set_defaults(func=cmd_record_reflection)
+
+    p_merge = sub.add_parser("merge-draft", help="Merge an offline learning_event_draft.json into profile")
+    p_merge.add_argument("--profile", default=None, help="Profile JSON path (defaults to ~/.told-you/profile.json)")
     p_merge.add_argument("--draft", required=True)
     p_merge.add_argument("--platform", default="")
     p_merge.add_argument("--agent", default="")
@@ -484,12 +561,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_merge.set_defaults(func=cmd_merge_draft)
 
     p_export = sub.add_parser("export-rules", help="Export high-confidence active rules for AGENTS.md / CLAUDE.md")
-    p_export.add_argument("--profile", required=True)
+    p_export.add_argument("--profile", default=None, help="Profile JSON path (defaults to ~/.told-you/profile.json)")
     p_export.add_argument("--out", help="Optional file path; defaults to stdout")
     p_export.set_defaults(func=cmd_export_rules)
 
     p_grad = sub.add_parser("check-graduation", help="Check active rules eligible for graduation (3 consecutive >=4 snapshots)")
-    p_grad.add_argument("--profile", required=True)
+    p_grad.add_argument("--profile", default=None, help="Profile JSON path (defaults to ~/.told-you/profile.json)")
     p_grad.add_argument("--json", action="store_true")
     p_grad.set_defaults(func=cmd_check_graduation)
 

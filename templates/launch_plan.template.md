@@ -1,14 +1,14 @@
-# Told You 毕业去向规划（{{date}}）
+# Told You 阶段跃迁与职业/学业规划（{{date}}）
 
 ## 当前状态
 
 - 档案阶段：{{maturity_level}}
-- 毕业去向：{{grad_track}}
-- 目标行业：{{target_industry}}
+- 主攻方向：{{grad_track}}
+- 目标领域/行业：{{target_industry}}
 - 每周投入：{{weekly_hours}} 小时
-- 现有 offer：{{current_offer}}
-- 现有实习：{{current_internship}}
-- 现有项目：{{current_project}}
+- 现有录用/成果：{{current_offer}}
+- 现有实习/实战：{{current_internship}}
+- 现有代表项目：{{current_project}}
 
 ## 能力与条件差距
 

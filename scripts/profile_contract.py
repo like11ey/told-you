@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from datetime import date, datetime
@@ -128,17 +129,25 @@ def load_schema(path: Path) -> dict[str, Any]:
     return schema
 
 
+def default_profile_path() -> Path:
+    override = os.environ.get("TOLD_YOU_PROFILE", "").strip()
+    if override:
+        return Path(override).expanduser()
+    return Path.home() / ".told-you" / "profile.json"
+
+
 def validate_profile(profile: dict[str, Any], schema_path: Path) -> list[str]:
     return validate_value(profile, load_schema(schema_path), "profile")
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate a Told You user_profile.json file.")
-    parser.add_argument("--profile", required=True, help="Path to user_profile.json")
+    parser = argparse.ArgumentParser(description="Validate a Told You profile JSON file.")
+    parser.add_argument("--profile", default=None, help="Path to profile JSON (defaults to ~/.told-you/profile.json)")
     args = parser.parse_args(argv)
+    profile_path = Path(args.profile).expanduser() if args.profile else default_profile_path()
     schema_path = Path(__file__).resolve().parent.parent / "schemas" / "profile.schema.json"
     try:
-        profile = json.loads(Path(args.profile).read_text(encoding="utf-8-sig"))
+        profile = json.loads(profile_path.read_text(encoding="utf-8-sig"))
         errors = validate_profile(profile, schema_path)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"Profile validation failed: {exc}", file=sys.stderr)
@@ -146,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     if errors:
         print("Profile validation failed: " + "; ".join(errors), file=sys.stderr)
         return 1
-    print(f"OK: {args.profile}")
+    print(f"OK: {profile_path}")
     return 0
 
 
