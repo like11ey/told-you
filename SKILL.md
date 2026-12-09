@@ -45,7 +45,7 @@ metadata:
 
 ## 双层存储与确定性脚本
 
-- **双层存储**：全局画像存 `~/.told-you/profile.json`（可用 `--profile` 覆盖），项目热书签 `active_handoff.md`（硬限 ≤12 行）留当前工作区；普通问答不建过程文件，失败不覆盖可用旧版。
+- **双层存储**：全局画像 `~/.told-you/profile.json` 为**可选跨 Agent 规则源头**（单端用户已有 `CLAUDE.md` / `AGENTS.md` 或原生记忆时可直接写入原生记忆，无需另建）；项目级 `active_handoff.md`（≤12 行）定位为**跨窗口/跨工具任务断点书签**，普通问答不建过程文件，失败不覆盖可用旧版。
 - **确定性脚本**（`<skill-root>` 与 `<workspace>` 替换为绝对路径，Windows 用 `py -B`，macOS/Linux 用 `python3 -B`）：
   - 环境自探：`<skill-root>/scripts/scan_workspace.py --workspace "<workspace>" --json`
   - 画像与会话内落盘：`<skill-root>/scripts/profile_ops.py`（`init` / `record-reflection` / `add-rule` / `export-rules` / `check-graduation`）
