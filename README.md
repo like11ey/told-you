@@ -1,169 +1,250 @@
+<div align="center">
+
 # Told You
 
-面向大学生与研究生的跨 Agent「AI 使用教练」Skill。先探测真实环境，再用带推荐答案的动态前沿追问建立 `user_profile.json`；日常复盘沉淀个人规则，生成无外部依赖的浅色现代编辑部风格 `dashboard.html`。
+### 面向 0 代码经验人群的智能 AI 使用教练
 
-![Told You 工作台预览](assets/dashboard-preview.png)
+不用懂代码、不用背提示词公式。它帮你**选对模型、调对思考深度、整理目录、接上跨天会话、把模糊提问说清楚**，并随着你的使用不断生长。
 
-**L1 → L2 → L3 可生长进化**：从入门跑通一个小闭环，到熟练复用方法，再到把高频流程孵化成个人 Skill。`L3_launch` 面向毕业准备；方向切换不归零，既有习惯与规则继续保留。
+[![MIT](https://img.shields.io/badge/License-MIT-18181b?style=flat-square)](#)
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-2563eb?style=flat-square)](#)
+[![Zero Dependencies](https://img.shields.io/badge/Zero-Dependencies-15803d?style=flat-square)](#)
+[![Cross-Agent](https://img.shields.io/badge/Cross--Agent-d97757?style=flat-square)](#)
+[![v0.3.0](https://img.shields.io/badge/v0.3.0-18181b?style=flat-square)](#)
 
-**个人 AI 知识图谱**：把方向、五维习惯、个人规则、常用 Agent 与环境卡点连成可点击的诊断图。积累至少 3 次带 `habits_snapshot` 的复盘后，自动实算五维 Pearson 相关系数；不足时明确标注「先验结构传导」，先找到最高杠杆根因。
+**[🚀 打开在线交互 Demo](https://like11ey.github.io/told-you/)** · [GitHub 仓库](https://github.com/like11ey/told-you) · [安装说明](#-一键让你的-ai-agent-自动安装)
+
+</div>
+
+---
+
+## 它解决什么？
+
+刚装上 AI Agent 的前五天，大多数人都会遇到这 5 个翻车场景：
+
+| 没有 Told You | 装上 Told You 后 |
+|---|---|
+| 不知道什么任务该用哪个模型，一律开最高档 | 按任务给出「轻量速答 / 均衡主力 / 深度推理」建议，并解释为什么 |
+| 思考深度只会开或关，输出不是太浅就是太慢 | 把任务拆成问题复杂度、材料质量、验收标准，再映射思考深度 |
+| PDF、代码、截图、成品全堆在桌面或同一目录 | 自动生成适合本科作业、PPT 写作或科研项目的目录规范 |
+| 新开会话就失忆，旧会话又被无关内容污染 | 生成 3 行跨天交接单，明确已完成、待验证与下一步 |
+| 只会说“帮我写一下”，然后反复返工 | 用轻量追问把模糊需求改成目标、材料、约束、验收齐全的指令 |
+
+
+Told You 把日常复盘与规则沉淀放在同一条闭环里：先记录真实学习经历，再提炼可复用规则；模糊指令改写也只是补齐目标、材料、约束与验收，不要求你背模板。
+Told You 不是替你写作业的枪手，而是一位站在旁边的教练：**先看真实环境，再一次只问一组问题，把方法逐步变成你的习惯。**
+
+---
 
 ## ⚡ 一键让你的 AI Agent 自动安装
 
-把下面这段直接发给任意支持 Skill 的 AI Agent：
+把下面这段口令直接复制给你正在使用的 Agent。它已经自带完整 GitHub 地址，不需要你懂代码，也不需要自己找安装目录：
 
 ```text
-请安装 Told You Skill。先确认我当前使用的 Agent 和技能目录，再运行本机仓库中的 py scripts/install_skill.py --target auto --mode copy。若 auto 无法识别，请列出可安装目标让我选择。安装完成后，新开一个会话，并提醒我说“帮我建立个人 AI 使用画像”开始首次建档。
+请帮我安装 Told You 技能（GitHub 地址：https://github.com/like11ey/told-you.git）。请先识别你当前运行的 Agent 类型与技能目录，将该仓库克隆到本地临时目录，再运行其中的 scripts/install_skill.py --target auto --mode copy 完成安装（若目标已存在请先问我是否加 --force 更新；若 auto 未识别请列出可选 Agent 让我选），最后运行 scripts/validate_skill.py 确认安装成功并提醒我新开对话输入 /told-you 开始使用。
 ```
 
-如果 Agent 无法访问本机仓库，先把它放到一个本地目录，再让 Agent 运行该目录下的安装脚本。目标已存在且非空时，安装器会拒绝覆盖；确认需要更新后再加 `--force`。
+安装完成后，**只需打 `/told-you`，剩下的交给它判断。**
 
-仓库同时提供 `commands/tell-you.md`。Claude Code 安装后会复制为 `~/.claude/commands/tell-you.md`，可直接使用 `/tell-you`；其他 Agent 可按自身命令文件约定映射同一入口。
-### 命令行快捷安装
+---
 
-在本仓库根目录运行：
+## 30 秒开始用
+
+### 1. 打开 Agent，输入 `/told-you`
+
+- 没有画像：自动启动「环境自探 + 轻量首次建档」。
+- 已有画像：先判断当前会话是否值得复盘、是否有规则可以毕业，再给出现状与推荐选项。
+- 也兼容 `/told you`。
+
+### 2. 直接说一句大白话
+
+你不需要记任何子命令。下面这些话都可以直接发：
+
+```text
+/told-you 我是零基础大学生，帮我看看该怎么用 AI 做作业
+/told-you 这个模型适合我吗？我需要想深一点还是快点给我答案
+/told-you 我的文件太乱了，帮我整理成能跨天继续的目录
+/told-you 这句话帮我改清楚：帮我做个复杂网络韧性分析
+/told-you 我准备就业，帮我做一个 90 天毕业去向规划
+```
+
+### 3. 让它长起来
+
+每次真实学习会话后，输入 `/told-you` 让它复盘。Told You 会更新五维习惯、个人规则与里程碑；稳定掌握的基础规则会自动建议「毕业」，退出跨 Agent 规则包，避免规则越积越多。
+
+---
+
+## 高清演示
+
+### 知识图谱：找到真正的卡点
+
+![知识图谱高亮与 Pearson 相关性](assets/demo-graph-highlight.png)
+
+点击任意习惯节点，查看它与模型选择、目录卫生、会话上下文和指令清晰度的一跳关联。复盘快照不足 3 次时显示先验结构传导；达到 3 次后展示实测 Pearson 相关性。
+
+### 模糊指令：改前 vs 改后
+
+![模糊指令红绿 Diff](assets/demo-prompt-diff.png)
+
+不背提示词公式，也能看懂「目标、材料、约束、验收」四个关键缺口。
+
+### 生长规则库：规则会毕业，画像不臃肿
+
+![生长规则与里程碑](assets/demo-growth-rules.png)
+
+规则卡、个人知识图谱与 `AGENTS.md` 导出实时联动；连续 3 次复盘稳定在 4 分以上的基础规则，会出现克制的「建议毕业」按钮。
+
+### 三赛道处方 × 模型与思考矩阵
+
+![三赛道与模型矩阵](assets/demo-tracks-matrix.png)
+
+本科作业讲题、PPT 与文字、学术科研各有处方；模型分档与思考深度按任务映射，不绑死单一厂商。
+
+### 三阶进化：从新手到方向推进
+
+![L1 到 L3 进化对比](assets/demo-evolution-compare.png)
+
+本科 L1 先看先验结构，研一 L2 用真实复盘验证相关性，毕业规划 L3 把目标拆成 30 / 60 / 90 天里程碑。
+
+![Dashboard 预览](assets/dashboard-preview.png)
+
+---
+
+## 进化闭环
+
+```mermaid
+flowchart LR
+    A[环境自探 + 轻量建档] --> B[日常对话蒸馏与复盘]
+    B --> C[证据分级 & 规则毕业]
+    C --> D[量化跃迁 L1 → L2 → L3]
+    D --> E[方向切换不归零]
+    E --> B
+    D --> F[孵化个人 Skill 或毕业去向规划]
+    F --> B
+```
+
+- **L1 → L2**：五维均分 ≥ 3.5 且无低于 3 分项，或至少 3 次复盘且至少有 2 条 `user_confirmed` 规则。
+- **L2 → L3**：至少 4 条活跃规则且出现重复工作流，开始孵化个人 Skill，或进入 `L3_launch` 毕业、求职、深造、考公规划。
+- **规则毕业**：某习惯最近连续 3 次 `habits_snapshot` 均 ≥ 4 分时，建议把对应基础规则标为 `graduated`，退出 `AGENTS.md` 导出。
+
+---
+
+## 真实 3 轮 Grill-Me 长什么样？
+
+<details>
+<summary>展开看一段零基础首次建档对话</summary>
+
+**第 1 轮：先看环境，再确认身份**
+
+> **Told You**：我在 Windows 的 `E:\Projects\english-paper`，根目录有 18 个文件，混放了 6 份 PDF、3 张截图和 2 个 Word 文档，还没有发现 `AGENTS.md`。你是本科生还是研究生？
+> A. 本科生（推荐）　B. 研一　C. 研二及以上
+
+**你**：本科生。
+
+**第 2 轮：只问当前最重要的一件事**
+
+> **Told You**：你最近最想先解决哪一个？
+> A. 写作业 / 讲题（推荐）　B. 做 PPT 与文字　C. 学术科研
+
+**你**：写作业。
+
+**第 3 轮：把模糊目标补成可验收任务**
+
+> **Told You**：这次作业最终要交什么？
+> A. 一份 1500 字课程论文（推荐）　B. 一次 10 分钟课堂展示　C. 其他
+
+**你**：1500 字课程论文。
+
+> **Told You**：已建立 L1 画像。下一步先按「原始材料 / 笔记 / 草稿 / 成品 / 导出」整理目录，并把你的题目、课程要求与已有材料补进一份结构化指令。需要我现在生成吗？
+
+</details>
+
+---
+
+## 日常只需这 4 句
+
+```text
+told-you 建档
+told-you 复盘
+told-you 改指令
+told-you 换方向
+```
+
+在 Claude Code 等支持斜杠命令的 Agent 中，统一入口是 `/told-you`（兼容 `/told you`）；其他 Agent 可以直接说上面 4 句话，或直接描述你的问题。
+
+---
+
+## 手动安装
+
+### Windows PowerShell
 
 ```powershell
+git clone https://github.com/like11ey/told-you.git
+cd told-you
 py -B scripts/install_skill.py --target auto --mode copy
-py -B scripts/install_skill.py --target claude --mode copy
-py -B scripts/install_skill.py --target antigravity --mode copy
-py -B scripts/install_skill.py --target cursor --mode copy --workspace "<workspace>"
-py -B scripts/install_skill.py --target codex --mode copy
-py -B scripts/install_skill.py --target pi --mode copy
-py -B scripts/install_skill.py --target workbuddy --mode copy
+py -B scripts/validate_skill.py
 ```
 
-`--target all` 可安装到所有支持的目标。复制模式会排除 `.git`、`__pycache__`、`user_profile.json`、`dashboard.html`、`*.pyc`、`*.local.json`、`.env*`、`*.pem`、`*.key`、`secrets*` 与 `credentials*`，不会把个人数据或密钥带进技能目录。
-
-Windows 需要安装后实时同步源码，可使用 Junction：
-
-```powershell
-py -B scripts/install_skill.py --target codex --mode junction
-```
-
-macOS / Linux 可使用符号链接：
+### macOS / Linux
 
 ```bash
-python3 -B scripts/install_skill.py --target codex --mode symlink
+git clone https://github.com/like11ey/told-you.git
+cd told-you
+python3 -B scripts/install_skill.py --target auto --mode copy
+python3 -B scripts/validate_skill.py
 ```
 
-macOS / Linux 快捷安装：
+如果 `--target auto` 没有识别到 Agent，安装器会列出可选目标。已经安装过时，请先确认是否加 `--force` 更新；安装器不会静默覆盖你的自定义命令文件。
 
-```bash
-python3 -B "<repo-path>/scripts/install_skill.py" --target auto --mode copy
-python3 -B "<repo-path>/scripts/install_skill.py" --target claude --mode copy
-python3 -B "<repo-path>/scripts/install_skill.py" --target antigravity --mode copy
-python3 -B "<repo-path>/scripts/install_skill.py" --target cursor --mode copy --workspace "<workspace>"
-python3 -B "<repo-path>/scripts/install_skill.py" --target codex --mode copy
-python3 -B "<repo-path>/scripts/install_skill.py" --target pi --mode copy
-python3 -B "<repo-path>/scripts/install_skill.py" --target workbuddy --mode copy
-```
+支持的 Agent：Claude Code、Antigravity、Cursor、Codex、pi、WorkBuddy。
 
-## 怎么在 Agent 里使用
+---
 
-安装完成后新开会话，让 Agent 重新加载 Skill。以下 6 句可直接复制。
+## 在线 Demo
 
-### 1. 首次建档
+无需安装，直接打开 **[Told You 在线体验](https://like11ey.github.io/told-you/)**：
 
-```text
-帮我建立个人 AI 使用画像。先探测当前环境，再沿决策树一次只问一组问题，每题附推荐答案。
-```
+- 本科 L1：`docs/demo/undergrad.html`
+- 研一 L2：`docs/demo/grad.html`
+- 毕业规划 L3：`docs/demo/career.html`
 
-### 2. 日常复盘与规则沉淀
+Demo 只包含公开示例数据，所有交互都在浏览器本地完成。
 
-```text
-复盘今天和 AI 的对话，更新 user_profile.json 与 dashboard.html；把反复出现的偏好或踩坑提炼成 learned_rules，并写入 habits_snapshot。达到晋级判据时评估 L1→L2→L3。
-```
+---
 
-### 3. 方向切换
+## 开发者与手动校验
 
-```text
-我接下来要从课程作业转向求职/考研/毕设/科研，请用 1–2 轮 Grill-Me 更新 active_focus 和 milestones。保留既有 habits_radar 与 learned_rules，不要归零。
-```
-
-### 4. 模糊指令改写
-
-```text
-帮我把这句模糊指令改写成可直接执行的结构化指令：〔粘贴原句〕。先补齐目标、材料、约束与验收，不替我编造事实。
-```
-
-### 5. 学情会话复盘
-
-```text
-复盘我刚才这段学习经历：先让我复述，再追问发生平台、所用 Agent、发生时间、卡点和下一步 owner。只按明确证据更新五维习惯，并把 learning_events、daily_reflections 与 milestones 写入画像。
-```
-
-### 6. 毕业去向规划
-
-```text
-帮我做毕业去向规划。先问我就业 / 考研考公 / 未定、目标行业、时间窗和现有材料；再生成 30/60/90 天里程碑，每项写清产出物、截止日与验收标准。不要替我做决定。
-```
-
-科研请求会优先检索真实来源并附 URL；不能联网时明确标注离线学科基线，不编造论文或 DOI。
-
-
-Claude Code 中也可直接输入 `/tell-you`，命令入口会按当前意图加载对应状态机。
-## dashboard.html 双向玩法
-
-渲染后的页面不是静态报告：
-
-- **知识图谱**：点击或悬停方向、五维习惯、个人规则、Agent 与环境卡点，查看一跳关联路径和高杠杆建议。
-- **相关性分析**：至少 3 次复盘快照后显示实测 Pearson 相关系数与样本数；不足时显示先验结构传导。
-- **生长面板**：新增个人规则、切换 `active` / `paused` / `graduated` 状态，图谱与规则包实时更新。
-- **画像编辑**：微调专业、方向、常用 Agent 与五维习惯自评。
-- **导出与复制**：下载 `user_profile.json`，复制 `AGENTS.md` / `CLAUDE.md` / `.cursorrules`、Win/Mac 建目录命令与 3 行跨天交接单。
-- **安全复制降级**：剪贴板不可用时会尝试离屏文本框，仍失败则展开文本供手动 Ctrl+C。
-- **学情会话复盘**：一次记录一段真实经历，自动沉淀 `learning_events`、复盘快照与里程碑；不替用户编经历。
-- **毕业去向规划**：确认就业/考研考公/未定与材料后，生成 30/60/90 天里程碑模板；时间与优先级保持待确认。
-- **Claude 斜杠入口**：安装后使用 `/tell-you`；其他 Agent 可映射 `commands/tell-you.md`。
-- **本地会话导入**：`scripts/distill_conversation.py` 从 txt/json/jsonl 提取用户消息，生成学情简报与待确认事件；不会上传记录。
-
-## 环境
-
-- Python 3.9+，仅使用标准库；Windows 可直接运行 `py`。
-- 建议把 Skill 安装在 Agent 的技能目录，把 `user_profile.json` 与 `dashboard.html` 放在实际学习或项目工作区。
-- 个人画像与页面是用户数据，默认不提交版本库；跨 Agent 只分享经过确认的学习偏好，不附带密钥、令牌或完整聊天记录。
-
-## 手动渲染与校验
-
-`<skill-root>` 是本 Skill 所在目录，`<workspace>` 是用户工作区。模板始终相对脚本位置解析，因此可从任意当前目录运行。
-
-Windows：
+画像使用标准 JSON Schema，渲染器与安装器均为 Python 3.9+ 纯标准库实现。
 
 ```powershell
-py -B "<skill-root>/scripts/validate_skill.py"
+# Windows
 py -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
 ```
 
-macOS / Linux：
-
 ```bash
-python3 -B "<skill-root>/scripts/validate_skill.py"
+# macOS / Linux
 python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
 ```
 
-没有个人画像时，可先用示例预览：
+关键文件：
 
-```powershell
-py -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/undergrad_cs_profile.json" --out "<workspace>/preview_undergrad.html"
-py -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/grad_research_profile.json" --out "<workspace>/preview_grad.html"
-py -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/career_launch_profile.json" --out "<workspace>/preview_career.html"
-```
+- `schemas/profile.schema.json`：画像、规则、里程碑与毕业计划契约。
+- `scripts/render_dashboard.py`：校验画像并生成零 CDN 单文件 Dashboard。
+- `scripts/install_skill.py`：跨 Agent 安装，默认保留目标根目录用户数据。
+- `scripts/distill_conversation.py`：把本地会话提取成待确认学习简报，不直接改写画像。
+- `commands/told-you.md`：Claude Code `/told-you` 智能入口。
+- `docs/told-you-command.md`：跨 Agent 使用说明。
+- `references/review_playbook.md`：学情会话复盘的提问边界与证据规范。
+- `examples/career_launch_profile.json`：毕业规划 L3 的完整公开示例。
 
-macOS / Linux：
+安装器默认排除 `.env*`、`*.pem`、`*.key`、`secrets*`、`credentials*`，避免把本地密钥复制进 Agent 技能目录。
 
-```bash
-python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/undergrad_cs_profile.json" --out "<workspace>/preview_undergrad.html"
-python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/grad_research_profile.json" --out "<workspace>/preview_grad.html"
-python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<skill-root>/examples/career_launch_profile.json" --out "<workspace>/preview_career.html"
-```
+---
 
-渲染器在写入前严格校验画像；缺少必填字段、habits 分数非法或存在未知键时返回非 0，不生成坏页。安装器测试只使用临时 `--home` 与 `--workspace`，不会污染真实用户目录。
+<div align="center">
 
-导入本地会话并生成简报：
+**让 AI 成为你的学习教练，而不是另一个需要学习的工具。**
 
-```powershell
-py -B "<skill-root>/scripts/distill_conversation.py" --transcript "<workspace>/session.txt" --profile "<workspace>/user_profile.json" --date 2026-12-09 --out "<workspace>/learning_brief.md"
-```
+[GitHub](https://github.com/like11ey/told-you) · [在线 Demo](https://like11ey.github.io/told-you/) · [MIT License](LICENSE)
 
-macOS / Linux 将 `py` 换成 `python3`。脚本生成 `learning_brief.md` 与 `learning_event_draft.json`，不会修改画像；用户确认平台、Agent、截止日与证据后，再由宿主 Agent 合并。正式写入前请核对 `docs/tell-you-command.md` 与 `references/review_playbook.md` 的隐私和证据边界。
+</div>

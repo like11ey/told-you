@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import subprocess
+import struct
 import sys
 import tempfile
 from pathlib import Path
@@ -58,7 +59,7 @@ def parse_frontmatter(text: str) -> dict[str, str]:
 def validate_skill_md() -> None:
     path = ROOT / "SKILL.md"
     text = path.read_text(encoding="utf-8")
-    check(len(text.splitlines()) < 300, "SKILL.md must be fewer than 300 lines")
+    check(len(text.splitlines()) < 250, "SKILL.md must be fewer than 250 lines")
     check("\ufffd" not in text, "SKILL.md contains U+FFFD")
     meta = parse_frontmatter(text)
     check(meta.get("name") == "told-you", "SKILL.md name must be told-you")
@@ -87,6 +88,13 @@ def validate_skill_md() -> None:
         "离线学科基线",
         "scripts/render_dashboard.py",
         "dashboard.html",
+        "told-you 建档",
+        "told-you 复盘",
+        "told-you 改指令",
+        "told-you 换方向",
+        "L1 → L2",
+        "L2 → L3",
+        "规则毕业（Rule Hygiene）",
     ]:
         check(phrase in text, f"SKILL.md missing required guardrail: {phrase}")
 
@@ -116,7 +124,7 @@ def validate_references() -> None:
         check(phrase in tracks, f"tracks_student.md missing section: {phrase}")
 
     growth = (ROOT / "references" / "growth_playbook.md").read_text(encoding="utf-8")
-    for phrase in ["L1", "L2", "L3", "L3_launch", "方向切换", "learned_rules", "个人 Skill", "Pearson", "学情会话复盘", "毕业去向规划", "30/60/90"]:
+    for phrase in ["L1", "L2", "L3", "L3_launch", "方向切换", "learned_rules", "个人 Skill", "Pearson", "学情会话复盘", "毕业去向规划", "30/60/90", "晋级到 L2", "晋级到 L3", "Rule Hygiene", "连续 3 次", "graduated"]:
         check(phrase in growth, f"growth_playbook.md missing section: {phrase}")
 
 def validate_schema_and_examples() -> None:
@@ -149,7 +157,7 @@ def validate_schema_and_examples() -> None:
     check("acceptance" in launch_milestone.get("required", []), "launch_plan milestones must require acceptance")
     check("acceptance" in launch_milestone.get("properties", {}), "launch_plan milestones must define acceptance")
     check({"string", "null"} <= {item.get("type") for item in launch_milestone.get("properties", {}).get("due_date", {}).get("anyOf", [])}, "launch_plan due_date must allow null")
-    for name in ["undergrad_cs_profile.json", "grad_research_profile.json", "career_launch_profile.json"]:
+    for name in ["undergrad_cs_profile.json", "grad_l2_profile.json", "grad_research_profile.json", "career_launch_profile.json"]:
         path = ROOT / "examples" / name
         profile = load_json(path)
         check(isinstance(profile, dict), f"{name} must contain an object")
@@ -163,6 +171,9 @@ def validate_schema_and_examples() -> None:
 
     undergrad = load_json(ROOT / "examples" / "undergrad_cs_profile.json")
     grad = load_json(ROOT / "examples" / "grad_research_profile.json")
+    grad_l2 = load_json(ROOT / "examples" / "grad_l2_profile.json")
+    check(isinstance(grad_l2, dict) and grad_l2.get("maturity_level") == "L2_builder", "Grad L2 demo example must demonstrate L2_builder growth")
+    check(isinstance(grad_l2, dict) and "launch_plan" not in grad_l2, "Grad L2 demo example must not contain a launch plan")
     check(isinstance(undergrad, dict) and "maturity_level" not in undergrad, "Undergrad example must remain a v0.1.0 profile")
     check(isinstance(grad, dict) and grad.get("maturity_level") == "L3_launch", "Grad example must demonstrate L3_launch growth")
     if isinstance(grad, dict):
@@ -249,7 +260,7 @@ def validate_template() -> None:
     check('const snapshot = {...state.habits_radar};' in text, "Review form must keep habit scores unchanged")
     check('evidence_type:"user_confirmed"' in text, "Manual rules must use a schema-valid evidence_type")
     check('if (state.maturity_level === "L3_architect") state.maturity_level = "L3_launch";' in text, "Launch planning must not promote L2 users automatically")
-    for marker in ["实测相关性", "先验结构传导", "pearson", "learned_rules", "habits_snapshot", "learning_events", "launch_plan", "L3_launch", "launchDraft", "confirm-future", "日期已留待确认", "复盘记录或里程碑已达上限", "state.milestones.length < 30"]:
+    for marker in ["实测相关性", "先验结构传导", "pearson", "learned_rules", "habits_snapshot", "learning_events", "launch_plan", "L3_launch", "launchDraft", "confirm-future", "日期已留待确认", "复盘记录或里程碑已达上限", "state.milestones.length < 30", "habitReadyToGraduate", "建议毕业", "规则已毕业并移出跨 Agent 规则包"]:
         check(marker in text, f"Dashboard missing growth/correlation marker: {marker}")
     check('class="graph-mobile-hint"' in text and "窄屏可左右滑动查看完整图谱" in text, "Dashboard must include the narrow-screen graph hint")
 
@@ -409,10 +420,10 @@ def validate_xss() -> None:
 
 def validate_readme() -> None:
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    for phrase in ["一键让你的 AI Agent 自动安装", "install_skill.py", "首次建档", "日常复盘与规则沉淀", "方向切换", "模糊指令改写", "学情会话复盘", "毕业去向规划", "dashboard.html", "L1", "L3_launch", "知识图谱", "commands/tell-you.md", "/tell-you", "distill_conversation.py", "review_playbook.md", "career_launch_profile.json"]:
+    for phrase in ["一键让你的 AI Agent 自动安装", "install_skill.py", "首次建档", "日常复盘与规则沉淀", "方向切换", "模糊指令改写", "学情会话复盘", "毕业去向规划", "dashboard.html", "L1", "L3_launch", "知识图谱", "commands/told-you.md", "/told-you", "distill_conversation.py", "review_playbook.md", "career_launch_profile.json", "0 代码经验", "只需打 `/told-you`", "https://github.com/like11ey/told-you.git"]:
         check(phrase in text, f"README.md missing required usage content: {phrase}")
     check(not re.search(r"变更历史|修订记录|Changelog", text, re.I), "README.md must not contain a change history")
-    check('python3 -B "<repo-path>/scripts/install_skill.py"' in text, "README must include macOS/Linux installer commands")
+    check('python3 -B scripts/install_skill.py' in text, "README must include macOS/Linux installer commands")
     for pattern in [".env*", "*.pem", "*.key", "secrets*", "credentials*"]:
         check(pattern in text, f"README missing sensitive exclusion: {pattern}")
 
@@ -463,19 +474,20 @@ def validate_install_skill() -> None:
         forced = run("--target", "claude", "--force")
         check(forced.returncode == 0, f"Forced reinstall failed: {forced.stderr.strip()}")
         check(not list(installed.rglob("__pycache__")), "Installed skill must not contain __pycache__")
-        check((installed / "docs" / "tell-you-command.md").is_file(), "Installed skill must include command documentation")
+        check((installed / "docs" / "told-you-command.md").is_file(), "Installed skill must include command documentation")
+        check(not (installed / "docs" / "demo").exists(), "Installer must exclude docs/demo showcase HTML")
         check((installed / "templates" / "learning_brief.template.md").is_file(), "Installed skill must include the learning brief template")
         check((installed / "templates" / "launch_plan.template.md").is_file(), "Installed skill must include the launch plan template")
         check((installed / "references" / "review_playbook.md").is_file(), "Installed skill must include the review playbook")
-        command_file = home / ".claude" / "commands" / "tell-you.md"
-        check(command_file.is_file(), "Claude install must copy the /tell-you command entry")
+        command_file = home / ".claude" / "commands" / "told-you.md"
+        check(command_file.is_file(), "Claude install must copy the /told-you command entry")
         shutil.rmtree(installed)
         command_file.write_text("USER CUSTOM COMMAND\n", encoding="utf-8")
         preserved = run("--target", "claude")
         check(preserved.returncode == 0, f"Install with existing custom command failed: {preserved.stderr.strip()}")
-        check(command_file.read_text(encoding="utf-8") == "USER CUSTOM COMMAND\n", "Installer must preserve an existing /tell-you command without --force")
+        check(command_file.read_text(encoding="utf-8") == "USER CUSTOM COMMAND\n", "Installer must preserve an existing /told-you command without --force")
         replaced = run("--target", "claude", "--force")
-        check(replaced.returncode == 0 and command_file.read_text(encoding="utf-8") != "USER CUSTOM COMMAND\n", "--force must replace an existing /tell-you command")
+        check(replaced.returncode == 0 and command_file.read_text(encoding="utf-8") != "USER CUSTOM COMMAND\n", "--force must replace an existing /told-you command")
 
         sensitive_source = temp_path / "sensitive-source"
         (sensitive_source / "scripts").mkdir(parents=True)
@@ -540,20 +552,26 @@ def validate_install_skill() -> None:
         check((ROOT / "SKILL.md").is_file(), "Source repository must survive forced link rebuild")
 def validate_review_assets() -> None:
     required = [
+        ROOT / "commands" / "told-you.md",
         ROOT / "references" / "review_playbook.md",
-        ROOT / "docs" / "tell-you-command.md",
+        ROOT / "docs" / "told-you-command.md",
         ROOT / "templates" / "learning_brief.template.md",
         ROOT / "templates" / "launch_plan.template.md",
         ROOT / "scripts" / "distill_conversation.py",
     ]
     for path in required:
         check(path.is_file(), f"Missing v0.3 review asset: {path}")
-    if all(path.is_file() for path in required[:4]):
-        for path in required[:2]:
+    command = (ROOT / "commands" / "told-you.md").read_text(encoding="utf-8")
+    command_doc = (ROOT / "docs" / "told-you-command.md").read_text(encoding="utf-8")
+    for phrase in ["/told you", "裸输 `/told-you`", "自然语言", "首次建档", "规则可毕业"]:
+        check(phrase in command, f"commands/told-you.md missing smart-route phrase: {phrase}")
+        check(phrase in command_doc, f"docs/told-you-command.md missing smart-route phrase: {phrase}")
+    if all(path.is_file() for path in required[1:3]):
+        for path in required[1:3]:
             text = path.read_text(encoding="utf-8")
             check("## TOC" in "\n".join(text.splitlines()[:8]), f"{path.name} must start with a TOC")
             check("\ufffd" not in text, f"{path.name} contains U+FFFD")
-        playbook = required[0].read_text(encoding="utf-8")
+        playbook = required[1].read_text(encoding="utf-8")
         for phrase in ["收获", "卡点", "证据", "下一步", "复盘", "追问禁区", "无内容兜底", "脱敏", "learning_events"]:
             check(phrase in playbook, f"review_playbook.md missing section: {phrase}")
     script = ROOT / "scripts" / "distill_conversation.py"
@@ -621,6 +639,49 @@ def validate_review_assets() -> None:
 
 
 
+def validate_docs_demo() -> None:
+    index = ROOT / "docs" / "index.html"
+    demos = [ROOT / "docs" / "demo" / f"{name}.html" for name in ["undergrad", "grad", "career"]]
+    check(index.is_file(), "Missing docs/index.html")
+    for path in demos:
+        check(path.is_file(), f"Missing Pages demo: {path}")
+    for path in [index, *demos]:
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        check("\ufffd" not in text, f"{path.name} contains U+FFFD")
+        check(not re.search(r"(?:src|href)\s*=\s*['\"]https?://(?!github\.com/like11ey/told-you)", text, re.I), f"{path.name} must not load external CDN resources")
+        check("@import" not in text.lower(), f"{path.name} must not use CSS @import")
+        check("__PROFILE_JSON__" not in text, f"{path.name} must be fully rendered")
+    if index.is_file():
+        text = index.read_text(encoding="utf-8")
+        for phrase in ["0 代码经验", "./demo/undergrad.html", "./demo/grad.html", "./demo/career.html", "https://github.com/like11ey/told-you"]:
+            check(phrase in text, f"docs/index.html missing: {phrase}")
+    for path in demos:
+        if path.is_file():
+            check("const PROFILE =" in path.read_text(encoding="utf-8"), f"{path.name} must embed its public example profile")
+
+def validate_gallery_assets() -> None:
+    expected = {
+        "dashboard-preview.png": (1440, 900),
+        "demo-graph-highlight.png": (1488, 948),
+        "demo-prompt-diff.png": (1488, 948),
+        "demo-growth-rules.png": (1488, 948),
+        "demo-tracks-matrix.png": (1488, 948),
+        "demo-evolution-compare.png": (1488, 948),
+    }
+    for name, size in expected.items():
+        path = ROOT / "assets" / name
+        check(path.is_file(), f"Missing gallery asset: {name}")
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        check(data.startswith(b"\x89PNG\r\n\x1a\n"), f"{name} must be a valid PNG")
+        check(len(data) >= 24 and struct.unpack(">II", data[16:24]) == size, f"{name} must be {size[0]}x{size[1]}")
+        check(len(data) > 100_000, f"{name} must be a full-quality screenshot")
+
+
+
 def main() -> int:
     validate_skill_md()
     validate_references()
@@ -633,6 +694,8 @@ def main() -> int:
     validate_readme()
     validate_install_skill()
     validate_review_assets()
+    validate_docs_demo()
+    validate_gallery_assets()
     if ERRORS:
         print(f"FAILED: {len(ERRORS)} issue(s) across {CHECKS} checks")
         for error in ERRORS:
@@ -641,7 +704,7 @@ def main() -> int:
     print(f"OK: {CHECKS} checks passed")
     print("- SKILL.md frontmatter, line limit, and guardrails")
     print("- references TOC and required sections")
-    print("- profile schema and both examples")
+    print("- profile schema and all public examples")
     print("- trigger/behavior eval structure")
     print("- dashboard template interactions and no external CDN")
     print("- Told You naming and no legacy brand residue")
@@ -652,6 +715,6 @@ def main() -> int:
     print("- knowledge graph, review, graduation planning, and safe DOM rendering")
     print("- README one-click install and isolated installer safety tests")
     print("- review playbook, command docs, templates, and deterministic conversation import")
-
+    print("- Pages landing/demos and five validated gallery assets")
 if __name__ == "__main__":
     raise SystemExit(main())

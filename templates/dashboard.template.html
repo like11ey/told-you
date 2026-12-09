@@ -288,7 +288,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     </section>
 
     <section class="view" id="view-review">
-      <div class="section-head"><div><h2>学情会话复盘舱</h2><p>一次只记一条真实学习事件：收获、卡点、证据与下一步。保存后同步画像、图谱和规则包。</p></div><span class="pill">/tell-you</span></div>
+      <div class="section-head"><div><h2>学情会话复盘舱</h2><p>一次只记一条真实学习事件：收获、卡点、证据与下一步。保存后同步画像、图谱和规则包。</p></div><span class="pill">/told-you</span></div>
       <div class="review-grid">
         <article class="bento card">
           <form id="review-form" class="review-form">
@@ -873,6 +873,12 @@ function confirmFuture() {
   setDirty(); renderHeader(); renderKnowledgeGraph(); renderGrowth(); renderFuture(); toast(milestoneAdded ? "毕业计划已写入画像；导出 JSON 后落盘" : "毕业计划已写入；里程碑已满，未追加晋级记录");
 }
 
+function habitReadyToGraduate(rule) {
+  if (rule.status !== "active") return false;
+  const recent = state.daily_reflections.filter((item) => item.habits_snapshot).slice(-3);
+  return recent.length === 3 && recent.every((item) => Number(item.habits_snapshot[rule.habit_target]) >= 4);
+}
+
 function renderGrowth() {
   const ruleHost = $("rule-list");
   ruleHost.replaceChildren();
@@ -883,9 +889,18 @@ function renderGrowth() {
       rule.status = status.value;
       setDirty(); renderGrowth(); renderKnowledgeGraph(); toast("规则状态已更新；导出后生效");
     });
+    const actions = [el("span", {class:"pill", text:rule.status}), status];
+    if (habitReadyToGraduate(rule)) {
+      const graduate = el("button", {class:"btn", type:"button", text:"建议毕业"});
+      graduate.addEventListener("click", () => {
+        rule.status = "graduated";
+        setDirty(); renderGrowth(); renderKnowledgeGraph(); toast("规则已毕业并移出跨 Agent 规则包；导出后生效");
+      });
+      actions.splice(1, 0, graduate);
+    }
     ruleHost.append(el("div", {class:"rule-row"}, [
       el("div", {}, [el("strong", {text:rule.rule}), el("p", {text:`${HABIT_LABELS[rule.habit_target] || rule.habit_target} · ${rule.source_evidence} · ${rule.added_at}`})]),
-      el("span", {class:"pill", text:rule.status}), status
+      ...actions
     ]));
   }
   const target = $("new-rule-target");

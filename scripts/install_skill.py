@@ -39,6 +39,8 @@ TARGETS = ("auto", *INSTALL_TARGETS, "all")
 
 def ignore_names(_directory: str, names: list[str]) -> set[str]:
     ignored = {name for name in names if name in EXCLUDE_NAMES}
+    if Path(_directory).name == "docs" and "demo" in names:
+        ignored.add("demo")
     ignored.update(
         name for name in names if any(fnmatch.fnmatch(name, pattern) for pattern in EXCLUDE_GLOBS)
     )
@@ -189,18 +191,18 @@ def main(argv: Iterable[str] | None = None) -> int:
             print(f"install_skill: {exc}", file=sys.stderr)
             return 1
         print(f"Installed {SKILL_NAME} for {target}: {destination}")
-        if target == "claude" and (source / "commands" / "tell-you.md").is_file():
+        if target == "claude" and (source / "commands" / "told-you.md").is_file():
             command_dir = home / ".claude" / "commands"
-            command_file = command_dir / "tell-you.md"
+            command_file = command_dir / "told-you.md"
             try:
                 command_dir.mkdir(parents=True, exist_ok=True)
                 if command_file.exists() and not args.force:
                     print(f"Preserved existing command: {command_file} (use --force to replace)", file=sys.stderr)
                 else:
-                    shutil.copy2(source / "commands" / "tell-you.md", command_file)
-                    print(f"Installed /tell-you command: {command_file}")
+                    shutil.copy2(source / "commands" / "told-you.md", command_file)
+                    print(f"Installed /told-you command: {command_file}")
             except OSError as exc:
-                print(f"install_skill: failed to install /tell-you command: {exc}", file=sys.stderr)
+                print(f"install_skill: failed to install /told-you command: {exc}", file=sys.stderr)
                 return 1
 
 
