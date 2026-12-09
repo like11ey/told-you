@@ -27,7 +27,7 @@
     },
     "stage": {
       "type": "string",
-      "enum": ["undergrad", "master", "phd"]
+      "enum": ["undergrad", "master", "phd", "professional", "self_learner"]
     },
     "major": {
       "type": "string",
@@ -271,7 +271,7 @@
             "properties": {
               "action": { "type": "string", "minLength": 1, "maxLength": 500 },
               "owner": { "type": "string", "minLength": 1, "maxLength": 80 },
-              "due_date": { "type": "string", "format": "date" },
+              "due_date": { "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }] },
               "status": { "type": "string", "enum": ["pending", "done"] }
             }
           }
@@ -339,7 +339,12 @@
       "properties": {
         "primary_track": {
           "type": "string",
-          "enum": ["homework", "ppt_writing", "research"]
+          "enum": ["homework", "ppt_writing", "research", "learning", "writing", "building", "career", "workflow"]
+        },
+        "active_pack": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
         },
         "focus_habits": {
           "type": "array",

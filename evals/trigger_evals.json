@@ -1,6 +1,6 @@
 {
   "skill_name": "told-you",
-  "description": "正负例触发测试：验证 Skill 在学生 AI 使用教练意图下触发，在普通单步任务或无关请求下不触发。",
+  "description": "正负例触发测试：验证 Skill 在零基础用户、学生或职场人寻求 AI 使用教练与任务护航时触发，在普通单步机械任务下不触发。",
   "evals": [
     {
       "id": "trigger-01",
@@ -84,7 +84,7 @@
       "id": "trigger-14",
       "prompt": "给我生成一份给老板看的项目周报模板。",
       "should_trigger": false,
-      "reason": "通用周报模板，不是学习画像、模型选择或会话治理。"
+      "reason": "普通单步周报模板生成，未请求提问教练、纠偏复盘或会话治理。"
     },
     {
       "id": "trigger-15",
@@ -145,6 +145,18 @@
       "prompt": "我的目录里正好有 active_handoff.md，请把这个函数名从 data 改成 records。",
       "should_trigger": false,
       "reason": "普通单步代码修改不应因为存在交接单而触发教练。"
+    },
+    {
+      "id": "trigger-25",
+      "prompt": "AI 帮我写的周报太水了，还老自己编数字，教我怎么把要求说清楚再重写。",
+      "should_trigger": true,
+      "reason": "职场零基础痛点口语表达，应直接进入 copilot 先赢第一仗并改写指令。"
+    },
+    {
+      "id": "trigger-26",
+      "prompt": "我零代码想用 AI 做一个整理 Excel 报表的自动化小工具，不知道怎么开始。",
+      "should_trigger": true,
+      "reason": "零代码真实任务求助，应触发先赢第一仗并挂载 coding-and-building 能力包。"
     }
   ]
 }

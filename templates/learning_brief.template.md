@@ -1,4 +1,4 @@
-# Told You 学情会话简报（{{date}}）
+# Told You 会话复盘简报（{{date}}）
 
 - 阶段：{{maturity_level}}
 - 当前方向：{{active_focus}}
@@ -19,6 +19,10 @@
 ## 下一步候选
 
 {{next_steps}}
+
+## 待确认的避坑规则候选（confidence: 0.3）
+
+{{candidate_rules}}
 
 ## 教练确认问题
 

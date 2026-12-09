@@ -39,7 +39,7 @@
     },
     {
       "id": "rule-experiment-handoff",
-      "rule": "每次实验结束前保存配置、随机种子、运行命令和 3 行交接单。",
+      "rule": "每次实验结束前保存配置、随机种子、运行命令和 active_handoff.md 交接单。",
       "habit_target": "session_context",
       "source_evidence": "跨天实验曾因缺少交接而重复确认参数。",
       "evidence_type": "coach_inferred",
@@ -91,7 +91,7 @@
     {
       "id": "session-gap",
       "title": "跨天实验需要交接",
-      "detail": "最近一次实验跨天后重新确认参数；优先补齐 3 行交接单。",
+      "detail": "最近一次实验跨天后重新确认参数；优先补齐 active_handoff.md 交接单。",
       "severity": "warn"
     }
   ],
@@ -143,7 +143,7 @@
         "prompt_clarity": 3
       },
       "changes": {"model_selection": 1, "session_context": 1},
-      "next_step": "每次结束实验前写 3 行交接单，并固定随机种子与配置文件路径。"
+      "next_step": "每次结束实验前写 active_handoff.md 交接单，并固定随机种子与配置文件路径。"
     },
     {
       "date": "2026-12-07",
@@ -188,7 +188,7 @@
       "takeaways": ["一会话一目标能减少上下文污染", "科研建议需要真实 URL 与离线标记"],
       "blocks": ["跨天实验仍会重复确认参数"],
       "evidence": ["四个独立会话目录", "三条已核实来源"],
-      "next_step": {"action": "保存配置、随机种子和 3 行交接单", "owner": "我", "due_date": "2026-12-08", "status": "done"}
+      "next_step": {"action": "保存配置、随机种子和 active_handoff.md 交接单", "owner": "我", "due_date": "2026-12-08", "status": "done"}
     },
     {
       "date": "2026-12-08",
@@ -247,7 +247,7 @@
     "focus_habits": ["session_context", "model_selection"],
     "next_actions": [
       "科研建议逐条附真实 URL；不能联网时明确标记离线学科基线。",
-      "实验结束前保存配置、随机种子、运行命令和 3 行交接单。",
+      "实验结束前保存配置、随机种子、运行命令和 active_handoff.md 交接单。",
       "任何‘是否有人做过’的判断都限定检索范围，不把未检索到等同于不存在。"
     ],
     "directory_plan": [

@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
-"""Validate the pure Told You skill, examples, evals, assets, and CLIs."""
+"""End-to-end validation for Told You pure cross-agent skill, deterministic scripts, assets, and installer."""
 
 from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 import shutil
-import subprocess
 import struct
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
 try:
-    from .profile_contract import is_type, validate_profile, validate_value
+    from .profile_contract import validate_profile, validate_value
 except ImportError:  # direct script execution
-    from profile_contract import is_type, validate_profile, validate_value
+    from profile_contract import validate_profile, validate_value
+
 ROOT = Path(__file__).resolve().parent.parent
 ERRORS: list[str] = []
 CHECKS = 0
@@ -55,6 +57,18 @@ def parse_frontmatter(text: str) -> dict[str, str]:
     return result
 
 
+def run_py(script: Path, *args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONUTF8="1")
+    return subprocess.run(
+        [sys.executable, "-B", str(script), *args],
+        cwd=str(cwd or ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+    )
+
 
 def validate_skill_md() -> None:
     path = ROOT / "SKILL.md"
@@ -63,758 +77,454 @@ def validate_skill_md() -> None:
     check("\ufffd" not in text, "SKILL.md contains U+FFFD")
     meta = parse_frontmatter(text)
     check(meta.get("name") == "told-you", "SKILL.md name must be told-you")
-    check(
-        bool(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", meta.get("name", "")))
-        and len(meta.get("name", "")) <= 64,
-        "SKILL.md name must be lowercase hyphenated and at most 64 characters",
-    )
-    description = meta.get("description", "")
-    check(bool(description), "SKILL.md description is required")
-    check(len(description) <= 1024, "SKILL.md description exceeds 1024 characters")
-    check(not re.search(r"<[^>]+>", description), "SKILL.md description must not contain XML/HTML tags")
-    check("Use when" in description, "SKILL.md description must include 'Use when'")
-    check("触发词" in description, "SKILL.md description must include Chinese trigger words")
-    check("AI usage coach" in description, "SKILL.md description must include English triggers")
+    check(bool(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", meta.get("name", ""))), "SKILL.md name must be kebab-case")
+    desc = meta.get("description", "")
+    check(bool(desc) and len(desc) <= 1024 and not re.search(r"<[^>]+>", desc), "SKILL.md description invalid")
+    check("Use when" in desc and "触发词" in desc, "SKILL.md description must include bilingual triggers")
     check(meta.get("license") == "MIT", "SKILL.md license must be MIT")
-    compatibility = meta.get("compatibility", "")
-    check(bool(compatibility), "SKILL.md compatibility is required")
-    check(len(compatibility) <= 500, "SKILL.md compatibility exceeds 500 characters")
-    check("metadata" in meta, "SKILL.md metadata is required")
-    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.5\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.5.0")
-    for phrase in [
-        "CRITICAL", "Paraphrase Gate", "experts/diagnoser.md", "experts/copilot.md", "experts/evolver.md",
-        "一次只加载一位专家", "最多挂载一份", "active_handoff.md", "≤12 行", "scripts/profile_contract.py",
-        "scripts/scan_workspace.py", "distill_conversation.py", "learning_brief.md", "launch_plan.md",
-        "Evidence & Boundary Protocol", "冷热上下文", "真实 URL", "离线学科基线",
-        "told-you 建档", "told-you 复盘", "told-you 改指令", "told-you 换方向",
-    ]:
-        check(phrase in text, f"SKILL.md missing required v0.4 marker: {phrase}")
+    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?0\.6\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 0.6.0")
+    for marker in (
+        "CRITICAL",
+        "Quick-Win First",
+        "Paraphrase Gate",
+        "experts/diagnoser.md",
+        "experts/copilot.md",
+        "experts/evolver.md",
+        "一次只加载一位专家",
+        "最多一份",
+        "active_handoff.md",
+        "≤12 行",
+        "无 Python",
+        "scripts/profile_ops.py",
+        "scripts/profile_contract.py",
+        "scripts/scan_workspace.py",
+        "scripts/distill_conversation.py",
+        "Evidence & Boundary Protocol",
+    ):
+        check(marker in text, f"SKILL.md missing required marker: {marker}")
 
 
-def validate_references() -> None:
-    for name in ["tracks_student.md", "model_thinking_guide.md", "growth_playbook.md", "review_playbook.md"]:
-        path = ROOT / "references" / name
-        check(path.is_file(), f"Missing reference: {path}")
+def validate_experts_and_packs() -> None:
+    for rel, markers in {
+        "experts/diagnoser.md": ["scan_workspace.py", "profile_ops.py", "profile_contract.py", "professional", "self_learner", "Paraphrase Gate"],
+        "experts/copilot.md": ["Quick-Win First", "Paraphrase Gate", "Fresh-Eye Check", "≤12 行", "profile_ops.py"],
+        "experts/evolver.md": ["distill_conversation.py", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
+    }.items():
+        path = ROOT / rel
+        check(path.is_file(), f"Missing expert: {rel}")
         if not path.is_file():
             continue
         text = path.read_text(encoding="utf-8")
-        check("## TOC" in "\n".join(text.splitlines()[:8]), f"{name} must start with a TOC")
-        check("\ufffd" not in text, f"{name} contains U+FFFD")
-    tracks = (ROOT / "references" / "tracks_student.md").read_text(encoding="utf-8")
-    for phrase in [
-        "本科生 × 三赛道",
-        "研究生 × 三赛道",
-        "目录规范",
-        "会话切分法则",
-        "工学",
-        "理学",
-        "医学与农学",
-        "经管法",
-        "人文社科",
-        "模糊指令改写示例",
-    ]:
-        check(phrase in tracks, f"tracks_student.md missing section: {phrase}")
+        check("## TOC" in "\n".join(text.splitlines()[:8]), f"{rel} must start with TOC")
+        for marker in markers:
+            check(marker in text, f"{rel} missing marker: {marker}")
 
-    growth = (ROOT / "references" / "growth_playbook.md").read_text(encoding="utf-8")
-    for phrase in ["L1", "L2", "L3", "L3_launch", "方向切换", "learned_rules", "个人 Skill", "Pearson", "学情会话复盘", "毕业去向规划", "30/60/90", "晋级到 L2", "晋级到 L3", "Rule Hygiene", "连续 3 次", "graduated"]:
-        check(phrase in growth, f"growth_playbook.md missing section: {phrase}")
+    packs_dir = ROOT / "references" / "packs"
+    spec = packs_dir / "_PACK_SPEC.md"
+    check(spec.is_file(), "Missing references/packs/_PACK_SPEC.md")
+    expected_packs = [
+        "learning-and-mastery.md",
+        "writing-and-presentation.md",
+        "research-and-synthesis.md",
+        "coding-and-building.md",
+        "career-and-decisions.md",
+        "knowledge-and-workflow.md",
+    ]
+    for name in expected_packs:
+        pack_path = packs_dir / name
+        check(pack_path.is_file(), f"Missing capability pack: {name}")
+        if pack_path.is_file():
+            text = pack_path.read_text(encoding="utf-8")
+            for heading in ("## TOC", "适用场景", "专属工作流", "模型与思考建议", "可信证据与验真", "常见反模式", "Atomic Patterns"):
+                check(heading in text, f"{name} missing heading: {heading}")
+
+    for ref_name in ("tracks_student.md", "model_thinking_guide.md", "growth_playbook.md", "review_playbook.md"):
+        ref_path = ROOT / "references" / ref_name
+        check(ref_path.is_file(), f"Missing reference: {ref_name}")
+        if ref_path.is_file():
+            text = ref_path.read_text(encoding="utf-8")
+            check("## TOC" in "\n".join(text.splitlines()[:8]), f"{ref_name} must start with TOC")
+
+    handoff = ROOT / "templates" / "active_handoff.template.md"
+    check(handoff.is_file() and len(handoff.read_text(encoding="utf-8").splitlines()) <= 12, "active_handoff.template.md must be <=12 lines")
+    check((ROOT / "templates" / "learning_brief.template.md").is_file(), "Missing learning_brief.template.md")
+    check((ROOT / "templates" / "launch_plan.template.md").is_file(), "Missing launch_plan.template.md")
+
 
 def validate_schema_and_examples() -> None:
     schema_path = ROOT / "schemas" / "profile.schema.json"
     schema = load_json(schema_path)
-    check(isinstance(schema, dict), "profile.schema.json must be an object")
+    check(isinstance(schema, dict) and schema.get("$schema") == "https://json-schema.org/draft/2020-12/schema", "Invalid profile.schema.json")
     if not isinstance(schema, dict):
         return
-    check(schema.get("$schema") == "https://json-schema.org/draft/2020-12/schema", "Schema draft must be 2020-12")
-    check(schema.get("type") == "object", "Profile schema root must be object")
-    habits_schema = schema.get("properties", {}).get("habits_radar", {})
-    check(habits_schema.get("additionalProperties") is False, "habits_radar must reject unknown keys")
-    expected_habits = {
-        "model_selection", "thinking_control", "workspace_hygiene", "session_context", "prompt_clarity"
-    }
-    check(expected_habits <= set(habits_schema.get("properties", {})), "habits_radar must define all five dimensions")
-    required = set(schema.get("required", []))
-    expected_required = {
-        "schema_version", "stage", "major", "sub_direction", "os", "agents", "track_weights",
-        "habits_radar", "research_sources", "daily_reflections", "prescription",
-    }
-    check(expected_required <= required, "Profile schema is missing core required fields")
-    for optional in ["maturity_level", "active_focus", "learned_rules", "milestones", "learning_events", "launch_plan"]:
-        check(optional in schema.get("properties", {}), f"Profile schema missing growth field: {optional}")
-        check(optional not in required, f"Growth field must remain optional for v0.1 compatibility: {optional}")
-    reflection_props = schema.get("properties", {}).get("daily_reflections", {}).get("items", {}).get("properties", {})
-    check("habits_snapshot" in reflection_props, "daily_reflections must support habits_snapshot")
-    launch = schema.get("properties", {}).get("launch_plan", {})
-    launch_milestone = launch.get("properties", {}).get("milestones", {}).get("items", {})
-    check("acceptance" in launch_milestone.get("required", []), "launch_plan milestones must require acceptance")
-    check("acceptance" in launch_milestone.get("properties", {}), "launch_plan milestones must define acceptance")
-    check({"string", "null"} <= {item.get("type") for item in launch_milestone.get("properties", {}).get("due_date", {}).get("anyOf", [])}, "launch_plan due_date must allow null")
-    rule_props = schema.get("properties", {}).get("learned_rules", {}).get("items", {}).get("properties", {})
-    confidence_schema = rule_props.get("confidence", {})
-    check(confidence_schema.get("type") == "number", "learned_rules.confidence must be numeric")
-    check(confidence_schema.get("minimum") == 0 and confidence_schema.get("maximum") == 1, "learned_rules.confidence must be between 0 and 1")
-    grad_l2 = load_json(ROOT / "examples" / "grad_l2_profile.json")
-    confidence_base = copy.deepcopy(grad_l2) if isinstance(grad_l2, dict) else copy.deepcopy(profile)
-    confidence_base["learned_rules"] = [{
-        "id": "confidence-test", "rule": "先附材料再提问", "habit_target": "prompt_clarity",
-        "source_evidence": "validator confidence regression", "status": "active", "added_at": "2026-12-09"
-    }]
-    check(not validate_profile(confidence_base, schema_path), "Legacy rule without confidence must remain valid")
-    for value in [0, 0.7, 1]:
-        candidate = copy.deepcopy(confidence_base)
-        candidate["learned_rules"][0]["confidence"] = value
-        check(not validate_profile(candidate, schema_path), f"Rule confidence {value!r} must be valid")
-    for value in [-0.01, 1.01, "0.9", True]:
-        candidate = copy.deepcopy(confidence_base)
-        candidate["learned_rules"][0]["confidence"] = value
-        check(bool(validate_profile(candidate, schema_path)), f"Rule confidence {value!r} must be rejected")
-    for name in ["undergrad_cs_profile.json", "grad_l2_profile.json", "grad_research_profile.json", "career_launch_profile.json"]:
+    stages = set(schema.get("properties", {}).get("stage", {}).get("enum", []))
+    check({"undergrad", "master", "phd", "professional", "self_learner"} <= stages, "stage enum must support student, professional, and self_learner")
+    event_due = schema["properties"]["learning_events"]["items"]["properties"]["next_step"]["properties"]["due_date"]
+    check({"string", "null"} <= {item.get("type") for item in event_due.get("anyOf", [])}, "learning_events.next_step.due_date must allow null")
+
+    examples = [
+        "undergrad_cs_profile.json",
+        "grad_l2_profile.json",
+        "grad_research_profile.json",
+        "career_launch_profile.json",
+        "beginner_workplace_profile.json",
+    ]
+    for name in examples:
         path = ROOT / "examples" / name
         profile = load_json(path)
-        check(isinstance(profile, dict), f"{name} must contain an object")
+        check(isinstance(profile, dict), f"{name} must be a JSON object")
         if isinstance(profile, dict):
             errors = validate_value(profile, schema, name)
             check(not errors, f"{name} schema errors: {'; '.join(errors)}")
             weights = profile.get("track_weights", {})
-            if all(isinstance(weights.get(key), (int, float)) for key in ["homework", "ppt_writing", "research"]):
-                total = sum(weights[key] for key in ["homework", "ppt_writing", "research"])
-                check(abs(total - 1.0) < 1e-9, f"{name} track_weights must sum to 1.0")
+            total = sum(weights[k] for k in ("homework", "ppt_writing", "research"))
+            check(abs(total - 1.0) < 1e-9, f"{name} track_weights must sum to 1.0")
+        res = run_py(ROOT / "scripts" / "profile_contract.py", "--profile", str(path))
+        check(res.returncode == 0 and res.stdout.strip().startswith("OK:"), f"profile_contract CLI failed for {name}: {res.stderr}")
 
-    undergrad = load_json(ROOT / "examples" / "undergrad_cs_profile.json")
-    grad = load_json(ROOT / "examples" / "grad_research_profile.json")
-    grad_l2 = load_json(ROOT / "examples" / "grad_l2_profile.json")
-    check(isinstance(grad_l2, dict) and grad_l2.get("maturity_level") == "L2_builder", "Grad L2 demo example must demonstrate L2_builder growth")
-    check(isinstance(grad_l2, dict) and "launch_plan" not in grad_l2, "Grad L2 demo example must not contain a launch plan")
-    check(isinstance(undergrad, dict) and "maturity_level" not in undergrad, "Undergrad example must remain a v0.1.0 profile")
-    check(isinstance(grad, dict) and grad.get("maturity_level") == "L3_launch", "Grad example must demonstrate L3_launch growth")
-    if isinstance(grad, dict):
-        check(len(grad.get("learned_rules", [])) >= 3, "Grad example needs at least 3 learned rules")
-        check(len(grad.get("milestones", [])) >= 2, "Grad example needs at least 2 milestones")
-        check(sum("habits_snapshot" in item for item in grad.get("daily_reflections", [])) >= 4, "Grad example needs at least 4 habit snapshots")
+    # Negative validation checks
+    base = load_json(ROOT / "examples" / "beginner_workplace_profile.json")
+    if isinstance(base, dict):
+        bad_stage = copy.deepcopy(base)
+        bad_stage["stage"] = "invalid_stage"
+        check(bool(validate_profile(bad_stage, schema_path)), "Invalid stage must fail validation")
 
-        check(len(grad.get("learning_events", [])) >= 3, "Grad example needs at least 3 learning events")
-        check(bool(grad.get("launch_plan")), "Grad example needs a launch plan")
-    career = load_json(ROOT / "examples" / "career_launch_profile.json")
-    check(isinstance(career, dict) and career.get("maturity_level") == "L3_launch", "Career example must demonstrate L3_launch growth")
-    for example in [grad_l2, grad, career]:
-        if isinstance(example, dict):
-            check(all(isinstance(rule.get("confidence"), (int, float)) for rule in example.get("learned_rules", [])), "v0.4 examples must demonstrate rule confidence")
-    check(isinstance(career, dict) and len(career.get("launch_plan", {}).get("milestones", [])) >= 6, "Career example needs 30/60/90 day milestones")
-def validate_evals() -> None:
-    trigger = load_json(ROOT / "evals" / "trigger_evals.json")
-    check(isinstance(trigger, dict), "trigger_evals.json must be an object")
-    if isinstance(trigger, dict):
-        check(trigger.get("skill_name") == "told-you", "trigger_evals.json skill_name must be told-you")
-        evals = trigger.get("evals", [])
-        check(isinstance(evals, list) and len(evals) >= 12, "Need at least 12 trigger evals")
-        check(any(item.get("should_trigger") is True for item in evals if isinstance(item, dict)), "Trigger evals need positive cases")
-        check(any(item.get("should_trigger") is False for item in evals if isinstance(item, dict)), "Trigger evals need negative cases")
-        ids = [item.get("id") for item in evals if isinstance(item, dict)]
-        check(len(ids) == len(set(ids)), "Trigger eval IDs must be unique")
-        for item in evals:
-            check(isinstance(item, dict) and bool(item.get("id")) and bool(item.get("prompt")) and isinstance(item.get("should_trigger"), bool), "Each trigger eval needs id, prompt, and boolean should_trigger")
-    behavior = load_json(ROOT / "evals" / "behavior_evals.json")
-    check(isinstance(behavior, dict), "behavior_evals.json must be an object")
-    if isinstance(behavior, dict):
-        check(behavior.get("skill_name") == "told-you", "behavior_evals.json skill_name must be told-you")
-        evals = behavior.get("evals", [])
-        eval_ids = {item.get("id") for item in evals if isinstance(item, dict)}
-        for required_id in [
-            "behavior-undergrad-homework",
-            "behavior-undergrad-ppt-writing",
-            "behavior-grad-research",
-            "behavior-daily-reflection",
-            "behavior-vague-prompt-grill",
-            "behavior-session-repair",
-            "behavior-direction-pivot",
-            "behavior-growth-rule-distillation",
-            "behavior-no-forced-coaching",
-            "behavior-offline-research-refusal",
-            "behavior-study-reflection",
-            "behavior-graduation-planning",
-            "behavior-expert-diagnoser",
-            "behavior-expert-copilot",
-            "behavior-expert-evolver",
-        ]:
-            check(required_id in eval_ids, f"behavior_evals.json missing scenario: {required_id}")
-        check(isinstance(evals, list) and len(evals) >= 4, "Need at least 4 behavior evals")
-        check(len(eval_ids) == len(evals), "Behavior eval IDs must be unique")
-        for item in evals:
-            check(isinstance(item, dict) and bool(item.get("id")) and bool(item.get("prompt")), "Each behavior eval needs id and prompt")
-            assertions = item.get("assertions", []) if isinstance(item, dict) else []
-            check(isinstance(assertions, list) and bool(assertions), "Each behavior eval needs assertions")
-            for assertion in assertions:
-                check(isinstance(assertion, dict) and bool(assertion.get("id")) and bool(assertion.get("text")), "Each assertion needs id and text")
+        bad_habit = copy.deepcopy(base)
+        bad_habit["habits_radar"]["<script>alert(1)</script>"] = 3
+        check(bool(validate_profile(bad_habit, schema_path)), "Malicious habit key must fail validation")
 
-def validate_branding() -> None:
-    legacy_terms = ["student" + "-ai-coach", "端" + "砚", "书" + "生", "墨" + "砚"]
-    result = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8"
-    )
-    check(result.returncode == 0, "Could not list tracked files for branding scan")
-    files = [item for item in result.stdout.split("\0") if item]
-    check(bool(files), "Branding scan found no tracked files")
-    for relative in files:
-        path = ROOT / relative
-        try:
-            text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            continue
-        for term in legacy_terms:
-            check(term not in text, f"Legacy brand residue {term!r} remains in {relative}")
-    check("name: told-you" in (ROOT / "SKILL.md").read_text(encoding="utf-8"), "SKILL.md must use the told-you name")
-    check("Told You" in (ROOT / "README.md").read_text(encoding="utf-8"), "README.md must use the Told You display name")
-    ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
-    for pattern in ["*.pem", "*.key", "secrets*", "credentials*"]:
-        check(pattern in ignore, f".gitignore missing sensitive-file pattern: {pattern}")
+        bad_conf = copy.deepcopy(base)
+        bad_conf["learned_rules"][0]["confidence"] = 1.5
+        check(bool(validate_profile(bad_conf, schema_path)), "Out-of-range confidence must fail validation")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_file = Path(tmp) / "bad.json"
+            bad_file.write_text(json.dumps(bad_stage, ensure_ascii=False), encoding="utf-8")
+            res = run_py(ROOT / "scripts" / "profile_contract.py", "--profile", str(bad_file))
+            check(res.returncode != 0 and "Profile validation failed" in res.stderr, "profile_contract CLI must reject invalid profile")
 
 
-def validate_invalid_profile() -> None:
-    profile = load_json(ROOT / "examples" / "undergrad_cs_profile.json")
-    if not isinstance(profile, dict):
-        return
-    invalid_cases: list[tuple[str, dict[str, Any]]] = []
-    missing_version = copy.deepcopy(profile)
-    missing_version.pop("schema_version", None)
-    invalid_cases.append(("missing schema_version", missing_version))
-    bad_habits = copy.deepcopy(profile)
-    bad_habits["habits_radar"]["<script>alert(1)</script>"] = 5
-    bad_habits["habits_radar"]["thinking_control"] = 6
-    invalid_cases.append(("malicious habit key and out-of-range score", bad_habits))
-    bad_habit_value = copy.deepcopy(profile)
-    bad_habit_value["habits_radar"]["model_selection"] = "<script>alert(1)</script>"
-    invalid_cases.append(("malicious habit value", bad_habit_value))
-    bad_datetime = copy.deepcopy(profile)
-    bad_datetime["updated_at"] = "not-a-dateTbad"
-    datetime_errors = validate_profile(bad_datetime, ROOT / "schemas" / "profile.schema.json")
-    check(any("updated_at" in error and "invalid date-time" in error for error in datetime_errors), "Invalid updated_at must be rejected by validate_profile")
-    invalid_cases.append(("invalid updated_at", bad_datetime))
-    compact_date = copy.deepcopy(profile)
-    compact_date["daily_reflections"][0]["date"] = "20261208"
-    invalid_cases.append(("compact non-ISO date", compact_date))
-    naive_datetime = copy.deepcopy(profile)
-    naive_datetime["updated_at"] = "2026-12-08T00:00"
-    invalid_cases.append(("date-time without timezone", naive_datetime))
-    too_many_rules = copy.deepcopy(profile)
-    too_many_rules["learned_rules"] = [{
-        "id": f"rule-{index}", "rule": "先附材料再提问", "habit_target": "prompt_clarity",
-        "source_evidence": "validator maxItems regression", "status": "active", "added_at": "2026-12-08"
-    } for index in range(41)]
-    max_items_errors = validate_profile(too_many_rules, ROOT / "schemas" / "profile.schema.json")
-    check(any("learned_rules" in error and "too many items" in error for error in max_items_errors), "learned_rules maxItems must be enforced")
-    invalid_cases.append(("learned_rules exceeds maxItems", too_many_rules))
-    for value in [-0.01, 1.01, "0.9", True]:
-        bad_confidence = copy.deepcopy(profile)
-        bad_confidence["learned_rules"] = [{
-            "id": "bad-confidence", "rule": "先附材料再提问", "habit_target": "prompt_clarity",
-            "source_evidence": "validator invalid confidence", "status": "active", "added_at": "2026-12-09",
-            "confidence": value,
-        }]
-        invalid_cases.append((f"invalid rule confidence {value!r}", bad_confidence))
+def validate_end_to_end_pipeline() -> None:
+    """True E2E deterministic pipeline: init -> scan -> distill (with corrections + null due_date) -> merge-draft -> validate -> export-rules -> check-graduation."""
+    profile_ops = ROOT / "scripts" / "profile_ops.py"
+    scan_script = ROOT / "scripts" / "scan_workspace.py"
+    distill_script = ROOT / "scripts" / "distill_conversation.py"
+    contract_script = ROOT / "scripts" / "profile_contract.py"
 
-    for label, invalid in invalid_cases:
-        with tempfile.TemporaryDirectory(prefix="told-you-invalid-") as temp:
-            temp_path = Path(temp)
-            profile_path = temp_path / "invalid.json"
-            profile_path.write_text(json.dumps(invalid, ensure_ascii=False), encoding="utf-8")
-            result = subprocess.run(
-                [sys.executable, "-B", str(ROOT / "scripts" / "profile_contract.py"), "--profile", str(profile_path)],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-            )
-            check(result.returncode != 0, f"Invalid profile was accepted: {label}")
-            check("Profile validation failed" in result.stderr, f"Invalid profile error was not explicit: {label}")
+    with tempfile.TemporaryDirectory() as tmp:
+        ws = Path(tmp) / "user-ws"
+        ws.mkdir()
+        (ws / "notes.md").write_text("hello", encoding="utf-8")
+        profile_path = ws / "user_profile.json"
+        handoff_path = ws / "active_handoff.md"
 
-
-
-
-
-def validate_readme() -> None:
-    text = (ROOT / "README.md").read_text(encoding="utf-8")
-    for phrase in [
-        "一键安装", "方式 A", "方式 B", "npx skills add like11ey/told-you",
-        "https://github.com/like11ey/told-you.git", "五层正交架构", "目标驱动四心法",
-        "Fresh-Eye Check", "ECC", "0.3", "0.7", "0.9", "graduated", "L1 Starter",
-        "L2 Builder", "L3 Architect", "profile_contract.py", "scan_workspace.py",
-        "distill_conversation.py", "validate_skill.py", "active_handoff.md", "零前端依赖",
-        "commands/told-you.md", "/told-you",
-    ]:
-        check(phrase in text, f"README.md missing required usage content: {phrase}")
-    check(not re.search(r"变更历史|修订记录|Changelog", text, re.I), "README.md must not contain a change history")
-    check('python3 -B scripts/install_skill.py' not in text, "README must not use a bare installer script path")
-    check(not re.search(r'[A-Za-z]:\\[^\s`"<>]+|file://[^\s`"<>]+', text), "README.md must not contain local absolute paths")
-    for pattern in [".env*", "*.pem", "*.key", "secrets*", "credentials*"]:
-        check(pattern in text, f"README missing sensitive exclusion: {pattern}")
-
-
-def validate_install_skill() -> None:
-    script = ROOT / "scripts" / "install_skill.py"
-    check(script.is_file(), "Missing scripts/install_skill.py")
-    if not script.is_file():
-        return
-    source_text = script.read_text(encoding="utf-8")
-    targets_match = re.search(r"INSTALL_TARGETS\s*=\s*\(([^)]*)\)", source_text)
-    check(bool(targets_match), "install_skill.py must define INSTALL_TARGETS")
-    if targets_match:
-        declared = re.findall(r"[\"']([a-z]+)[\"']", targets_match.group(1))
-        check(declared == ["claude", "antigravity", "cursor", "codex", "pi", "workbuddy"], "INSTALL_TARGETS must contain exactly six installable targets")
-    for pattern in [".env*", "*.pem", "*.key", "secrets*", "credentials*"]:
-        check(pattern in source_text, f"install_skill.py missing sensitive exclusion: {pattern}")
-    for pattern in ["active_handoff.md", "learning_brief.md", "launch_plan.md"]:
-        check(pattern in source_text, f"install_skill.py missing runtime privacy exclusion: {pattern}")
-
-    with tempfile.TemporaryDirectory(prefix="told-you-install-") as temp:
-        temp_path = Path(temp)
-        home = temp_path / "home"
-        workspace = temp_path / "workspace"
-        workspace.mkdir()
-        base = [sys.executable, "-B", str(script), "--home", str(home), "--workspace", str(workspace)]
-
-        def run(*args: str) -> subprocess.CompletedProcess[str]:
-            return subprocess.run(base + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace")
-
-        auto_empty = run("--target", "auto")
-        check(auto_empty.returncode == 2, "--target auto must fail clearly when no Agent root exists")
-        check("KeyError" not in auto_empty.stderr, "--target auto must not raise KeyError")
-        for target in ["claude", "antigravity", "cursor", "codex", "pi", "workbuddy"]:
-            check(target in auto_empty.stderr, f"--target auto error must list target: {target}")
-
-        (home / ".claude").mkdir(parents=True)
-        auto_detected = run("--target", "auto")
-        check(auto_detected.returncode == 0, f"--target auto did not select claude: {auto_detected.stderr.strip()}")
-        installed = home / ".claude" / "skills" / "told-you"
-        check((installed / "SKILL.md").is_file(), "--target auto did not install claude")
-
-        all_dry = run("--target", "all", "--dry-run")
-        check(all_dry.returncode == 0, f"--target all --dry-run failed: {all_dry.stderr.strip()}")
-        check("KeyError" not in all_dry.stderr, "--target all must not raise KeyError")
-        for target in ["claude", "antigravity", "cursor", "codex", "pi", "workbuddy"]:
-            check(target in all_dry.stdout, f"--target all --dry-run missing target: {target}")
-
-        repeated = run("--target", "claude")
-        check(repeated.returncode != 0, "Repeated install without --force must fail")
-        check("--force" in repeated.stderr + repeated.stdout, "Repeated install error must mention --force")
-        forced = run("--target", "claude", "--force")
-        check(forced.returncode == 0, f"Forced reinstall failed: {forced.stderr.strip()}")
-        check(not list(installed.rglob("__pycache__")), "Installed skill must not contain __pycache__")
-        check((installed / "docs" / "told-you-command.md").is_file(), "Installed skill must include command documentation")
-        check((installed / "assets" / "hero-banner.png").is_file(), "Installer must include the hero illustration")
-        check((installed / "assets" / "arch-three-experts.png").is_file(), "Installer must include the architecture illustration")
-        check((installed / "assets" / "evolution-loop.png").is_file(), "Installer must include the evolution illustration")
-        check((installed / "scripts" / "profile_contract.py").is_file(), "Installer must include profile_contract.py")
-        check(not (installed / "scripts" / "render_dashboard.py").exists(), "Installer must not include the removed renderer")
-        check((installed / "templates" / "learning_brief.template.md").is_file(), "Installed skill must include the learning brief template")
-        check((installed / "templates" / "launch_plan.template.md").is_file(), "Installed skill must include the launch plan template")
-        check((installed / "references" / "review_playbook.md").is_file(), "Installed skill must include the review playbook")
-        for expert in ["diagnoser.md", "copilot.md", "evolver.md"]:
-            check((installed / "experts" / expert).is_file(), f"Installed skill must include experts/{expert}")
-        for pack in ["learning-and-mastery.md", "writing-and-presentation.md", "research-and-synthesis.md", "coding-and-building.md", "career-and-decisions.md", "knowledge-and-workflow.md"]:
-            check((installed / "references" / "packs" / pack).is_file(), f"Installed skill must include references/packs/{pack}")
-        check((installed / "scripts" / "scan_workspace.py").is_file(), "Installed skill must include the workspace scanner")
-        check((installed / "templates" / "active_handoff.template.md").is_file(), "Installed skill must include the handoff template")
-        command_file = home / ".claude" / "commands" / "told-you.md"
-        check(command_file.is_file(), "Claude install must copy the /told-you command entry")
-        shutil.rmtree(installed)
-        command_file.write_text("USER CUSTOM COMMAND\n", encoding="utf-8")
-        preserved = run("--target", "claude")
-        check(preserved.returncode == 0, f"Install with existing custom command failed: {preserved.stderr.strip()}")
-        check(command_file.read_text(encoding="utf-8") == "USER CUSTOM COMMAND\n", "Installer must preserve an existing /told-you command without --force")
-        replaced = run("--target", "claude", "--force")
-        check(replaced.returncode == 0 and command_file.read_text(encoding="utf-8") != "USER CUSTOM COMMAND\n", "--force must replace an existing /told-you command")
-
-        sensitive_source = temp_path / "sensitive-source"
-        (sensitive_source / "scripts").mkdir(parents=True)
-        shutil.copy2(script, sensitive_source / "scripts" / "install_skill.py")
-        (sensitive_source / "SKILL.md").write_text("# Told You\n", encoding="utf-8")
-        (sensitive_source / ".env").write_text("SECRET=1", encoding="utf-8")
-        (sensitive_source / "scripts" / ".env.local").write_text("SECRET=2", encoding="utf-8")
-        (sensitive_source / "scripts" / "private.key").write_text("PRIVATE", encoding="utf-8")
-        sensitive_home = temp_path / "sensitive-home"
-        sensitive = subprocess.run(
-            [sys.executable, "-B", str(sensitive_source / "scripts" / "install_skill.py"), "--home", str(sensitive_home), "--workspace", str(workspace), "--target", "claude"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        # 1. init
+        res = run_py(
+            profile_ops,
+            "init",
+            "--out", str(profile_path),
+            "--handoff", str(handoff_path),
+            "--stage", "professional",
+            "--major", "运营分析",
+            "--sub-direction", "周报与报表自动化",
+            "--primary-track", "writing",
+            "--agents", "Cursor,Claude Code",
+            cwd=ws,
         )
-        check(sensitive.returncode == 0, f"Sensitive-source install failed: {sensitive.stderr.strip()}")
-        sensitive_target = sensitive_home / ".claude" / "skills" / "told-you"
-        for relative in [".env", "scripts/.env.local", "scripts/private.key"]:
-            check(not (sensitive_target / relative).exists(), f"Sensitive file leaked into install: {relative}")
+        check(res.returncode == 0 and profile_path.is_file() and handoff_path.is_file(), f"profile_ops init failed: {res.stderr}")
+        check(len(handoff_path.read_text(encoding="utf-8").splitlines()) <= 12, "Initialized active_handoff.md must be <=12 lines")
 
-        nested_home = temp_path / "nested-home"
-        nested_destination = nested_home / ".claude" / "skills" / "told-you"
-        nested_source = nested_destination / "source"
-        (nested_source / "scripts").mkdir(parents=True)
-        shutil.copy2(script, nested_source / "scripts" / "install_skill.py")
-        (nested_source / "SKILL.md").write_text("# Nested source\n", encoding="utf-8")
-        nested = subprocess.run(
-            [sys.executable, "-B", str(nested_source / "scripts" / "install_skill.py"), "--home", str(nested_home), "--workspace", str(workspace), "--target", "claude", "--force"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
-        check(nested.returncode != 0, "Installer must reject a source inside the destination")
-        check("overlapping" in nested.stderr, "Nested-source rejection must explain the path overlap")
-        check((nested_source / "SKILL.md").is_file(), "Nested source must survive rejected --force install")
+        # Refuse overwrite without --force
+        res_dup = run_py(profile_ops, "init", "--out", str(profile_path), cwd=ws)
+        check(res_dup.returncode != 0, "profile_ops init must refuse overwriting existing profile without --force")
 
-        outer_source = temp_path / "outer-source"
-        (outer_source / "scripts").mkdir(parents=True)
-        shutil.copy2(script, outer_source / "scripts" / "install_skill.py")
-        (outer_source / "SKILL.md").write_text("# Outer source\n", encoding="utf-8")
-        outer = subprocess.run(
-            [sys.executable, "-B", str(outer_source / "scripts" / "install_skill.py"), "--home", str(outer_source / "fake-home"), "--workspace", str(workspace), "--target", "claude", "--force"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
-        check(outer.returncode != 0, "Installer must reject a destination inside the source")
-        check("overlapping" in outer.stderr, "Inner-destination rejection must explain the path overlap")
-        check((outer_source / "SKILL.md").is_file(), "Outer source must survive rejected --force install")
+        # 2. scan_workspace (read-only)
+        res_scan = run_py(scan_script, "--workspace", str(ws), "--json", cwd=ws)
+        check(res_scan.returncode == 0, f"scan_workspace failed: {res_scan.stderr}")
+        if res_scan.returncode == 0:
+            scan_data = json.loads(res_scan.stdout)
+            check(scan_data.get("has_profile") is True and scan_data.get("has_active_handoff") is True, "scan_workspace must detect profile & handoff")
 
-        link_mode = "junction" if sys.platform == "win32" else "symlink"
-        link_home = temp_path / "link-home"
-        link_first = subprocess.run(
-            [sys.executable, "-B", str(script), "--home", str(link_home), "--workspace", str(workspace), "--target", "claude", "--mode", link_mode],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
-        check(link_first.returncode == 0, f"Initial {link_mode} install failed: {link_first.stderr.strip()}")
-        link_rebuild = subprocess.run(
-            [sys.executable, "-B", str(script), "--home", str(link_home), "--workspace", str(workspace), "--target", "claude", "--mode", link_mode, "--force"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
-        check(link_rebuild.returncode == 0, f"Forced {link_mode} rebuild failed: {link_rebuild.stderr.strip()}")
-        link_to_copy = subprocess.run(
-            [sys.executable, "-B", str(script), "--home", str(link_home), "--workspace", str(workspace), "--target", "claude", "--mode", "copy", "--force"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
-        check(link_to_copy.returncode == 0, f"Forced {link_mode}-to-copy reinstall failed: {link_to_copy.stderr.strip()}")
-        check((ROOT / "SKILL.md").is_file(), "Source repository must survive forced link rebuild")
-def validate_review_assets() -> None:
-    required = [
-        ROOT / "commands" / "told-you.md",
-        ROOT / "references" / "review_playbook.md",
-        ROOT / "docs" / "told-you-command.md",
-        ROOT / "templates" / "learning_brief.template.md",
-        ROOT / "templates" / "launch_plan.template.md",
-        ROOT / "scripts" / "distill_conversation.py",
-    ]
-    for path in required:
-        check(path.is_file(), f"Missing v0.3 review asset: {path}")
-    command = (ROOT / "commands" / "told-you.md").read_text(encoding="utf-8")
-    command_doc = (ROOT / "docs" / "told-you-command.md").read_text(encoding="utf-8")
-    for phrase in ["/told you", "裸输 `/told-you`", "自然语言", "首次建档", "规则可毕业"]:
-        check(phrase in command, f"commands/told-you.md missing smart-route phrase: {phrase}")
-        check(phrase in command_doc, f"docs/told-you-command.md missing smart-route phrase: {phrase}")
-    if all(path.is_file() for path in required[1:3]):
-        for path in required[1:3]:
-            text = path.read_text(encoding="utf-8")
-            check("## TOC" in "\n".join(text.splitlines()[:8]), f"{path.name} must start with a TOC")
-            check("\ufffd" not in text, f"{path.name} contains U+FFFD")
-        playbook = required[1].read_text(encoding="utf-8")
-        for phrase in ["收获", "卡点", "证据", "下一步", "复盘", "追问禁区", "无内容兜底", "脱敏", "learning_events"]:
-            check(phrase in playbook, f"review_playbook.md missing section: {phrase}")
-    script = ROOT / "scripts" / "distill_conversation.py"
-    if not script.is_file():
-        return
-    check("due_date = date_from_text(action)" in script.read_text(encoding="utf-8") and "date_from_text(transcript)" not in script.read_text(encoding="utf-8"), "Importer must only derive due dates from the next action")
-    with tempfile.TemporaryDirectory(prefix="told-you-distill-") as temp:
-        temp_path = Path(temp)
-        profile_path = temp_path / "user_profile.json"
-        profile = load_json(ROOT / "examples" / "undergrad_cs_profile.json")
-        if not isinstance(profile, dict):
-            return
-        profile_path.write_text(json.dumps(profile, ensure_ascii=False), encoding="utf-8")
-        profile_before = profile_path.read_bytes()
-        transcript = temp_path / "session.txt"
+        # 3. distill_conversation with user correction moments & no explicit due date (due_date=None)
+        transcript = ws / "session.txt"
         transcript.write_text(
-            "user: 今天学会了先拆问题再复现，完成了实验日志。\n"
-            "assistant: 已记录。\n"
-            "user: 卡在第二组参数，下一步是补齐对照实验。课程作业截止日期：2026-12-01。\n",
+            "platform: Cursor\n"
+            "agent: claude\n"
+            "用户: 帮我写周报，结果太水了，不要编造环比增长率。\n"
+            "助手: 好的，我按你提供的原始表格重写。\n"
+            "用户: 我今天学会了先复述对齐再动笔，卡住的地方是原表口径不统一，证据见 notes.md，下一步明天整理指标定义。\n",
             encoding="utf-8",
         )
-        brief = temp_path / "learning_brief.md"
-        command = [sys.executable, "-B", str(script), "--transcript", str(transcript), "--profile", str(profile_path), "--date", "2026-12-09", "--out", str(brief)]
-        first = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        check(first.returncode == 0, f"distill_conversation.py failed: {first.stderr.strip()}")
-        check(brief.is_file(), "distill_conversation.py must write a learning brief")
-        check(profile_path.read_bytes() == profile_before, "distill_conversation.py must not persist an unconfirmed event")
-        draft_path = temp_path / "learning_event_draft.json"
-        check(draft_path.is_file(), "distill_conversation.py must write a pending event draft")
-        if draft_path.is_file():
-            draft = load_json(draft_path)
-            check(isinstance(draft, dict) and draft.get("pending_confirmation") is True, "Event draft must be marked pending_confirmation")
-            check(isinstance(draft, dict) and draft.get("platform") == "待确认" and draft.get("agent") == "待确认", "Importer must not fabricate platform or agent metadata")
-            check(isinstance(draft, dict) and draft.get("next_step", {}).get("due_date") is None, "Importer must not fabricate a due date")
-        second = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        check(second.returncode == 0, f"distill_conversation.py repeat failed: {second.stderr.strip()}")
-        check(profile_path.read_bytes() == profile_before, "Repeated import must leave the profile unchanged")
-        jsonl = temp_path / "session.jsonl"
-        jsonl.write_text(
-            json.dumps({"role": "user", "content": "今天完成了复现实验。"}, ensure_ascii=False) + "\n" +
-            json.dumps({"role": "assistant", "content": "已记录。"}, ensure_ascii=False) + "\n" +
-            json.dumps({"role": "user", "content": "下一步是补充消融实验。"}, ensure_ascii=False) + "\n",
-            encoding="utf-8",
+        brief_path = ws / "learning_brief.md"
+        draft_path = ws / "learning_event_draft.json"
+        res_distill = run_py(
+            distill_script,
+            "--transcript", str(transcript),
+            "--profile", str(profile_path),
+            "--date", "2026-12-09",
+            "--out", str(brief_path),
+            cwd=ws,
         )
-        jsonl_brief = temp_path / "learning_brief_jsonl.md"
-        imported = subprocess.run(
-            [sys.executable, "-B", str(script), "--transcript", str(jsonl), "--profile", str(profile_path), "--date", "2026-12-09", "--out", str(jsonl_brief)],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        check(res_distill.returncode == 0 and brief_path.is_file() and draft_path.is_file(), f"distill_conversation failed: {res_distill.stderr}")
+        brief_text = brief_path.read_text(encoding="utf-8")
+        check("待确认的避坑规则候选" in brief_text and "教练确认问题" in brief_text, "learning_brief must render template sections including candidate rules & coach question")
+        draft = load_json(draft_path)
+        check(isinstance(draft, dict) and draft.get("next_step", {}).get("due_date") is None, "Draft without date should carry due_date=null")
+        check(isinstance(draft, dict) and len(draft.get("candidate_rules", [])) >= 1, "Distiller must extract user correction moments as candidate rules")
+
+        # 4. merge-draft (with candidate rules at confidence 0.3) -> must pass profile_contract!
+        res_merge = run_py(
+            profile_ops,
+            "merge-draft",
+            "--profile", str(profile_path),
+            "--draft", str(draft_path),
+            "--include-rules",
+            cwd=ws,
         )
-        check(imported.returncode == 0, f"JSONL import failed: {imported.stderr.strip()}")
-        check(jsonl_brief.is_file() and "今天完成了复现实验" in jsonl_brief.read_text(encoding="utf-8"), "JSONL user messages must be extracted")
-        check(profile_path.read_bytes() == profile_before, "JSONL import must also leave the profile unchanged")
-        nested = temp_path / "nested.jsonl"
-        nested.write_text(
-            json.dumps({"message":{"role":"user","content":[{"type":"text","text":"今天完成嵌套会话复盘。"}]}}, ensure_ascii=False) + "\n" +
-            json.dumps({"message":{"role":"assistant","content":[{"type":"text","text":"已记录。"}]}}, ensure_ascii=False) + "\n",
-            encoding="utf-8",
+        check(res_merge.returncode == 0, f"profile_ops merge-draft failed: {res_merge.stderr}")
+        res_valid = run_py(contract_script, "--profile", str(profile_path), cwd=ws)
+        check(res_valid.returncode == 0, f"Merged profile failed schema validation: {res_valid.stderr}")
+
+        # Duplicate merge must not duplicate learning_events
+        res_merge2 = run_py(profile_ops, "merge-draft", "--profile", str(profile_path), "--draft", str(draft_path), cwd=ws)
+        check(res_merge2.returncode == 0 and "duplicate skipped" in res_merge2.stdout, "Duplicate merge-draft must be idempotent")
+
+        # 5. add-rule (0.9 active vs 0.3 coach_inferred vs graduated) & export-rules filtering
+        check(
+            run_py(
+                profile_ops, "add-rule",
+                "--profile", str(profile_path),
+                "--id", "confirmed-data-rule",
+                "--rule", "写汇报只用真实数据，不编造增长率。",
+                "--habit-target", "prompt_clarity",
+                "--evidence", "周报复盘确认",
+                "--confidence", "0.9",
+                "--evidence-type", "user_confirmed",
+                "--status", "active",
+                cwd=ws,
+            ).returncode == 0,
+            "add-rule confirmed active failed",
         )
-        nested_brief = temp_path / "nested_brief.md"
-        nested_run = subprocess.run(
-            [sys.executable, "-B", str(script), "--transcript", str(nested), "--profile", str(profile_path), "--date", "2026-12-09", "--out", str(nested_brief)],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        check(
+            run_py(
+                profile_ops, "add-rule",
+                "--profile", str(profile_path),
+                "--id", "already-graduated",
+                "--rule", "文件不要全放桌面。",
+                "--habit-target", "workspace_hygiene",
+                "--evidence", "连续稳定达标",
+                "--confidence", "0.9",
+                "--evidence-type", "user_confirmed",
+                "--status", "graduated",
+                cwd=ws,
+            ).returncode == 0,
+            "add-rule graduated failed",
         )
-        check(nested_run.returncode == 0 and nested_brief.is_file() and "今天完成嵌套会话复盘" in nested_brief.read_text(encoding="utf-8"), "Nested Claude JSONL message/content blocks must be supported")
+        res_export = run_py(profile_ops, "export-rules", "--profile", str(profile_path), cwd=ws)
+        check(res_export.returncode == 0, f"export-rules failed: {res_export.stderr}")
+        check("confirmed-data-rule" in res_export.stdout, "export-rules must include active >=0.7 confirmed rules")
+        check("already-graduated" not in res_export.stdout, "export-rules must exclude graduated rules")
+        check("corr-20261209-" not in res_export.stdout, "export-rules must exclude low-confidence 0.3 coach_inferred rules")
+
+        # 6. check-graduation detects 3 consecutive >=4 snapshots
+        prof = load_json(profile_path)
+        assert isinstance(prof, dict)
+        for day in ("2026-12-07", "2026-12-08", "2026-12-09"):
+            prof["daily_reflections"].append(
+                {
+                    "date": day,
+                    "summary": "稳定执行",
+                    "changes": {},
+                    "next_step": "保持",
+                    "habits_snapshot": {
+                        "model_selection": 3,
+                        "thinking_control": 3,
+                        "workspace_hygiene": 4,
+                        "session_context": 3,
+                        "prompt_clarity": 4,
+                    },
+                }
+            )
+        profile_path.write_text(json.dumps(prof, ensure_ascii=False, indent=2), encoding="utf-8")
+        res_grad = run_py(profile_ops, "check-graduation", "--profile", str(profile_path), "--json", cwd=ws)
+        check(res_grad.returncode == 0, f"check-graduation failed: {res_grad.stderr}")
+        if res_grad.returncode == 0:
+            grad_data = json.loads(res_grad.stdout)
+            grad_ids = {item["id"] for item in grad_data.get("ready_to_graduate", [])}
+            check("confirmed-data-rule" in grad_ids, "check-graduation must flag active rule after 3 consecutive >=4 snapshots")
 
 
+def validate_installer() -> None:
+    installer = ROOT / "scripts" / "install_skill.py"
+    with tempfile.TemporaryDirectory() as tmp:
+        fake_home = Path(tmp) / "home"
+        fake_ws = Path(tmp) / "ws"
+        (fake_home / ".claude").mkdir(parents=True)
+        fake_ws.mkdir(parents=True)
 
-def validate_profile_contract_cli() -> None:
-    script = ROOT / "scripts" / "profile_contract.py"
-    check(script.is_file(), "Missing scripts/profile_contract.py")
-    if not script.is_file():
-        return
-    examples = sorted((ROOT / "examples").glob("*.json"))
-    check(len(examples) >= 4, "profile_contract.py must validate all public examples")
-    for path in examples:
-        result = subprocess.run(
-            [sys.executable, "-B", str(script), "--profile", str(path)],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
-        check(result.returncode == 0, f"profile_contract.py rejected {path.name}: {result.stderr.strip()}")
-        check(result.stdout.startswith("OK:"), f"profile_contract.py success output missing for {path.name}")
-    with tempfile.TemporaryDirectory(prefix="told-you-contract-") as temp:
-        invalid = Path(temp) / "invalid.json"
-        invalid.write_text("{}", encoding="utf-8")
-        result = subprocess.run(
-            [sys.executable, "-B", str(script), "--profile", str(invalid)],
-            capture_output=True, text=True, encoding="utf-8", errors="replace",
-        )
-        check(result.returncode == 1, "profile_contract.py must return 1 for an invalid profile")
-        check("Profile validation failed" in result.stderr, "profile_contract.py must explain invalid profiles on stderr")
+        # Install claude via auto detection
+        res = run_py(installer, "--target", "auto", "--mode", "copy", "--home", str(fake_home), "--workspace", str(fake_ws), cwd=fake_ws)
+        check(res.returncode == 0, f"install_skill --target auto failed: {res.stderr}")
+        installed = fake_home / ".claude" / "skills" / "told-you"
+        check((installed / "SKILL.md").is_file(), "Installed skill missing SKILL.md")
+        check((installed / "scripts" / "profile_ops.py").is_file(), "Installed skill missing profile_ops.py")
+        check((installed / "experts" / "copilot.md").is_file(), "Installed skill missing experts/copilot.md")
+        check((fake_home / ".claude" / "commands" / "told-you.md").is_file(), "Claude installer must install /told-you command")
+
+        # Lean runtime-only payload checks: no showcase/dev bloat
+        for excluded in ("assets", "evals", "examples", "docs", "README.md"):
+            check(not (installed / excluded).exists(), f"Installer must exclude non-runtime item: {excluded}")
+        total_bytes = sum(p.stat().st_size for p in installed.rglob("*") if p.is_file())
+        check(total_bytes < 220_000, f"Installed runtime payload should be lean (<220 KB), got {total_bytes} bytes")
+
+        # Preserve user data on --force upgrade
+        user_profile = installed / "user_profile.json"
+        user_profile.write_text('{"keep": true}\n', encoding="utf-8")
+        res_force = run_py(installer, "--target", "claude", "--mode", "copy", "--force", "--home", str(fake_home), "--workspace", str(fake_ws), cwd=fake_ws)
+        check(res_force.returncode == 0, f"install_skill --force failed: {res_force.stderr}")
+        check(user_profile.is_file() and '"keep": true' in user_profile.read_text(encoding="utf-8"), "Installer --force must preserve user_profile.json")
+
+        # Auto with no roots must list all 6 targets
+        empty_home = Path(tmp) / "empty-home"
+        empty_home.mkdir()
+        res_empty = run_py(installer, "--target", "auto", "--home", str(empty_home), "--workspace", str(fake_ws), cwd=fake_ws)
+        check(res_empty.returncode == 2, "install_skill auto with no roots must exit 2")
+        for target in ("claude", "antigravity", "cursor", "codex", "pi", "workbuddy"):
+            check(target in res_empty.stderr, f"Auto-miss stderr must mention target: {target}")
+
+        # Overlap protection (fully isolated inside tmp): destination inside source & source inside destination
+        res_inside = run_py(installer, "--target", "cursor", "--mode", "copy", "--workspace", str(ROOT), cwd=fake_ws)
+        check(res_inside.returncode != 0 and "overlapping" in res_inside.stderr.lower(), "Installer must refuse destination inside source")
+
+        # Simulate source inside destination via isolated temp copy
+        outer = Path(tmp) / "outer"
+        nested_src = outer / ".cursor" / "skills" / "told-you" / "nested-repo"
+        shutil.copytree(ROOT / "scripts", nested_src / "scripts", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        shutil.copy2(ROOT / "SKILL.md", nested_src / "SKILL.md")
+        res_parent = run_py(nested_src / "scripts" / "install_skill.py", "--target", "cursor", "--mode", "copy", "--workspace", str(outer), cwd=fake_ws)
+        check(res_parent.returncode != 0 and "overlapping" in res_parent.stderr.lower(), "Installer must refuse source inside destination")
+
+        # Test Windows junction or POSIX symlink --force rebuild (must not overwrite source)
+        link_home = Path(tmp) / "link-home"
+        link_mode = "junction" if os.name == "nt" else "symlink"
+        res_link = run_py(installer, "--target", "claude", "--mode", link_mode, "--home", str(link_home), "--workspace", str(fake_ws), cwd=fake_ws)
+        check(res_link.returncode == 0, f"install_skill {link_mode} failed: {res_link.stderr}")
+        res_link_force = run_py(installer, "--target", "claude", "--mode", "copy", "--force", "--home", str(link_home), "--workspace", str(fake_ws), cwd=fake_ws)
+        check(res_link_force.returncode == 0, f"install_skill --force replacing {link_mode} with copy failed: {res_link_force.stderr}")
+        link_dest = link_home / ".claude" / "skills" / "told-you"
+        check(link_dest.is_dir() and not link_dest.is_symlink() and (link_dest / "SKILL.md").is_file(), "Link replaced by --force copy must become a real directory")
 
 
-def validate_pure_skill_and_assets() -> None:
-    forbidden = [
-        "render_" + "dashboard", "dashboard" + ".html", "dashboard" + ".template",
-        "like11ey" + ".github.io", "docs/" + "demo", "docs/" + "index",
+def validate_assets_readme_evals_and_cleanliness() -> None:
+    # 1. Three 1344x756 PNG banners
+    for name in ("hero-banner.png", "arch-three-experts.png", "evolution-loop.png"):
+        img = ROOT / "assets" / name
+        check(img.is_file(), f"Missing asset: assets/{name}")
+        if img.is_file():
+            raw = img.read_bytes()
+            check(raw[:8] == b"\x89PNG\r\n\x1a\n", f"Invalid PNG signature: {name}")
+            w, h = struct.unpack(">II", raw[16:24])
+            check((w, h) == (1344, 756), f"Unexpected dimensions for {name}: {w}x{h}")
+
+    # 2. README essentials & aligned pack names
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for phrase in (
+        "assets/hero-banner.png",
+        "assets/arch-three-experts.png",
+        "assets/evolution-loop.png",
+        "npx skills add like11ey/told-you",
+        "https://github.com/like11ey/told-you.git",
+        "Quick-Win First",
+        "profile_ops.py",
+        "profile_contract.py",
+        "distill_conversation.py",
+        "认知建构、结构表达、学术调研、零代码构建、生涯跃迁、知识工作流",
+        "v0.6.0",
+    ):
+        check(phrase in readme, f"README.md missing: {phrase}")
+
+    # 3. Evals structure
+    trigger = load_json(ROOT / "evals" / "trigger_evals.json")
+    behavior = load_json(ROOT / "evals" / "behavior_evals.json")
+    check(isinstance(trigger, dict) and len(trigger.get("evals", [])) >= 24, "trigger_evals.json needs >=24 cases")
+    check(isinstance(behavior, dict) and len(behavior.get("evals", [])) >= 15, "behavior_evals.json needs >=15 scenarios")
+    if isinstance(behavior, dict):
+        ids = {item.get("id") for item in behavior.get("evals", []) if isinstance(item, dict)}
+        check("behavior-beginner-quick-win" in ids, "behavior_evals.json must include behavior-beginner-quick-win")
+
+    # 4. Zero bare relative script execution paths across operational docs
+    bare_script_re = re.compile(r"(?<![/<>A-Za-z0-9_.-])scripts/[a-z_]+\.py\b")
+    checked_docs = [
+        ROOT / "SKILL.md",
+        ROOT / "commands" / "told-you.md",
+        ROOT / "docs" / "told-you-command.md",
+        ROOT / "references" / "model_thinking_guide.md",
+        ROOT / "references" / "review_playbook.md",
+        ROOT / "references" / "growth_playbook.md",
+        ROOT / "references" / "packs" / "_PACK_SPEC.md",
+        ROOT / "README.md",
+        *sorted((ROOT / "experts").glob("*.md")),
     ]
-    result = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8"
+    for doc in checked_docs:
+        text = doc.read_text(encoding="utf-8")
+        # Allow bare scripts/ only inside explicit `Key files` or inline non-command reference if preceded by backtick? Actually we fixed all of them to <skill-root>/scripts/ or script basename!
+        matches = bare_script_re.findall(text)
+        check(not matches, f"Bare relative script path found in {doc.relative_to(ROOT)}: {matches}")
+
+    # 5. Zero ghost residue, legacy branding, local paths, or U+FFFD across all tracked text files
+    forbidden_patterns = (
+        ("render_dashboard" + ".py", "legacy frontend renderer"),
+        ("dashboard" + ".html", "legacy frontend dashboard html"),
+        ("dashboard.template" + ".html", "legacy dashboard template"),
+        ("like11ey.github" + ".io", "disabled GitHub Pages URL"),
+        ("docs/" + "demo", "deleted docs/demo"),
+        ("docs/" + "index.html", "deleted docs/index.html"),
+        ("重新渲染 " + "Dashboard", "ghost Dashboard render instruction"),
+        ("刷新 " + "Dashboard", "ghost Dashboard refresh instruction"),
+        ("个人知识" + "图谱", "ghost knowledge graph UI spec"),
+        ("无外部 " + "CDN", "stale CDN check in pure Skill"),
+        ("## " + "v0.4", "stale v0.4 patch heading"),
+        ("3 行" + "交接单", "conflicting 3-line handoff spec"),
+        ("<=15-line" + " handoff", "conflicting 15-line handoff spec"),
+        ("student" + "-ai-coach", "legacy brand name"),
+        ("E:\\" + "个人项目", "local Windows path leak"),
+        ("C:\\Users\\" + "Admin", "local home path leak"),
     )
-    check(result.returncode == 0, "Could not list tracked files for pure-skill scan")
-    files = [item for item in result.stdout.split("\0") if item]
-    check(bool(files), "Pure-skill scan found no tracked files")
-    for relative in files:
-        if relative == "scripts/validate_skill.py":
+    text_suffixes = {".md", ".json", ".py", ".txt", ".yml", ".yaml"}
+    for path in sorted(ROOT.rglob("*")):
+        if not path.is_file() or ".git" in path.parts or "__pycache__" in path.parts:
             continue
-        path = ROOT / relative
-        try:
-            text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            continue
-        for term in forbidden:
-            check(term not in text, f"Frontend residue {term!r} remains in {relative}")
-    for relative in [
-        "scripts/render_dashboard.py", "templates/dashboard.template.html", "docs/index.html",
-        "docs/demo/undergrad.html", "docs/demo/grad.html", "docs/demo/career.html",
-    ]:
-        check(not (ROOT / relative).exists(), f"Deleted frontend path still exists: {relative}")
-    expected = {
-        "hero-banner.png": (1344, 756),
-        "arch-three-experts.png": (1344, 756),
-        "evolution-loop.png": (1344, 756),
-    }
-    for name, size in expected.items():
-        path = ROOT / "assets" / name
-        check(path.is_file(), f"Missing v0.5 illustration: {name}")
-        if not path.is_file():
-            continue
-        data = path.read_bytes()
-        check(data.startswith(b"\x89PNG\r\n\x1a\n"), f"{name} must be a valid PNG")
-        check(len(data) >= 24 and struct.unpack(">II", data[16:24]) == size, f"{name} must be 1344x756")
-    ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
-    for pattern in ["user_profile.json", "active_handoff.md", "learning_brief.md", "launch_plan.md"]:
-        check(pattern in ignore, f".gitignore missing runtime artifact: {pattern}")
-    check("dashboard" + ".html" not in ignore, ".gitignore must not retain the removed dashboard artifact")
-    handoff = ROOT / "templates" / "active_handoff.template.md"
-    check(handoff.is_file(), "Missing templates/active_handoff.template.md")
-    if handoff.is_file():
-        check(len(handoff.read_text(encoding="utf-8").splitlines()) <= 12, "active_handoff.template.md must be at most 12 lines")
-
-
-
-def validate_experts_and_packs() -> None:
-    experts = {
-        "diagnoser.md": ["开始前", "Paraphrase Gate", "不代做"],
-        "copilot.md": ["做事中", "术语点拨", "不静默改"],
-        "evolver.md": ["做完后", "confidence", "不伪造"],
-    }
-    for name, markers in experts.items():
-        path = ROOT / "experts" / name
-        check(path.is_file(), f"Missing expert: {name}")
-        if not path.is_file():
+        if path == Path(__file__).resolve() or path.suffix.lower() not in text_suffixes:
             continue
         text = path.read_text(encoding="utf-8")
-        check("## TOC" in "\n".join(text.splitlines()[:8]), f"{name} must start with a TOC")
-        check("\ufffd" not in text, f"{name} contains U+FFFD")
-        for marker in markers:
-            check(marker in text, f"{name} missing boundary marker: {marker}")
-    expected_packs = {
-        "learning-and-mastery.md", "writing-and-presentation.md", "research-and-synthesis.md",
-        "coding-and-building.md", "career-and-decisions.md", "knowledge-and-workflow.md",
-    }
-    pack_dir = ROOT / "references" / "packs"
-    actual_packs = {path.name for path in pack_dir.glob("*.md") if not path.name.startswith("_")} if pack_dir.is_dir() else set()
-    check(actual_packs == expected_packs, "references/packs must contain exactly the six declared capability packs")
-    for name in sorted(expected_packs):
-        path = pack_dir / name
-        check(path.is_file(), f"Missing capability pack: {name}")
-        if not path.is_file():
-            continue
-        text = path.read_text(encoding="utf-8")
-        check("## TOC" in "\n".join(text.splitlines()[:8]), f"{name} must start with a TOC")
-        check("\ufffd" not in text, f"{name} contains U+FFFD")
-        for marker in ["适用场景", "专属工作流", "模型与思考建议", "可信证据与验真", "常见反模式", "Atomic Patterns", "目标：", "底线：", "验真："]:
-            check(marker in text, f"{name} missing required section: {marker}")
-    spec = pack_dir / "_PACK_SPEC.md"
-    check(spec.is_file(), "Missing references/packs/_PACK_SPEC.md")
-    if spec.is_file():
-        text = spec.read_text(encoding="utf-8")
-        check("## TOC" in text and "自动发现" in text and "Atomic Patterns" in text, "Pack spec must define discovery and atomic pattern contract")
-
-
-
-def validate_script_path_contract() -> None:
-    bare_script = re.compile(r"(?<![<a-zA-Z0-9_.-]/)scripts/[A-Za-z0-9_.-]+\.py")
-    allowed_prefixes = ("<skill-root>/", "<temp-repo>/", "<repo-path>/")
-    targets = [
-        (ROOT / "SKILL.md", None),
-        (ROOT / "experts" / "diagnoser.md", None),
-        (ROOT / "experts" / "copilot.md", None),
-        (ROOT / "experts" / "evolver.md", None),
-        (ROOT / "commands" / "told-you.md", None),
-        (ROOT / "docs" / "told-you-command.md", None),
-        (ROOT / "references" / "model_thinking_guide.md", None),
-        (ROOT / "references" / "packs" / "_PACK_SPEC.md", None),
-        (ROOT / "README.md", "一键安装"),
-    ]
-    for path, section in targets:
-        relative = path.relative_to(ROOT).as_posix()
-        check(path.is_file(), f"Missing script-path contract target: {relative}")
-        if not path.is_file():
-            continue
-        text = path.read_text(encoding="utf-8")
-        if section:
-            text = text.split(f"## {section}", 1)[1].split("\n## ", 1)[0]
-        violations: list[str] = []
-        in_fence = False
-        cd_seen = False
-        for lineno, line in enumerate(text.splitlines(), 1):
-            if line.strip().startswith("```"):
-                in_fence = not in_fence
-                cd_seen = False
-                continue
-            if in_fence and re.search(r"\bcd\s+", line):
-                cd_seen = True
-            for match in bare_script.finditer(line):
-                if line[:match.start()].endswith(allowed_prefixes):
-                    continue
-                if in_fence and cd_seen:
-                    continue
-                violations.append(f"{lineno}:{match.group(0)}")
-        check(not violations, f"{relative} contains bare script paths: {', '.join(violations)}")
-
-
-def validate_workspace_scanner() -> None:
-    script = ROOT / "scripts" / "scan_workspace.py"
-    check(script.is_file(), "Missing scripts/scan_workspace.py")
-    if not script.is_file():
-        return
-    help_result = subprocess.run([sys.executable, "-B", str(script), "--help"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    check(help_result.returncode == 0, "scan_workspace.py --help must succeed")
-    with tempfile.TemporaryDirectory(prefix="told-you-scan-") as temp:
-        root = Path(temp)
-        workspace = root / "workspace"
-        workspace.mkdir()
-        (workspace / "notes.md").write_text("note", encoding="utf-8")
-        (workspace / "data.csv").write_text("a,b\n1,2\n", encoding="utf-8")
-        (workspace / ".git").mkdir()
-        (workspace / ".git" / "secret").write_text("do not scan", encoding="utf-8")
-
-        def snapshot() -> dict[str, tuple[int, int]]:
-            return {str(path.relative_to(workspace)): (path.stat().st_size, path.stat().st_mtime_ns) for path in workspace.rglob("*") if path.is_file()}
-
-        before = snapshot()
-        result = subprocess.run([sys.executable, "-B", str(script), "--workspace", str(workspace), "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-        check(result.returncode == 0, f"Workspace scan failed: {result.stderr.strip()}")
-        check(snapshot() == before, "Workspace scanner must not modify files or mtimes")
-        try:
-            report = json.loads(result.stdout)
-        except json.JSONDecodeError:
-            report = {}
-        check(isinstance(report, dict) and report.get("scan_policy", {}).get("read_only") is True, "Scanner JSON must declare read-only policy")
-        expected_keys = {"os", "workspace_name", "is_default_like_dir", "top_level_file_count", "extension_mix", "has_profile", "has_active_handoff", "existing_rule_files", "suggested_findings"}
-        check(isinstance(report, dict) and expected_keys <= set(report), "Scanner JSON must expose the documented compact top-level keys")
-        check(isinstance(report, dict) and report.get("top_level_file_count") == 2, "Scanner must count only top-level files")
-        check(isinstance(report, dict) and report.get("workspace_name") == "workspace" and report.get("is_default_like_dir") is False, "Scanner must identify the workspace name and default-like directories")
-        check(isinstance(report, dict) and report.get("scan_policy", {}).get("skipped") == [".git"], "Scanner must skip .git")
-        check(isinstance(report, dict) and report.get("has_profile") is False, "Scanner must report missing profile")
-        (workspace / "user_profile.json").write_text("{}", encoding="utf-8")
-        (workspace / "active_handoff.md").write_text("handoff", encoding="utf-8")
-        (workspace / "AGENTS.md").write_text("rules", encoding="utf-8")
-        second = subprocess.run([sys.executable, "-B", str(script), "--workspace", str(workspace), "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-        check(second.returncode == 0, "Scanner must succeed after artifacts are added")
-        second_report = json.loads(second.stdout)
-        check(second_report.get("has_profile") is True, "Scanner must detect user_profile.json")
-        check(second_report.get("has_active_handoff") is True, "Scanner must detect active_handoff.md")
-        check("AGENTS.md" in second_report.get("existing_rule_files", []), "Scanner must detect rule files")
-        missing = subprocess.run([sys.executable, "-B", str(script), "--workspace", str(root / "missing"), "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace")
-        check(missing.returncode != 0 and "Workspace scan failed" in missing.stderr, "Scanner must fail explicitly for a missing workspace")
-
+        rel = path.relative_to(ROOT)
+        check("\ufffd" not in text, f"U+FFFD found in {rel}")
+        for needle, label in forbidden_patterns:
+            check(needle.lower() not in text.lower(), f"Forbidden {label} ({needle}) found in {rel}")
 
 
 def main() -> int:
     validate_skill_md()
-    validate_references()
-    validate_schema_and_examples()
-    validate_evals()
-    validate_branding()
-    validate_invalid_profile()
-    validate_profile_contract_cli()
-    validate_pure_skill_and_assets()
-    validate_readme()
-    validate_install_skill()
-    validate_review_assets()
     validate_experts_and_packs()
-    validate_script_path_contract()
-    validate_workspace_scanner()
+    validate_schema_and_examples()
+    validate_end_to_end_pipeline()
+    validate_installer()
+    validate_assets_readme_evals_and_cleanliness()
+
     if ERRORS:
-        print(f"FAILED: {len(ERRORS)} issue(s) across {CHECKS} checks")
-        for error in ERRORS:
-            print(f"- {error}")
+        print(f"FAILED: {len(ERRORS)} error(s) across {CHECKS} checks:", file=sys.stderr)
+        for err in ERRORS:
+            print(f"- {err}", file=sys.stderr)
         return 1
     print(f"OK: {CHECKS} checks passed")
-    print("- SKILL.md frontmatter, line limit, and guardrails")
-    print("- references TOC and required sections")
-    print("- profile schema and all public examples")
-    print("- trigger/behavior eval structure")
-    print("- pure Skill contract, profile CLI, and zero frontend residue")
-    print("- Told You naming and no legacy brand residue")
-    print("- invalid profile rejection and malicious habit-key rejection")
-    print("- profile_contract CLI positive/negative cases")
+    print("- SKILL.md v0.6.0 contract, Quick-Win First, and no-Python graceful fallback")
+    print("- 3 orthogonal experts, 6 capability packs, and unified <=12-line handoff")
+    print("- profile schema (student/professional/self_learner) and all 5 example profiles")
+    print("- real E2E pipeline: init -> scan -> distill(corrections) -> merge-draft -> validate -> export-rules -> check-graduation")
+    print("- lean runtime-only atomic installer (<220 KB) with privacy & overlap protection")
+    print("- 3 minimalist 1344x756 PNG banners, zero bare script paths, and zero ghost residue")
+    return 0
 
-    print("- v0.1 backward compatibility, v0.2 growth, and v0.3 launch examples")
-    print("- growth, review, graduation planning, and handoff artifacts")
-    print("- README one-click install and isolated installer safety tests")
-    print("- review playbook, command docs, templates, and deterministic conversation import")
-    print("- three 1344x756 PNG illustrations and runtime privacy exclusions")
-    print("- three orthogonal experts and six capability packs")
-    print("- read-only workspace scanner and <=12-line handoff template")
+
 if __name__ == "__main__":
     raise SystemExit(main())

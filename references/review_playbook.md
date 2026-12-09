@@ -92,7 +92,7 @@
 今天最大的变化是 ___；下一步是 ___，由 ___ 在 ___ 前完成。
 ```
 
-用户确认后，一次性追加 `learning_events` 与 `daily_reflections`，运行 `profile_contract.py --profile` 校验画像，并输出终端 Markdown 简报。
+用户确认后，使用 `<skill-root>/scripts/profile_ops.py merge-draft` 合并草稿并追加 `daily_reflections`，运行 `<skill-root>/scripts/profile_contract.py --profile "<workspace>/user_profile.json"` 校验通过，再以 `<skill-root>/scripts/profile_ops.py export-rules` 输出终端 Markdown 简报与可复制规则片段。
 
 ## 4. 跨赛道处方
 
@@ -123,7 +123,7 @@
 4. 仍无法判断时，保留空数组并写 `notes: 未识别到明确收获，等待用户补充`。
 5. 不生成虚假的学习事件。
 
-`distill_conversation.py` 只做确定性提取与草稿，输出必须经用户确认后再进入画像。
+`distill_conversation.py` 只做确定性提取与草稿（含用户纠正 AI 的瞬间作为 `confidence: 0.3` 候选规则），输出必须经用户确认后再通过 `<skill-root>/scripts/profile_ops.py merge-draft` 合入画像。
 
 ## 7. 脱敏与证据
 
@@ -155,8 +155,4 @@
 }
 ```
 
-同日复盘同时追加到 `daily_reflections`，并写入五维 `habits_snapshot`。复盘规则只有被用户确认后才能标记为 `user_confirmed`；教练推断标记为 `coach_inferred`。
-
-## 9. v0.4 专家入口
-
-复盘与规则置信度由 `experts/evolver.md` 处理；需要场景化复盘时挂载 `references/packs/learning-and-mastery.md`、`references/packs/research-and-synthesis.md` 或 `references/packs/knowledge-and-workflow.md`。
+同日复盘同时追加到 `daily_reflections`，并写入五维 `habits_snapshot`。复盘规则只有被用户确认后才能标记为 `user_confirmed`（`confidence: 0.9`）；由纠偏自动提取的候选规则记为 `coach_inferred`（`confidence: 0.3`），不提前注入规则包。

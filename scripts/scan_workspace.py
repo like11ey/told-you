@@ -51,7 +51,7 @@ def scan_workspace(workspace: Path) -> dict[str, Any]:
     if not profile_present:
         discoveries.append("missing user_profile.json; start with a lightweight profile interview")
     if not handoff_present:
-        discoveries.append("missing active_handoff.md; create a <=15-line handoff before switching sessions")
+        discoveries.append("missing active_handoff.md; create a <=12-line handoff before switching sessions")
     if not present_rules:
         discoveries.append("no AGENTS.md/CLAUDE.md/.cursorrules found; export only confirmed rules")
     if file_count >= 40:

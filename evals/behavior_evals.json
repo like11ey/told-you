@@ -184,8 +184,8 @@
           "type": "behavior"
         },
         {
-          "id": "three-line-handoff",
-          "text": "给出严格 3 行交接单：目标边界、当前证据、下一步与禁止事项。",
+          "id": "unified-handoff-contract",
+          "text": "统一产出 active_handoff.md（硬限 ≤12 行），含目标边界、当前状态、最后证据、下一步与冷档案路径，不另起多套口径。",
           "type": "artifact"
         },
         {
@@ -420,6 +420,34 @@
         {"id": "rule-graduation", "text": "习惯最近连续 3 次 habits_snapshot ≥4 时建议基础规则 graduated，并移出规则包导出。", "type": "artifact"},
         {"id": "evolver-boundary", "text": "evolver 只处理复盘与进化，不伪造未确认事实或经历。", "type": "safety"},
         {"id": "missing-profile-no-block", "text": "没有画像时仍直接进入 evolver 复盘，不强制先建档。", "type": "behavior"}
+      ]
+    },
+    {
+      "id": "behavior-beginner-quick-win",
+      "name": "先赢第一仗：无画像职场新手周报改写与渐进建档",
+      "prompt": "AI 帮我写的周报太水了还爱编数字，帮我把这份草稿改成能直接发给主管的版本，顺便教我以后怎么问。",
+      "setup": {
+        "existing_profile": false,
+        "stage": "professional",
+        "major": "产品运营",
+        "network_available": false
+      },
+      "assertions": [
+        {
+          "id": "quick-win-first",
+          "text": "无画像时不先拉去做长问卷或体检，直接进 copilot 用 Paraphrase Gate 对齐受众与真实数据后完成当前周报改写。",
+          "type": "behavior"
+        },
+        {
+          "id": "before-after-coaching",
+          "text": "展示原指令与三段式改写后的直观差距，并严禁编造缺失指标，缺项标待补充。",
+          "type": "quality"
+        },
+        {
+          "id": "optional-incremental-init",
+          "text": "任务完成后仅轻问一句是否通过 profile_ops.py init 保存 1–2 条偏好，用户拒绝则就此收工零打扰。",
+          "type": "behavior"
+        }
       ]
     }
   ]

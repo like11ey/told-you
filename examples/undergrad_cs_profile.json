@@ -22,7 +22,7 @@
     {
       "id": "os-windows",
       "title": "操作系统已探测",
-      "detail": "Windows；可直接使用 py 运行渲染与校验脚本。",
+      "detail": "Windows；可直接使用 py 运行工作区自探、画像管理与校验脚本。",
       "severity": "info"
     },
     {
@@ -50,7 +50,7 @@
     "next_actions": [
       "下次问作业前先写清题目、已尝试步骤和卡点，不让 AI 直接给完整答案。",
       "把本学期课程项目整理为 00_inbox 到 05_archive 六层目录。",
-      "每个项目固定使用一个主 Agent，跨天时粘贴 3 行交接单。"
+      "每个项目固定使用一个主 Agent，跨天时刷新 active_handoff.md 交接单。"
     ],
     "directory_plan": [
       "00_inbox/：下载与未分类材料",

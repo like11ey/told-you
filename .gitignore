@@ -3,6 +3,7 @@ user_profile.json
 active_handoff.md
 learning_brief.md
 launch_plan.md
+learning_event_draft.json
 *.local.json
 .env
 .env.*

@@ -10,13 +10,13 @@
 - 现有实习：{{current_internship}}
 - 现有项目：{{current_project}}
 
-## Gap analysis
+## 能力与条件差距
 
 | 能力或条件 | 当前证据 | 目标要求 | 缺口 | 下一步 |
 |---|---|---|---|---|
 | {{gap}} | {{evidence}} | {{requirement}} | {{delta}} | {{action}} |
 
-## Direction options
+## 方向备选与验证
 
 ### 方案 A：{{option_a}}
 

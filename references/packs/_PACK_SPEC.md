@@ -26,4 +26,4 @@
 - 不编造来源、数据或成功结果。
 - 不写死单一厂商模型名。
 - 不把微管理步骤当终局目标。
-- 新增能力包后运行 `<skill-root>/scripts/validate_skill.py`，确保结构完整、无外部 CDN 与坏链接。
+- 新增能力包后运行 `<skill-root>/scripts/validate_skill.py`，确保章节完整、脚本路径符合 `<skill-root>` 契约且无幽灵残留。

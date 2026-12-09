@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install Told You into an Agent skill directory using only the stdlib."""
+"""Install the lean runtime payload of Told You into an Agent skill directory using only the stdlib."""
 
 from __future__ import annotations
 
@@ -10,30 +10,36 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Iterable
 
 SKILL_NAME = "told-you"
+# Runtime-only payload: exclude repository showcase/dev directories (assets, evals, examples, docs, README).
 MANAGED_ITEMS = (
     "SKILL.md",
-    "README.md",
-    "docs",
-    "commands",
     "LICENSE",
+    "commands",
     "experts",
     "references",
     "schemas",
     "scripts",
     "templates",
-    "evals",
-    "examples",
-    "assets",
 )
 EXCLUDE_NAMES = {".git", "__pycache__", ".pytest_cache", ".DS_Store"}
 EXCLUDE_GLOBS = (
-    "*.pyc", "*.local.json", "user_profile.json", "active_handoff.md",
-    "learning_brief.md", "launch_plan.md",
-    ".env*", "*.pem", "*.key", "secrets*", "credentials*",
+    "*.pyc",
+    "*.local.json",
+    "user_profile.json",
+    "active_handoff.md",
+    "learning_brief.md",
+    "launch_plan.md",
+    "learning_event_draft.json",
+    ".env*",
+    "*.pem",
+    "*.key",
+    "secrets*",
+    "credentials*",
 )
 INSTALL_TARGETS = ("claude", "antigravity", "cursor", "codex", "pi", "workbuddy")
 TARGETS = ("auto", *INSTALL_TARGETS, "all")
@@ -73,19 +79,47 @@ def remove_path(path: Path) -> None:
     elif path.exists():
         path.unlink()
 
+
 def copy_managed(source: Path, destination: Path) -> None:
-    """Replace managed items while preserving user data at the destination root."""
+    """Atomically stage and swap managed items while preserving user data at the destination root."""
     destination.mkdir(parents=True, exist_ok=True)
-    for name in MANAGED_ITEMS:
-        src = source / name
-        if not src.exists():
-            continue
-        dst = destination / name
-        remove_path(dst)
-        if src.is_dir():
-            shutil.copytree(src, dst, ignore=ignore_names)
-        else:
-            shutil.copy2(src, dst)
+    stage_dir = Path(tempfile.mkdtemp(prefix=".told-you-stage-", dir=str(destination.parent)))
+    backup_dir = Path(tempfile.mkdtemp(prefix=".told-you-backup-", dir=str(destination.parent)))
+    swapped: list[str] = []
+    backed_up: list[str] = []
+    try:
+        present_items: list[str] = []
+        for name in MANAGED_ITEMS:
+            src = source / name
+            if not src.exists():
+                continue
+            staged = stage_dir / name
+            if src.is_dir():
+                shutil.copytree(src, staged, ignore=ignore_names)
+            else:
+                shutil.copy2(src, staged)
+            present_items.append(name)
+
+        for name in present_items:
+            dst = destination / name
+            if dst.exists() or is_link(dst):
+                shutil.move(str(dst), str(backup_dir / name))
+                backed_up.append(name)
+            shutil.move(str(stage_dir / name), str(dst))
+            swapped.append(name)
+    except Exception:
+        for name in reversed(swapped):
+            dst = destination / name
+            if dst.exists() or is_link(dst):
+                remove_path(dst)
+        for name in reversed(backed_up):
+            saved = backup_dir / name
+            if saved.exists() or is_link(saved):
+                shutil.move(str(saved), str(destination / name))
+        raise
+    finally:
+        shutil.rmtree(stage_dir, ignore_errors=True)
+        shutil.rmtree(backup_dir, ignore_errors=True)
 
 
 def target_path(target: str, home: Path, workspace: Path) -> Path:
@@ -208,6 +242,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             except OSError as exc:
                 print(f"install_skill: failed to install /told-you command: {exc}", file=sys.stderr)
                 return 1
+    return 0
 
 
 if __name__ == "__main__":

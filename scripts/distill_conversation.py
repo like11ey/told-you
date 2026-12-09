@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Extract a learning brief and a pending event draft without changing the profile."""
+"""Extract a learning brief, user correction signals, and a pending event draft without changing the profile."""
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -10,9 +11,41 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+ROOT = Path(__file__).resolve().parent.parent
+BRIEF_TEMPLATE_PATH = ROOT / "templates" / "learning_brief.template.md"
+
+TAKEAWAY_PATTERNS = [r"学会", r"完成", r"理解", r"收获", r"发现", r"搞懂", r"跑通", r"passed", r"done"]
+BLOCK_PATTERNS = [r"卡住", r"报错", r"失败", r"不懂", r"问题", r"没搞定", r"error", r"blocked", r"failed"]
+EVIDENCE_PATTERNS = [r"日志", r"截图", r"文件", r"结果", r"提交", r"url", r"路径", r"output", r"https?://"]
+NEXT_STEP_PATTERNS = [r"下一步", r"明天", r"继续", r"待办", r"下周", r"next", r"todo"]
+CORRECTION_PATTERNS = [
+    r"不对",
+    r"不是这样",
+    r"不要",
+    r"别改",
+    r"别删",
+    r"别编",
+    r"别直接",
+    r"太水",
+    r"太长",
+    r"太啰嗦",
+    r"偏题",
+    r"跑偏",
+    r"忘了",
+    r"我要的是",
+    r"不是让你",
+    r"换一种",
+    r"重写",
+    r"\bdon'?t\b",
+    r"\bdo not\b",
+    r"\bstop\b",
+    r"\binstead\b",
+    r"\bwrong\b",
+]
+
 
 def load_text(path: Path) -> str:
-    text = path.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8-sig")
     if path.suffix.lower() == ".json":
         data = json.loads(text)
         return json.dumps(data, ensure_ascii=False, indent=2)
@@ -106,8 +139,45 @@ def extract_lines(messages: list[str], patterns: list[str], limit: int = 8) -> l
     return found
 
 
+def infer_habit_target(text: str) -> str:
+    lowered = text.lower()
+    if any(k in lowered for k in ("目录", "文件", "文件夹", "覆盖", "删", "路径")):
+        return "workspace_hygiene"
+    if any(k in lowered for k in ("忘了", "跑偏", "偏题", "上下文", "前面", "交接", "会话")):
+        return "session_context"
+    if any(k in lowered for k in ("思考", "太慢", "过度推理", "深度")):
+        return "thinking_control"
+    if any(k in lowered for k in ("模型", "换个模型", "旗舰", "轻量")):
+        return "model_selection"
+    return "prompt_clarity"
+
+
+def extract_candidate_rules(messages: list[str], day: str, limit: int = 4) -> list[dict[str, Any]]:
+    corrections = extract_lines(messages, CORRECTION_PATTERNS, limit=limit)
+    candidates: list[dict[str, Any]] = []
+    for snippet in corrections:
+        digest = hashlib.sha1(snippet.encode("utf-8")).hexdigest()[:6]
+        rule_text = f"响应用户纠偏：{snippet}"[:200]
+        candidates.append(
+            {
+                "id": f"corr-{day.replace('-', '')}-{digest}",
+                "rule": rule_text,
+                "habit_target": infer_habit_target(snippet),
+                "source_evidence": f"会话纠偏（{day}）：{snippet}"[:200],
+                "evidence_type": "coach_inferred",
+                "confidence": 0.3,
+                "status": "active",
+            }
+        )
+    return candidates
+
+
 def date_from_text(text: str) -> str | None:
-    match = re.search(r"(?:截止(?:日期)?|到期|deadline|due\s+date)\s*[:：]?\s*(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})", text, re.I)
+    match = re.search(
+        r"(?:截止(?:日期)?|到期|deadline|due\s+date)\s*[:：]?\s*(20\d{2})[-/.年](\d{1,2})[-/.月](\d{1,2})",
+        text,
+        re.I,
+    )
     if not match:
         return None
     try:
@@ -116,54 +186,85 @@ def date_from_text(text: str) -> str | None:
         return None
 
 
+def transcript_metadata(text: str, key: str) -> str:
+    label = {"platform": "平台", "agent": "智能体"}[key]
+    match = re.search(rf"(?im)^\s*(?:{key}|{label})\s*[:：]\s*(.+?)\s*$", text)
+    return match.group(1)[:80] if match else "待确认"
+
+
+def format_bullets(items: list[str], fallback: str) -> str:
+    return "\n".join(f"- {item}" for item in items) if items else f"- {fallback}"
+
+
+def build_coach_question(
+    takeaways: list[str],
+    blocks: list[str],
+    evidence: list[str],
+    candidates: list[dict[str, Any]],
+) -> str:
+    if candidates:
+        return f"本次检测到 {len(candidates)} 条纠偏瞬间，是否把其中长期有效的约束确认为你的个人规则（升级为 confidence 0.9）？"
+    if not evidence:
+        return "哪一个文件、输出或结果能证明今天这一步已经完成？（无证据时将保持待确认）"
+    if not takeaways and not blocks:
+        return "如果只留一句话总结今天最值得记住的变化或卡点，你会怎么说？"
+    return "请确认上面的平台、智能体、下一步截止日是否准确；确认后可运行 profile_ops.py merge-draft 写入画像。"
+
+
 def build_brief(transcript: str, profile: dict[str, Any], day: str) -> str:
     messages = user_messages(transcript)
-    takeaways = extract_lines(messages, [r"学会", r"完成", r"理解", r"收获", r"发现", r"passed", r"done"], 6)
-    blocks = extract_lines(messages, [r"卡住", r"报错", r"失败", r"不懂", r"问题", r"error", r"blocked"], 6)
-    evidence = extract_lines(messages, [r"日志", r"截图", r"文件", r"结果", r"提交", r"url", r"路径", r"output"], 6)
-    next_steps = extract_lines(messages, [r"下一步", r"明天", r"继续", r"待办", r"next", r"todo"], 6)
+    takeaways = extract_lines(messages, TAKEAWAY_PATTERNS, 6)
+    blocks = extract_lines(messages, BLOCK_PATTERNS, 6)
+    evidence = extract_lines(messages, EVIDENCE_PATTERNS, 6)
+    next_steps = extract_lines(messages, NEXT_STEP_PATTERNS, 6)
+    candidates = extract_candidate_rules(messages, day, 4)
+    candidate_lines = [f"[{c['habit_target']}] {c['rule']}" for c in candidates]
     notes = "\n".join(messages)[:3500] or "未识别到用户消息；请人工确认当天记录。"
-    lines = [
-        f"# Told You 学情会话简报（{day}）",
-        "",
-        f"- 阶段：{profile.get('maturity_level', 'L1_starter')}",
-        f"- 当前方向：{(profile.get('active_focus') or {}).get('title', profile.get('sub_direction', '未设置'))}",
-        f"- 用户消息：{len(messages)} 条",
-        "",
-        "## 收获",
-        *([f"- {x}" for x in takeaways] or ["- 暂无明确收获，等待教练追问。"]),
-        "",
-        "## 卡点",
-        *([f"- {x}" for x in blocks] or ["- 暂无明确卡点，等待教练追问。"]),
-        "",
-        "## 证据",
-        *([f"- {x}" for x in evidence] or ["- 暂无文件或结果证据，等待教练追问。"]),
-        "",
-        "## 下一步候选",
-        *([f"- {x}" for x in next_steps] or ["- 暂无明确下一步，等待教练追问。"]),
-        "",
-        "## 原始记录（仅保留用户消息，截断至 3500 字符）",
-        notes,
-        "",
-    ]
-    return "\n".join(lines)
+    coach_question = build_coach_question(takeaways, blocks, evidence, candidates)
 
+    replacements = {
+        "{{date}}": day,
+        "{{maturity_level}}": str(profile.get("maturity_level", "L1_starter")),
+        "{{active_focus}}": str((profile.get("active_focus") or {}).get("title") or profile.get("sub_direction") or "未设置"),
+        "{{message_count}}": str(len(messages)),
+        "{{takeaways}}": format_bullets(takeaways, "暂无明确收获，等待教练追问。"),
+        "{{blocks}}": format_bullets(blocks, "暂无明确卡点，等待教练追问。"),
+        "{{evidence}}": format_bullets(evidence, "暂无文件或结果证据，等待教练追问。"),
+        "{{next_steps}}": format_bullets(next_steps, "暂无明确下一步，等待教练追问。"),
+        "{{candidate_rules}}": format_bullets(candidate_lines, "本次未识别到明显纠偏瞬间。"),
+        "{{coach_question}}": coach_question,
+        "{{notes}}": notes,
+    }
+    if BRIEF_TEMPLATE_PATH.is_file():
+        rendered = BRIEF_TEMPLATE_PATH.read_text(encoding="utf-8")
+        for token, value in replacements.items():
+            rendered = rendered.replace(token, value)
+        return rendered if rendered.endswith("\n") else rendered + "\n"
 
-def transcript_metadata(text: str, key: str) -> str:
-    match = re.search(rf"(?im)^\s*(?:{key}|{ {'platform':'平台','agent':'智能体'}[key] })\s*[:：]\s*(.+?)\s*$", text)
-    return match.group(1)[:80] if match else "待确认"
+    return (
+        f"# Told You 会话复盘简报（{day}）\n\n"
+        f"- 用户消息：{len(messages)} 条\n\n"
+        f"## 收获\n{replacements['{{takeaways}}']}\n\n"
+        f"## 卡点\n{replacements['{{blocks}}']}\n\n"
+        f"## 证据\n{replacements['{{evidence}}']}\n\n"
+        f"## 下一步候选\n{replacements['{{next_steps}}']}\n\n"
+        f"## 待确认的避坑规则候选（confidence: 0.3）\n{replacements['{{candidate_rules}}']}\n\n"
+        f"## 教练确认问题\n{coach_question}\n\n"
+        f"## 原始记录（仅保留用户消息，截断至 3500 字符）\n{notes}\n"
+    )
 
 
 def build_event(transcript: str, profile: dict[str, Any], day: str) -> dict[str, Any] | None:
     messages = user_messages(transcript)
     if not messages:
         return None
-    takeaways = extract_lines(messages, [r"学会", r"完成", r"理解", r"收获", r"发现"], 6)
-    blocks = extract_lines(messages, [r"卡住", r"报错", r"失败", r"不懂", r"问题", r"error"], 6)
-    evidence = extract_lines(messages, [r"日志", r"截图", r"文件", r"结果", r"提交", r"url", r"路径"], 6)
-    next_steps = extract_lines(messages, [r"下一步", r"明天", r"继续", r"待办", r"next"], 6)
+    takeaways = extract_lines(messages, TAKEAWAY_PATTERNS, 6)
+    blocks = extract_lines(messages, BLOCK_PATTERNS, 6)
+    evidence = extract_lines(messages, EVIDENCE_PATTERNS, 6)
+    next_steps = extract_lines(messages, NEXT_STEP_PATTERNS, 6)
+    candidates = extract_candidate_rules(messages, day, 4)
     raw_action = next_steps[0] if next_steps else "由教练确认下一步"
-    action = re.split(r"[。；;\n]", raw_action)[0].strip()
+    action = re.split(r"[。；;\n]", raw_action)[0].strip() or "由教练确认下一步"
     due_date = date_from_text(action)
     return {
         "date": day,
@@ -175,6 +276,7 @@ def build_event(transcript: str, profile: dict[str, Any], day: str) -> dict[str,
         "blocks": blocks,
         "evidence": evidence,
         "next_step": {"action": action, "owner": "我", "due_date": due_date, "status": "pending"},
+        "candidate_rules": candidates,
         "pending_confirmation": True,
     }
 
@@ -196,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         day = date.fromisoformat(args.date).isoformat()
         transcript = load_text(args.transcript)
-        profile = json.loads(args.profile.read_text(encoding="utf-8"))
+        profile = json.loads(args.profile.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"distill_conversation: {exc}", file=sys.stderr)
         return 1
@@ -208,8 +310,8 @@ def main(argv: list[str] | None = None) -> int:
     if event is not None:
         draft_path = args.profile.with_name("learning_event_draft.json")
         draft_path.write_text(json.dumps(event, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"Wrote pending event draft: {draft_path}")
-        print("Profile left unchanged; confirm the draft before merging it into user_profile.json.")
+        print(f"Wrote pending event draft: {draft_path} (candidate_rules={len(event['candidate_rules'])})")
+        print("Profile left unchanged; confirm the draft, then run profile_ops.py merge-draft.")
     else:
         print("No user messages found; no event draft written.")
     print(f"Wrote learning brief: {out}")
