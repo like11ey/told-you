@@ -113,7 +113,8 @@ def resolve_targets(target: str, home: Path, workspace: Path) -> list[str]:
 
 def install_one(source: Path, destination: Path, mode: str, force: bool) -> None:
     src = source.resolve()
-    dst = destination.resolve()
+    dest_is_link = is_link(destination)
+    dst = (destination.parent.resolve() / destination.name) if dest_is_link else destination.resolve()
     if dst == src or src.is_relative_to(dst) or dst.is_relative_to(src):
         raise ValueError(f"Refusing overlapping source and destination paths: {source} -> {destination}")
     exists = destination.exists() or destination.is_symlink()
