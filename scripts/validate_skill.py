@@ -760,6 +760,46 @@ def validate_experts_and_packs() -> None:
         check("## TOC" in text and "自动发现" in text and "Atomic Patterns" in text, "Pack spec must define discovery and atomic pattern contract")
 
 
+
+def validate_script_path_contract() -> None:
+    bare_script = re.compile(r"(?<![<a-zA-Z0-9_.-]/)scripts/[A-Za-z0-9_.-]+\.py")
+    allowed_prefixes = ("<skill-root>/", "<temp-repo>/", "<repo-path>/")
+    targets = [
+        (ROOT / "SKILL.md", None),
+        (ROOT / "experts" / "diagnoser.md", None),
+        (ROOT / "experts" / "copilot.md", None),
+        (ROOT / "experts" / "evolver.md", None),
+        (ROOT / "commands" / "told-you.md", None),
+        (ROOT / "references" / "packs" / "_PACK_SPEC.md", None),
+        (ROOT / "README.md", "一键让你的 AI Agent 自动安装"),
+    ]
+    for path, section in targets:
+        relative = path.relative_to(ROOT).as_posix()
+        check(path.is_file(), f"Missing script-path contract target: {relative}")
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        if section:
+            text = text.split(f"## ⚡ {section}", 1)[1].split("\n## ", 1)[0]
+        violations: list[str] = []
+        in_fence = False
+        cd_seen = False
+        for lineno, line in enumerate(text.splitlines(), 1):
+            if line.strip().startswith("```"):
+                in_fence = not in_fence
+                cd_seen = False
+                continue
+            if in_fence and re.search(r"\bcd\s+", line):
+                cd_seen = True
+            for match in bare_script.finditer(line):
+                if line[:match.start()].endswith(allowed_prefixes):
+                    continue
+                if in_fence and cd_seen:
+                    continue
+                violations.append(f"{lineno}:{match.group(0)}")
+        check(not violations, f"{relative} contains bare script paths: {', '.join(violations)}")
+
+
 def validate_workspace_scanner() -> None:
     script = ROOT / "scripts" / "scan_workspace.py"
     check(script.is_file(), "Missing scripts/scan_workspace.py")
@@ -823,6 +863,7 @@ def main() -> int:
     validate_docs_demo()
     validate_gallery_assets()
     validate_experts_and_packs()
+    validate_script_path_contract()
     validate_workspace_scanner()
     if ERRORS:
         print(f"FAILED: {len(ERRORS)} issue(s) across {CHECKS} checks")

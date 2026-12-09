@@ -49,5 +49,5 @@ macOS / Linux 用 `python3 -B`。脚本 100% 只读，不扫 `.git`，不递归�
 
 1. 按 `schemas/profile.schema.json` 写 `user_profile.json`；旧画像先询问沿用还是重建。
 2. 用 `templates/active_handoff.template.md` 初始化 `active_handoff.md`，硬限 ≤15 行。
-3. 实际运行 `scripts/render_dashboard.py`，确认退出码为 0。
+3. 实际运行渲染命令并确认退出码为 0：Windows 用 `py -B <skill-root>/scripts/render_dashboard.py --profile <workspace>/user_profile.json --out <workspace>/dashboard.html`；macOS/Linux 用 `python3 -B` 搭配相同参数。
 4. 报告画像路径、Dashboard 路径、一个最优先行动，并把后续任务交给 copilot。

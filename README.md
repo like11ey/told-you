@@ -41,7 +41,7 @@ Told You 不是替你写作业的枪手，而是一位站在旁边的教练：**
 把下面这段口令直接复制给你正在使用的 Agent。它已经自带完整 GitHub 地址，不需要你懂代码，也不需要自己找安装目录：
 
 ```text
-请帮我安装 Told You 技能（GitHub 地址：https://github.com/like11ey/told-you.git）。请先识别你当前运行的 Agent 类型与技能目录，将该仓库克隆到本地临时目录，再运行其中的 scripts/install_skill.py --target auto --mode copy 完成安装（若目标已存在请先问我是否加 --force 更新；若 auto 未识别请列出可选 Agent 让我选），最后运行 scripts/validate_skill.py 确认安装成功并提醒我新开对话输入 /told-you 开始使用。
+请帮我安装 Told You 技能（GitHub 地址：https://github.com/like11ey/told-you.git）。请先识别你当前运行的 Agent 类型与技能目录，将该仓库克隆到本地临时目录并进入该临时仓库；Windows 运行 py -B <temp-repo>/scripts/install_skill.py --target auto --mode copy（macOS/Linux 用 python3 -B）完成安装（若目标已存在请先问我是否加 --force 更新；若 auto 未识别请列出可选 Agent 让我选），最后运行 py -B <skill-root>/scripts/validate_skill.py（macOS/Linux 用 python3 -B）确认安装成功并提醒我新开对话输入 /told-you 开始使用。
 ```
 
 已安装 Node.js 的用户，也可以直接用 Vercel Labs Skills CLI：
@@ -264,7 +264,7 @@ py -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_pro
 python3 -B "<skill-root>/scripts/render_dashboard.py" --profile "<workspace>/user_profile.json" --out "<workspace>/dashboard.html"
 ```
 
-关键文件：
+关键文件（以下路径均相对仓库根目录；实际执行时使用 `<skill-root>/scripts/...`）：
 
 - `schemas/profile.schema.json`：画像、规则、里程碑与毕业计划契约。
 - `scripts/render_dashboard.py`：校验画像并生成零 CDN 单文件 Dashboard。

@@ -64,5 +64,5 @@ status == "active" 且 (confidence 缺省 或 confidence >= 0.7 或 evidence_typ
 每次确认更新后：
 
 1. 刷新 `active_handoff.md`（≤15 行）；
-2. 运行 `scripts/render_dashboard.py` 并确认退出码为 0；
+2. 运行渲染命令并确认退出码为 0：Windows 用 `py -B <skill-root>/scripts/render_dashboard.py --profile <workspace>/user_profile.json --out <workspace>/dashboard.html`；macOS/Linux 用 `python3 -B` 搭配相同参数；
 3. 报告规则置信度变化、毕业/暂停项、下一阶段最优先行动与 Dashboard 路径。

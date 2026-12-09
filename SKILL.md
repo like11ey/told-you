@@ -70,10 +70,10 @@ metadata:
 
 ## 确定性与交付
 
-- 环境体检：`scripts/scan_workspace.py`，只读输出紧凑 JSON，不递归扫描大目录。
-- 会话蒸馏：`scripts/distill_conversation.py`，只生成待确认草稿，不静默修改正式画像。
-- 画像渲染：`scripts/render_dashboard.py`，写入或更新画像后必须实际运行并确认退出码为 0。
-- 自检：`scripts/validate_skill.py`，交付前运行并确保全绿。
+- 环境体检：`<skill-root>/scripts/scan_workspace.py`，只读输出紧凑 JSON，不递归扫描大目录。
+- 会话蒸馏：`<skill-root>/scripts/distill_conversation.py`，只生成待确认草稿，不静默修改正式画像。
+- 画像渲染：`<skill-root>/scripts/render_dashboard.py`，写入或更新画像后必须实际运行并确认退出码为 0。
+- 自检：`<skill-root>/scripts/validate_skill.py`，交付前运行并确保全绿。
 
 Windows：
 
