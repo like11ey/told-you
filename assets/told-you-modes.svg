@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="540" viewBox="0 0 1440 540" role="img">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#8EA0C5"/>
+  </marker>
+  <filter id="softShadow" x="-15%" y="-20%" width="130%" height="145%">
+    <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#2F3A5F" flood-opacity="0.10"/>
+  </filter>
+  <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+    <stop offset="0%" stop-color="#F8FAFF"/>
+    <stop offset="100%" stop-color="#EEF3FF"/>
+  </linearGradient>
+</defs>
+<rect width="1440" height="540" fill="url(#bg)"/>
+<style>
+  text { font-family: "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", "PingFang SC", Arial, sans-serif; }
+  .mono { font-family: "JetBrains Mono", Consolas, monospace; }
+</style>
+<text x="60" y="60" font-size="30" font-weight="900" fill="#233044" text-anchor="start">五种协作与教学模式：自动适配新手到老手</text>
+<text x="60" y="92" font-size="16" font-weight="500" fill="#667085" text-anchor="start">不强迫走同一套流程——按提问阶段、任务清晰度与你的学习意愿动态切换</text>
+<rect x="60" y="134" width="248" height="274" rx="22" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
+<rect x="78" y="152" width="212" height="38" rx="14" fill="#DDEBFF" stroke="#7AA7FF" stroke-width="1.4"/>
+<text x="184.0" y="177" font-size="15" font-weight="800" fill="#233044" text-anchor="middle">纯求助模式</text>
+<text x="80" y="222" font-size="12" font-weight="700" fill="#667085" text-anchor="start">什么时候触发</text>
+<text x="80" y="248" font-size="14" font-weight="700" fill="#233044" text-anchor="start">问怎么用 / 装好没</text>
+<text x="80" y="270" font-size="14" font-weight="700" fill="#233044" text-anchor="start">不擅自启动重任务</text>
+<line x1="80" y1="292" x2="288" y2="292" stroke="#D9E1F2" stroke-width="1.2" stroke-linecap="round"/>
+<text x="80" y="320" font-size="12" font-weight="700" fill="#667085" text-anchor="start">AI 怎么配合</text>
+<text x="80" y="346" font-size="14" font-weight="600" fill="#233044" text-anchor="start">简短答用法 + 给 1 句</text>
+<text x="80" y="368" font-size="14" font-weight="600" fill="#233044" text-anchor="start">可直接复制的提问</text>
+<rect x="328" y="134" width="248" height="274" rx="22" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
+<rect x="346" y="152" width="212" height="38" rx="14" fill="#DFF7EA" stroke="#58C58A" stroke-width="1.4"/>
+<text x="452.0" y="177" font-size="15" font-weight="800" fill="#233044" text-anchor="middle">清晰度×风险快车道</text>
+<text x="348" y="222" font-size="12" font-weight="700" fill="#667085" text-anchor="start">什么时候触发</text>
+<text x="348" y="248" font-size="14" font-weight="700" fill="#233044" text-anchor="start">三要素齐备且</text>
+<text x="348" y="270" font-size="14" font-weight="700" fill="#233044" text-anchor="start">低风险可逆操作</text>
+<line x1="348" y1="292" x2="556" y2="292" stroke="#D9E1F2" stroke-width="1.2" stroke-linecap="round"/>
+<text x="348" y="320" font-size="12" font-weight="700" fill="#667085" text-anchor="start">AI 怎么配合</text>
+<text x="348" y="346" font-size="14" font-weight="600" fill="#233044" text-anchor="start">1 句极简复述直接</text>
+<text x="348" y="368" font-size="14" font-weight="600" fill="#233044" text-anchor="start">开工，零多余反问</text>
+<rect x="596" y="134" width="248" height="274" rx="22" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
+<rect x="614" y="152" width="212" height="38" rx="14" fill="#E9DFFF" stroke="#9D7BFF" stroke-width="1.4"/>
+<text x="720.0" y="177" font-size="15" font-weight="800" fill="#233044" text-anchor="middle">逐题剥洋葱拷问</text>
+<text x="616" y="222" font-size="12" font-weight="700" fill="#667085" text-anchor="start">什么时候触发</text>
+<text x="616" y="248" font-size="14" font-weight="700" fill="#233044" text-anchor="start">需求含糊 / 有矛盾</text>
+<text x="616" y="270" font-size="14" font-weight="700" fill="#233044" text-anchor="start">或涉及高风险改动</text>
+<line x1="616" y1="292" x2="824" y2="292" stroke="#D9E1F2" stroke-width="1.2" stroke-linecap="round"/>
+<text x="616" y="320" font-size="12" font-weight="700" fill="#667085" text-anchor="start">AI 怎么配合</text>
+<text x="616" y="346" font-size="14" font-weight="600" fill="#233044" text-anchor="start">每次只问最致命 1 题</text>
+<text x="616" y="368" font-size="14" font-weight="600" fill="#233044" text-anchor="start">带代价给出推荐立场</text>
+<rect x="864" y="134" width="248" height="274" rx="22" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
+<rect x="882" y="152" width="212" height="38" rx="14" fill="#FFE9C7" stroke="#FFB552" stroke-width="1.4"/>
+<text x="988.0" y="177" font-size="15" font-weight="800" fill="#233044" text-anchor="middle">随行微教练 Observe</text>
+<text x="884" y="222" font-size="12" font-weight="700" fill="#667085" text-anchor="start">什么时候触发</text>
+<text x="884" y="248" font-size="14" font-weight="700" fill="#233044" text-anchor="start">开启随行伴学</text>
+<text x="884" y="270" font-size="14" font-weight="700" fill="#233044" text-anchor="start">平时正常干活时</text>
+<line x1="884" y1="292" x2="1092" y2="292" stroke="#D9E1F2" stroke-width="1.2" stroke-linecap="round"/>
+<text x="884" y="320" font-size="12" font-weight="700" fill="#667085" text-anchor="start">AI 怎么配合</text>
+<text x="884" y="346" font-size="14" font-weight="600" fill="#233044" text-anchor="start">绝不打断干活，末尾</text>
+<text x="884" y="368" font-size="14" font-weight="600" fill="#233044" text-anchor="start">附 1 行 💡 教练笔记</text>
+<rect x="1132" y="134" width="248" height="274" rx="22" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
+<rect x="1150" y="152" width="212" height="38" rx="14" fill="#FFE1E1" stroke="#FF8A8A" stroke-width="1.4"/>
+<text x="1256.0" y="177" font-size="15" font-weight="800" fill="#233044" text-anchor="middle">学徒交棒 Your Turn</text>
+<text x="1152" y="222" font-size="12" font-weight="700" fill="#667085" text-anchor="start">什么时候触发</text>
+<text x="1152" y="248" font-size="14" font-weight="700" fill="#233044" text-anchor="start">要求教我练手</text>
+<text x="1152" y="270" font-size="14" font-weight="700" fill="#233044" text-anchor="start">或别全包圆时</text>
+<line x1="1152" y1="292" x2="1360" y2="292" stroke="#D9E1F2" stroke-width="1.2" stroke-linecap="round"/>
+<text x="1152" y="320" font-size="12" font-weight="700" fill="#667085" text-anchor="start">AI 怎么配合</text>
+<text x="1152" y="346" font-size="14" font-weight="600" fill="#233044" text-anchor="start">AI 搭 80% 骨架，留</text>
+<text x="1152" y="368" font-size="14" font-weight="600" fill="#233044" text-anchor="start">关键 1 步由你填完点评</text>
+<rect x="120" y="442" width="1200" height="62" rx="22" fill="#FFFFFF" stroke="#D9E1F2" stroke-width="1.4" filter="url(#softShadow)"/>
+<text x="720" y="479" font-size="15" font-weight="700" fill="#233044" text-anchor="middle">四阶段感知（探索 · 交付 · 验真 · 沉淀）：探索期轻推不拷问，交付期对齐底线，随时可说“直接干”或“说人话”。</text>
+</svg>

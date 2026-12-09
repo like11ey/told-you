@@ -384,6 +384,78 @@ def build_boundaries() -> str:
     return svg_wrap(w, h, body)
 
 
+def build_catalog() -> str:
+    w, h = 1400, 620
+    cards = [
+        ("problem-framing", "问题界定与拆解", "解决：改好一点 / 目标打架", "带走：唯一决策 + 最小可验收切片", PALETTE["blue"], PALETTE["blue_accent"]),
+        ("prompt-sharpening", "承重词提示词", "解决：词穷 / 废话多返工", "带走：三段式改写 + 1 句点破理由", PALETTE["purple"], PALETTE["purple_accent"]),
+        ("context-and-handoff", "上下文与冷热交接", "解决：聊长跑偏 / 换窗失忆", "带走：12 行书签 + 全局双层存储", PALETTE["green"], PALETTE["green_accent"]),
+        ("verification-and-truth", "反幻觉与三态验真", "解决：编文献 / 光喊改好了", "带走：三态验真 + 五大门类离线基线", PALETTE["coral"], PALETTE["coral_accent"]),
+        ("model-and-budget", "模型档位与快车道", "解决：盲开高思考 / 仪式拖慢", "带走：按错误成本选档 + 低风险直通", PALETTE["amber"], PALETTE["amber_accent"]),
+        ("co-working-and-delegation", "人机分工与外接 Skill", "解决：越用越依赖 / 领域太浅", "带走：随行笔记 + 学徒交棒 + 协同外接", PALETTE["blue"], PALETTE["blue_accent"]),
+    ]
+    body = [
+        text(60, 60, "六门通用 AI 协作元能力模块", size=30, weight=900),
+        text(60, 92, "跨行业通用的 AI 协作基本功 · 每次按需挂载 1 份，深水区无缝配合外部垂直 Skill", size=16, weight=500, fill=PALETTE["muted"]),
+    ]
+    card_w, card_h, gap_x, gap_y = 408, 192, 28, 28
+    for idx, (slug, title_txt, pain, takeaway, fill_c, accent_c) in enumerate(cards):
+        col = idx % 3
+        row = idx // 3
+        x = 60 + col * (card_w + gap_x)
+        y = 132 + row * (card_h + gap_y)
+        body.append(rect(x, y, card_w, card_h, PALETTE["white"], PALETTE["line"], r=22, shadow=True))
+        body.append(rect(x + 24, y + 20, 248, 30, fill_c, accent_c, r=15, width=1.2))
+        body.append(text(x + 148, y + 40, slug, size=12, weight=700, anchor="middle", cls="mono"))
+        body.append(text(x + 24, y + 86, title_txt, size=20, weight=800))
+        body.append(text(x + 24, y + 120, pain, size=14, weight=500, fill=PALETTE["muted"]))
+        body.append(rect(x + 24, y + 140, card_w - 48, 34, "#F8FAFF", PALETTE["line"], r=10, width=1.0))
+        body.append(text(x + 36, y + 162, takeaway, size=13, weight=700))
+    return svg_wrap(w, h, body)
+
+
+def build_modes() -> str:
+    w, h = 1440, 540
+    modes = [
+        ("纯求助模式", "问怎么用 / 装好没", "不擅自启动重任务", "简短答用法 + 给 1 句", "可直接复制的提问", PALETTE["blue"], PALETTE["blue_accent"]),
+        ("清晰度×风险快车道", "三要素齐备且", "低风险可逆操作", "1 句极简复述直接", "开工，零多余反问", PALETTE["green"], PALETTE["green_accent"]),
+        ("逐题剥洋葱拷问", "需求含糊 / 有矛盾", "或涉及高风险改动", "每次只问最致命 1 题", "带代价给出推荐立场", PALETTE["purple"], PALETTE["purple_accent"]),
+        ("随行微教练 Observe", "开启随行伴学", "平时正常干活时", "绝不打断干活，末尾", "附 1 行 💡 教练笔记", PALETTE["amber"], PALETTE["amber_accent"]),
+        ("学徒交棒 Your Turn", "要求教我练手", "或别全包圆时", "AI 搭 80% 骨架，留", "关键 1 步由你填完点评", PALETTE["coral"], PALETTE["coral_accent"]),
+    ]
+    body = [
+        text(60, 60, "五种协作与教学模式：自动适配新手到老手", size=30, weight=900),
+        text(60, 92, "不强迫走同一套流程——按提问阶段、任务清晰度与你的学习意愿动态切换", size=16, weight=500, fill=PALETTE["muted"]),
+    ]
+    card_w, card_h, gap = 248, 274, 20
+    for idx, (m_title, trig1, trig2, act1, act2, fill_c, accent_c) in enumerate(modes):
+        x = 60 + idx * (card_w + gap)
+        y = 134
+        cx = x + card_w / 2
+        body.append(rect(x, y, card_w, card_h, PALETTE["white"], PALETTE["line"], r=22, shadow=True))
+        body.append(rect(x + 18, y + 18, card_w - 36, 38, fill_c, accent_c, r=14, width=1.4))
+        body.append(text(cx, y + 43, m_title, size=15, weight=800, anchor="middle"))
+        body.append(text(x + 20, y + 88, "什么时候触发", size=12, weight=700, fill=PALETTE["muted"]))
+        body.append(text(x + 20, y + 114, trig1, size=14, weight=700))
+        body.append(text(x + 20, y + 136, trig2, size=14, weight=700))
+        body.append(line(x + 20, y + 158, x + card_w - 20, y + 158, color=PALETTE["line"], width=1.2, arrow=False))
+        body.append(text(x + 20, y + 186, "AI 怎么配合", size=12, weight=700, fill=PALETTE["muted"]))
+        body.append(text(x + 20, y + 212, act1, size=14, weight=600))
+        body.append(text(x + 20, y + 234, act2, size=14, weight=600))
+    body.append(rect(120, 442, 1200, 62, PALETTE["white"], PALETTE["line"], r=22, shadow=True))
+    body.append(
+        text(
+            720,
+            479,
+            "四阶段感知（探索 · 交付 · 验真 · 沉淀）：探索期轻推不拷问，交付期对齐底线，随时可说“直接干”或“说人话”。",
+            size=15,
+            weight=700,
+            anchor="middle",
+        )
+    )
+    return svg_wrap(w, h, body)
+
+
 def main() -> int:
     ASSETS.mkdir(parents=True, exist_ok=True)
     outputs = {
@@ -392,6 +464,8 @@ def main() -> int:
         ASSETS / "told-you-workflow.svg": build_workflow(),
         ASSETS / "told-you-evolution.svg": build_evolution(),
         ASSETS / "told-you-boundaries.svg": build_boundaries(),
+        ASSETS / "told-you-catalog.svg": build_catalog(),
+        ASSETS / "told-you-modes.svg": build_modes(),
     }
     for path_out, content in outputs.items():
         path_out.write_text(content, encoding="utf-8")

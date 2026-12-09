@@ -523,6 +523,8 @@ def validate_repo_cleanliness() -> None:
         "told-you-workflow.svg",
         "told-you-evolution.svg",
         "told-you-boundaries.svg",
+        "told-you-catalog.svg",
+        "told-you-modes.svg",
     )
     for name in svg_names:
         svg = ROOT / "assets" / name
@@ -541,10 +543,13 @@ def validate_repo_cleanliness() -> None:
         "assets/told-you-workflow.svg",
         "assets/told-you-evolution.svg",
         "assets/told-you-boundaries.svg",
+        "assets/told-you-catalog.svg",
+        "assets/told-you-modes.svg",
         "为什么需要 Told You",
+        "五种协作与教学模式",
         "真实场景：Told You 怎么教你用好 AI",
-        "怎么确认已经生效",
-        "一次完整的真实对话",
+        "一次完整的真实对话与产物示例",
+        "架构与六门通用元能力",
         "一句话拽回来",
         "我们坚持的底线",
         "常见问题",
@@ -648,7 +653,7 @@ def main() -> int:
     print("- 3 orthogonal experts, 6 universal meta-modules, native Claude/Codex manifests, and <=12-line handoff")
     print("- schema v2.0 (v1.0 backward-compatible), record-reflection, and consented 7-day multi-agent lookback")
     print("- lean runtime-only atomic installer (<200 KB) with privacy & overlap protection")
-    print("- 5 lightweight deterministic SVG diagrams, zero bare script paths, and zero external-project residue")
+    print("- 7 lightweight deterministic SVG diagrams, zero bare script paths, and zero external-project residue")
     return 0
 
 
