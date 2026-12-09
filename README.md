@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-18181B?style=flat-square)](LICENSE)
 [![Python 3.9+ Optional](https://img.shields.io/badge/Python-3.9%2B%20Optional-2563EB?style=flat-square)](https://www.python.org/)
-[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-v1.0.0-D97757?style=flat-square)](SKILL.md)
+[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-v1.1.0-D97757?style=flat-square)](SKILL.md)
 [![Works with 6 Agents](https://img.shields.io/badge/Agents-6%20Platforms-10B981?style=flat-square)](#quick-start)
 [![GitHub Stars](https://img.shields.io/github/stars/like11ey/told-you?style=flat-square&label=Stars&color=F59E0B)](https://github.com/like11ey/told-you/stargazers)
 
@@ -363,7 +363,7 @@ Told You 把一个笨重的大提示词拆成五层，每次对话只加载当�
 ## 🔒 我们坚持的底线
 
 > [!IMPORTANT]
-> **本地隐私与只读授权**：7 天历史回溯（`lookback_sessions.py --auto`）必须显式传入 `--consent` 才读取本机历史，全程自动脱敏 API Key 与 Token，零数据上传。
+> **本地隐私与只读授权**：7 天历史回溯（`lookback_sessions.py --auto --consent`）默认**只扫描当前工作区关联会话**（显式加 `--all-projects` 才跨项目），全程自动脱敏 API Key 与 Token，零数据上传。
 
 - 🚫 **不编造事实、数字、论文或链接**；缺失数据标“待补”，无法联网时明确说明“离线学科基线”。
 - 💻 **所有画像、交接单与 7 天回溯均只在本机处理**，不上传到任何服务器。
@@ -429,8 +429,8 @@ py -B "<skill-root>/scripts/scan_workspace.py" --workspace "<workspace>" --json
 # 2. 初始化全局画像（默认 ~/.told-you/profile.json）与 <=12 行项目交接单
 py -B "<skill-root>/scripts/profile_ops.py" init --handoff "<workspace>/active_handoff.md" --stage professional --major "产品运营" --primary-track writing
 
-# 3. 授权后只读扫描最近 7 天本机多 Agent 对话，生成协作体检单（零上传、自动脱敏）
-py -B "<skill-root>/scripts/lookback_sessions.py" --auto --consent --days 7 --out "<workspace>/lookback_report.md"
+# 3. 授权后只读扫描最近 7 天当前工作区关联的对话（加 --all-projects 可跨项目），生成协作体检单
+py -B "<skill-root>/scripts/lookback_sessions.py" --auto --consent --days 7 --workspace "<workspace>" --out "<workspace>/lookback_report.md"
 
 # 4. 会话内语义复盘直接落盘（零导出摩擦；加 --confirm 升为 0.9 已确认规则）
 py -B "<skill-root>/scripts/profile_ops.py" record-reflection --summary "对齐唯一决策与一手基线" --next-step "核对下周数据表" --rule-id "no-fabricated-metrics" --rule "缺基线标待补，绝不编造环比数字。" --habit-target prompt_clarity --evidence "周报复盘确认" --confirm

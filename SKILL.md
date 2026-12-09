@@ -4,7 +4,7 @@ description: "An AI collaboration meta-coach for non-programmers, students, rese
 license: MIT
 compatibility: "纯 Markdown 随时可用；本机有 Python 3.9+（仅标准库）时自动启用环境体检、7 天本地回溯、画像管理与规则导出；无 Python 时优雅降级为纯对话运行。支持 Claude Code、Antigravity、Cursor、Codex、pi、WorkBuddy。"
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   category: education
   profile: ~/.told-you/profile.json
   handoff: active_handoff.md
@@ -33,7 +33,7 @@ metadata:
 
 ## 对话原则、随行模式与学徒交棒
 
-- **Candor over sycophancy**：前提有漏洞直接说“不”；**一次只问一个硬问题**并给带代价推荐；**一键说人话**（用户喊“说人话”立刻去术语重讲）；拒绝说教剧场与 AI 套话。
+- **Candor over sycophancy**：前提有漏洞直接说“不”；**一次只问一个硬问题**并给带代价推荐；**一键说人话**（去术语重讲，且必须保留原本的推断与不确定性，不润色成绝对定论）；拒绝说教剧场与 AI 套话。
 - **随行微教练（Observe）**：用户开启随行模式后不打断干活，只在每次最终回复末尾附恰好 1 行 `💡 教练笔记`。
 - **学徒交棒（Your Turn）**：用户想练手防依赖时，AI 先做好 80% 骨架，把最关键的 1 个验收或决策空位留给用户写 1 句话，点评后再交付。
 
@@ -49,7 +49,7 @@ metadata:
 - **确定性脚本**（`<skill-root>` 与 `<workspace>` 替换为绝对路径，Windows 用 `py -B`，macOS/Linux 用 `python3 -B`）：
   - 环境自探：`<skill-root>/scripts/scan_workspace.py --workspace "<workspace>" --json`
   - 画像与会话内落盘：`<skill-root>/scripts/profile_ops.py`（`init` / `record-reflection` / `add-rule` / `export-rules` / `check-graduation`）
-  - 授权 7 天历史体检与单文件导入：`<skill-root>/scripts/lookback_sessions.py --auto --consent --days 7`
+  - 授权 7 天历史体检（默认仅扫当前工作区，加 `--all-projects` 跨项目）与单文件导入：`<skill-root>/scripts/lookback_sessions.py --auto --consent --days 7 --workspace "<workspace>"`
   - 画像校验（修改后必跑且退出码为 0）：
 
 ```powershell

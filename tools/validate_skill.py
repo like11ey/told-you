@@ -92,7 +92,7 @@ def validate_skill_md() -> None:
     check(bool(desc) and len(desc) <= 1024 and not re.search(r"<[^>]+>", desc), "SKILL.md description invalid")
     check("Use when" in desc and "触发词" in desc, "SKILL.md description must include bilingual triggers")
     check(meta.get("license") == "MIT", "SKILL.md license must be MIT")
-    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?1\.0\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 1.0.0")
+    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?1\.1\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 1.1.0")
     for marker in (
         "CRITICAL",
         "Process-First",
@@ -131,8 +131,8 @@ def validate_skill_md() -> None:
 def validate_experts_and_packs() -> None:
     for rel, markers in {
         "experts/diagnoser.md": ["scan_workspace.py", "profile_ops.py", "profile_contract.py", "professional", "self_learner", "Paraphrase Gate", "每次只问 1 个", "五维行为锚点", "01_raw/"],
-        "experts/copilot.md": ["Quick-Win First", "四阶段提问感知", "逐题剥洋葱深度拷问", "每次只问 1 个", "快车道", "随行微教练", "Your Turn", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "长任务", "proposed", "executed", "verified", "一键说人话", "≤12 行", "profile_ops.py"],
-        "experts/evolver.md": ["record-reflection", "lookback_sessions.py", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
+        "experts/copilot.md": ["Quick-Win First", "四阶段提问感知", "逐题剥洋葱深度拷问", "每次只问 1 个", "快车道", "随行微教练", "Your Turn", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "长任务", "proposed", "executed", "verified", "不确定性", "已落盘", "一键说人话", "≤12 行", "profile_ops.py"],
+        "experts/evolver.md": ["record-reflection", "lookback_sessions.py", "--all-projects", "错因类", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
     }.items():
         path = ROOT / rel
         check(path.is_file(), f"Missing expert: {rel}")
@@ -313,9 +313,13 @@ def validate_schema_and_end_to_end() -> None:
         res_no_consent = run_py(lookback_script, "--auto", "--home", str(Path(tmp) / "global-home"), cwd=ws)
         check(res_no_consent.returncode == 2, "lookback_sessions --auto without --consent must exit 2")
 
-        # Synthetic 7-day multi-agent history in fake_home (never reads real home)
+        # Synthetic 7-day multi-agent history in fake_home (never reads real home): test workspace isolation vs --all-projects
         lb_home = Path(tmp) / "lookback-home"
-        claude_log = lb_home / ".claude" / "projects" / "demo" / "sess1.jsonl"
+        ws_alpha = Path(tmp) / "ws-alpha"
+        ws_beta = Path(tmp) / "ws-beta"
+        ws_alpha.mkdir()
+        ws_beta.mkdir()
+        claude_log = lb_home / ".claude" / "projects" / "ws-alpha" / "sess1.jsonl"
         claude_log.parent.mkdir(parents=True)
         claude_log.write_text(
             json.dumps({"type": "user", "message": {"role": "user", "content": "不要编造环比数字，token sk-testsecret1234567890abcdef 请脱敏"}}, ensure_ascii=False) + "\n"
@@ -325,15 +329,22 @@ def validate_schema_and_end_to_end() -> None:
         codex_log = lb_home / ".codex" / "sessions" / "sess2.jsonl"
         codex_log.parent.mkdir(parents=True)
         codex_log.write_text(
-            json.dumps({"role": "user", "content": "太水了，重写这一段"}, ensure_ascii=False) + "\n",
+            json.dumps({"cwd": str(ws_beta), "role": "user", "content": "太水了，重写这一段"}, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
+        lb_ws_report = ws / "lookback_ws.md"
+        res_lb_ws = run_py(lookback_script, "--auto", "--consent", "--days", "7", "--home", str(lb_home), "--workspace", str(ws_alpha), "--out", str(lb_ws_report), "--json", cwd=ws)
+        check(res_lb_ws.returncode == 0 and lb_ws_report.is_file(), f"lookback_sessions workspace-scoped failed: {res_lb_ws.stderr}")
+        if res_lb_ws.returncode == 0:
+            lb_ws_json = json.loads(res_lb_ws.stdout)
+            check(lb_ws_json.get("scope") == "workspace" and lb_ws_json.get("sessions_scanned") == 1 and lb_ws_json.get("user_messages_count") == 2, "Default lookback must isolate to current workspace")
+
         lb_report = ws / "lookback_report.md"
-        res_lb = run_py(lookback_script, "--auto", "--consent", "--days", "7", "--home", str(lb_home), "--out", str(lb_report), "--json", cwd=ws)
-        check(res_lb.returncode == 0 and lb_report.is_file(), f"lookback_sessions --auto --consent failed: {res_lb.stderr}")
+        res_lb = run_py(lookback_script, "--auto", "--consent", "--all-projects", "--days", "7", "--home", str(lb_home), "--out", str(lb_report), "--json", cwd=ws)
+        check(res_lb.returncode == 0 and lb_report.is_file(), f"lookback_sessions --all-projects failed: {res_lb.stderr}")
         if res_lb.returncode == 0:
             lb_json = json.loads(res_lb.stdout)
-            check(lb_json.get("sessions_scanned") == 2 and lb_json.get("user_messages_count") == 3, "lookback_sessions must scan fake Claude+Codex logs")
+            check(lb_json.get("scope") == "all_projects" and lb_json.get("sessions_scanned") == 2 and lb_json.get("user_messages_count") == 3, "lookback_sessions --all-projects must scan both fake Claude+Codex logs")
             check(lb_json.get("correction_count", 0) >= 2, "lookback_sessions must count corrections")
             check("sk-testsecret" not in lb_report.read_text(encoding="utf-8"), "lookback_sessions must redact secrets")
 
@@ -482,7 +493,7 @@ def validate_plugin_manifests() -> None:
             data = load_json(manifest_path)
             if isinstance(data, dict):
                 check(data.get("name") == "told-you", f"{manifest_path.name} name must be told-you")
-                check(data.get("version") == "1.0.0", f"{manifest_path.name} version must be 1.0.0")
+                check(data.get("version") == "1.1.0", f"{manifest_path.name} version must be 1.1.0")
     if codex_manifest.is_file():
         codex_data = load_json(codex_manifest)
         if isinstance(codex_data, dict):
@@ -577,7 +588,7 @@ def validate_repo_cleanliness() -> None:
         "反幻觉验真",
         "模型与快车道",
         "人机分工",
-        "v1.0.0",
+        "v1.1.0",
     ):
         check(phrase in readme, f"README.md missing: {phrase}")
 
@@ -656,8 +667,8 @@ def main() -> int:
             print(f"- {err}", file=sys.stderr)
         return 1
     print(f"OK: {CHECKS} checks passed")
-    print("- clean v1.0.0 repo layout (6 universal meta-modules, lookback_sessions.py, tools/ separated)")
-    print("- SKILL.md v1.0.0 Process-First contract: 4-stage coaching, 1-line Observe note, Your Turn, fast-lane")
+    print("- clean v1.1.0 repo layout (6 universal meta-modules, workspace-scoped lookback_sessions.py, tools/ separated)")
+    print("- SKILL.md v1.1.0 Process-First contract: 4-stage coaching, 1-line Observe note, Your Turn, safe pause/pickup")
     print("- 3 orthogonal experts, 6 universal meta-modules, native Claude/Codex manifests, and <=12-line handoff")
     print("- schema v2.0 (v1.0 backward-compatible), record-reflection, and consented 7-day multi-agent lookback")
     print("- lean runtime-only atomic installer (<200 KB) with privacy & overlap protection")

@@ -22,10 +22,10 @@
 py -B "<skill-root>/scripts/profile_ops.py" record-reflection --summary "<本次收获>" --next-step "<下一步>" --rule-id "<rule-id>" --rule "<一句话硬约束>" --habit-target <habit> --evidence "<来源证据>" --confirm
 ```
 
-2. **授权 7 天历史回溯体检（Lookback）**：用户要求“体检我最近一周用 AI 的习惯”且明确授权后，只读扫描本机 Claude Code / Codex / Pi 过去 7 天用户提问（自动脱敏密钥），产出《7 天 AI 协作体检单》并聚焦下周最值得先改的 **1 个**习惯：
+2. **授权 7 天历史回溯体检（Lookback）**：用户要求“体检我最近一周用 AI 的习惯”且明确授权后，只读扫描**当前工作区关联会话**（仅当用户明确要求跨项目时才加 `--all-projects`），自动脱敏密钥并产出《7 天 AI 协作体检单》，聚焦下周最值得先改的 **1 个**习惯：
 
 ```powershell
-py -B "<skill-root>/scripts/lookback_sessions.py" --auto --consent --days 7
+py -B "<skill-root>/scripts/lookback_sessions.py" --auto --consent --days 7 --workspace "<workspace>"
 ```
 
 3. **单文件日志导入（可选）**：仅当用户提供离线导出文本（`session.txt` / `.jsonl`）时，运行 `<skill-root>/scripts/lookback_sessions.py --transcript "<workspace>/session.txt" --date <YYYY-MM-DD> --out "<workspace>/learning_brief.md"` 生成草稿。
@@ -34,10 +34,10 @@ py -B "<skill-root>/scripts/lookback_sessions.py" --auto --consent --days 7
 
 ## 3. 纠错优先级阶梯与半年有效期过滤
 
-重复犯过的错，不要本能地只往规则文件里堆更多文字。按以下优先级从高到低处理，**能在上层消除的绝不靠下层文字祈祷 AI 记住**：
+重复犯过的错，**同类错第 2 次出现即立项为错因类**，不要本能地只往规则文件里堆更多文字。按以下优先级从高到低处理，**能在上层消除的绝不靠下层文字祈祷 AI 记住**：
 
-1. **先改结构或目录**：如把只读原始材料独立放 `01_raw/`、给每种资料定唯一正本，让误覆盖或找错版本根本不会发生。
-2. **再上模板或脚本检查**：把固定格式、数据校验、导出过滤交给模板或确定性脚本（如 `profile_contract.py`、`profile_ops.py`）。
+1. **先改结构或删掉坏示例**：如把只读原始材料独立放 `01_raw/`、给每种资料定唯一正本，并**删掉容易被后续 AI 照抄的旧写法与坏示例**，让误覆盖或错用法根本不会发生。
+2. **再上模板或脚本检查**：把固定格式、数据校验、导出过滤交给模板或确定性脚本（如 `profile_contract.py`、`profile_ops.py`），并用过去踩过的真实旧错验证新防线确实能拦住。
 3. **最后才写文字规则**：只用于需要临场判断的偏好与红线（如“汇报先给结论再给数据、缺数字标待补”）。
 
 写入 `learned_rules` 前必须通过**半年有效期过滤**：只保留**半年后依然成立、且真正会改变下一次 AI 行为**的规则；一次性任务细节、临时版本号、当次文件路径一律丢弃。

@@ -9,8 +9,8 @@ description: AI 协作教练统一入口：纯求助只答用法不擅自开工�
 3. 先判请求阶段（探索 / 交付 / 验真 / 沉淀），按 `SKILL.md` 三专家路由加载唯一正文，每次最多挂载一份通用元能力模块 `references/packs/*.md`：
    - 开始前（裸输入口、目录混乱、选模型与思考档、体检建档）→ `experts/diagnoser.md`；
    - 做事中（探索/交付/验真、逐题拷问、承重提深、随行 1 行教练笔记、学徒交棒 `Your Turn`、跨天交接）→ `experts/copilot.md`；
-   - 做完后（复盘、`record-reflection`、授权 7 天回溯体检 `lookback_sessions.py --auto --consent`、结构防错与规则毕业）→ `experts/evolver.md`。
-4. 坚持对话原则与快车道：前提有漏洞敢说“不”；追问每次只问 1 个最致命的硬问题并给带代价的推荐；三要素齐备且低风险可逆时走快车道 1 句复述直通，缺要素或高风险时强制 Paraphrase Gate 确认；用户说“说人话”立刻去术语重讲，拒绝说教剧场与 AI 套话。
+   - 做完后（复盘、`record-reflection`、授权 7 天回溯体检 `lookback_sessions.py --auto --consent --workspace "<workspace>"`、结构防错与规则毕业）→ `experts/evolver.md`。
+4. 坚持对话原则与快车道：前提有漏洞敢说“不”；追问每次只问 1 个最致命的硬问题并给带代价的推荐；三要素齐备且低风险可逆时走快车道 1 句复述直通，缺要素或高风险时强制 Paraphrase Gate 确认；用户说“说人话”立刻去术语重讲（保留原有不确定性），拒绝说教剧场与 AI 套话。
 5. 科研与岗位信息必须附真实一手 URL；离线标明“离线学科基线”；本机无 Python 时降级为纯 Markdown 对话运行，不报错阻塞。
 
 画像或规则更新后，有 Python 时优先通过 `record-reflection` / `add-rule` 落盘，并运行确定性校验与导出（将 `<skill-root>` 替换为绝对路径）：

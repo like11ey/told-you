@@ -18,7 +18,7 @@
 </style>
 <path d="M760 0 C930 90 880 240 1070 285 C1210 318 1280 215 1400 250 V0 Z" fill="#E6EEFF" opacity="0.75"/>
 <path d="M840 620 C930 500 1060 540 1150 425 C1235 310 1300 370 1400 325 V620 Z" fill="#EFE8FF" opacity="0.70"/>
-<text x="72" y="92" font-size="16" font-weight="800" fill="#9D7BFF" text-anchor="start">跨 AGENT AI 协作元教练 · v1.0.0</text>
+<text x="72" y="92" font-size="16" font-weight="800" fill="#9D7BFF" text-anchor="start">跨 AGENT AI 协作元教练 · v1.1.0</text>
 <text x="72" y="162" font-size="44" font-weight="900" fill="#233044" text-anchor="start">把模糊想法说透，</text>
 <text x="72" y="222" font-size="44" font-weight="900" fill="#233044" text-anchor="start">把每次纠偏留下来</text>
 <text x="72" y="272" font-size="18" font-weight="500" fill="#667085" text-anchor="start">Process-First 元教练：教人定问题、写承重提示词、管上下文与反幻觉验真。</text>

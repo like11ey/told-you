@@ -135,7 +135,7 @@ def build_hero() -> str:
         '<path d="M760 0 C930 90 880 240 1070 285 C1210 318 1280 215 1400 250 V0 Z" fill="#E6EEFF" opacity="0.75"/>',
         '<path d="M840 620 C930 500 1060 540 1150 425 C1235 310 1300 370 1400 325 V620 Z" fill="#EFE8FF" opacity="0.70"/>',
         # Left text block
-        text(72, 92, "跨 AGENT AI 协作元教练 · v1.0.0", size=16, weight=800, fill=PALETTE["purple_accent"]),
+        text(72, 92, "跨 AGENT AI 协作元教练 · v1.1.0", size=16, weight=800, fill=PALETTE["purple_accent"]),
         text(72, 162, "把模糊想法说透，", size=44, weight=900),
         text(72, 222, "把每次纠偏留下来", size=44, weight=900),
         text(72, 272, "Process-First 元教练：教人定问题、写承重提示词、管上下文与反幻觉验真。", size=18, weight=500, fill=PALETTE["muted"]),

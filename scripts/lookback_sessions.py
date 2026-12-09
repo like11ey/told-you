@@ -221,7 +221,32 @@ def extract_candidate_rules(messages: list[str], day: str, limit: int = 4) -> li
     return candidates
 
 
-def discover_session_files(home: Path, source: str, days: int) -> list[tuple[str, Path]]:
+def matches_workspace(file_path: Path, home: Path, workspace: Path) -> bool:
+    resolved = workspace.resolve()
+    ws_name = resolved.name.lower()
+    ws_full = str(resolved).lower()
+    ws_posix = resolved.as_posix().lower()
+    try:
+        rel = str(file_path.relative_to(home)).lower()
+    except ValueError:
+        rel = str(file_path).lower()
+    if len(ws_name) >= 2 and ws_name in rel:
+        return True
+    try:
+        with file_path.open("rb") as handle:
+            head = handle.read(4096).decode("utf-8", errors="replace").lower()
+    except OSError:
+        return False
+    return ws_full in head or ws_posix in head or (len(ws_name) >= 2 and ws_name in head)
+
+
+def discover_session_files(
+    home: Path,
+    source: str,
+    days: int,
+    workspace: Path | None = None,
+    all_projects: bool = False,
+) -> list[tuple[str, Path]]:
     cutoff = time.time() - max(1, days) * 86400
     roots = {
         "claude": home / ".claude" / "projects",
@@ -236,15 +261,24 @@ def discover_session_files(home: Path, source: str, days: int) -> list[tuple[str
             continue
         for file_path in sorted(base.rglob("*.jsonl")):
             try:
-                if file_path.is_file() and file_path.stat().st_mtime >= cutoff:
-                    found.append((agent_name, file_path))
+                if not (file_path.is_file() and file_path.stat().st_mtime >= cutoff):
+                    continue
             except OSError:
                 continue
+            if not all_projects and workspace is not None and not matches_workspace(file_path, home, workspace):
+                continue
+            found.append((agent_name, file_path))
     return found
 
 
-def run_auto_lookback(home: Path, source: str, days: int) -> dict[str, Any]:
-    files = discover_session_files(home, source, days)
+def run_auto_lookback(
+    home: Path,
+    source: str,
+    days: int,
+    workspace: Path | None = None,
+    all_projects: bool = False,
+) -> dict[str, Any]:
+    files = discover_session_files(home, source, days, workspace=workspace, all_projects=all_projects)
     all_messages: list[str] = []
     sources_counter: Counter[str] = Counter()
     stage_counter: Counter[str] = Counter({"explore": 0, "execute": 0, "verify": 0, "reuse": 0})
@@ -283,6 +317,8 @@ def run_auto_lookback(home: Path, source: str, days: int) -> dict[str, Any]:
     return {
         "days": days,
         "source_filter": source,
+        "scope": "all_projects" if all_projects else "workspace",
+        "workspace_filter": None if (all_projects or workspace is None) else str(workspace.resolve()),
         "sessions_scanned": len(files),
         "sessions_with_user_messages": sum(sources_counter.values()),
         "sources": dict(sorted(sources_counter.items())),
@@ -302,9 +338,15 @@ def run_auto_lookback(home: Path, source: str, days: int) -> dict[str, Any]:
 
 def render_lookback_markdown(report: dict[str, Any]) -> str:
     stages = report["stage_counts"]
+    scope_desc = (
+        "全部本机项目（--all-projects）"
+        if report.get("scope") == "all_projects"
+        else f"仅当前项目（{report.get('workspace_filter') or 'workspace'}）"
+    )
     lines = [
         f"# Told You 最近 {report['days']} 天 AI 协作体检单",
         "",
+        f"- 扫描范围：{scope_desc}",
         f"- 扫描会话文件：{report['sessions_scanned']} 份（有效用户对话 {report['sessions_with_user_messages']} 份）",
         f"- 分析用户提问：{report['user_messages_count']} 条（仅本地读取与脱敏，零上传）",
         f"- 阶段分布：探索 {stages['explore']} · 交付 {stages['execute']} · 验真 {stages['verify']} · 沉淀 {stages['reuse']}",
@@ -452,6 +494,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--days", type=int, default=7, help="Lookback window in days (default: 7)")
     parser.add_argument("--source", choices=("all", "claude", "codex", "pi"), default="all")
     parser.add_argument("--home", type=Path, default=Path.home(), help="Home directory for history discovery")
+    parser.add_argument("--workspace", type=Path, default=Path.cwd(), help="Workspace path for default project-scoped lookback")
+    parser.add_argument("--all-projects", action="store_true", help="Scan sessions across all projects instead of only current workspace")
     parser.add_argument("--json", action="store_true", help="Print JSON output for --auto mode")
     parser.add_argument("--transcript", type=Path, help="Single-file transcript path (Mode B)")
     parser.add_argument("--profile", type=Path, default=None, help="Optional profile path (defaults to ~/.told-you/profile.json)")
@@ -473,7 +517,13 @@ def main(argv: list[str] | None = None) -> int:
         if not args.consent:
             print("lookback_sessions: --auto requires explicit --consent to read local Agent history.", file=sys.stderr)
             return 2
-        report = run_auto_lookback(args.home.expanduser().resolve(), args.source, args.days)
+        report = run_auto_lookback(
+            args.home.expanduser().resolve(),
+            args.source,
+            args.days,
+            workspace=args.workspace.expanduser().resolve(),
+            all_projects=args.all_projects,
+        )
         if args.out:
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(render_lookback_markdown(report), encoding="utf-8")

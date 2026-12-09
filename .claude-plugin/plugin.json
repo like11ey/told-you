@@ -1,6 +1,6 @@
 {
   "name": "told-you",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Cross-agent AI collaboration meta-coach (Process-First): stage-aware coaching, 1-line observe mode, Your Turn apprenticeship, 12-line handoff, and 7-day local lookback.",
   "skills_root": ".",
   "entrypoints": [
