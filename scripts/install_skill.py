@@ -39,8 +39,8 @@ TARGETS = ("auto", *INSTALL_TARGETS, "all")
 
 def ignore_names(_directory: str, names: list[str]) -> set[str]:
     ignored = {name for name in names if name in EXCLUDE_NAMES}
-    if Path(_directory).name == "docs" and "demo" in names:
-        ignored.add("demo")
+    if Path(_directory).name == "docs":
+        ignored.update(name for name in ("demo", "index.html") if name in names)
     ignored.update(
         name for name in names if any(fnmatch.fnmatch(name, pattern) for pattern in EXCLUDE_GLOBS)
     )
@@ -178,7 +178,11 @@ def main(argv: Iterable[str] | None = None) -> int:
     workspace = args.workspace.expanduser().resolve()
     targets = resolve_targets(args.target, home, workspace)
     if not targets:
-        print("install_skill: auto found no existing Agent skill roots; choose --target explicitly.", file=sys.stderr)
+        print(
+            "install_skill: auto found no existing Agent skill roots; "
+            f"choose --target explicitly: {', '.join(INSTALL_TARGETS)}.",
+            file=sys.stderr,
+        )
         return 2
     for target in targets:
         destination = target_path(target, home, workspace)

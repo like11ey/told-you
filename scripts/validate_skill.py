@@ -455,6 +455,8 @@ def validate_install_skill() -> None:
         auto_empty = run("--target", "auto")
         check(auto_empty.returncode == 2, "--target auto must fail clearly when no Agent root exists")
         check("KeyError" not in auto_empty.stderr, "--target auto must not raise KeyError")
+        for target in ["claude", "antigravity", "cursor", "codex", "pi", "workbuddy"]:
+            check(target in auto_empty.stderr, f"--target auto error must list target: {target}")
 
         (home / ".claude").mkdir(parents=True)
         auto_detected = run("--target", "auto")
@@ -476,6 +478,7 @@ def validate_install_skill() -> None:
         check(not list(installed.rglob("__pycache__")), "Installed skill must not contain __pycache__")
         check((installed / "docs" / "told-you-command.md").is_file(), "Installed skill must include command documentation")
         check(not (installed / "docs" / "demo").exists(), "Installer must exclude docs/demo showcase HTML")
+        check(not (installed / "docs" / "index.html").exists(), "Installer must exclude docs/index.html landing page")
         check((installed / "templates" / "learning_brief.template.md").is_file(), "Installed skill must include the learning brief template")
         check((installed / "templates" / "launch_plan.template.md").is_file(), "Installed skill must include the launch plan template")
         check((installed / "references" / "review_playbook.md").is_file(), "Installed skill must include the review playbook")

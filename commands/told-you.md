@@ -10,4 +10,9 @@ description: 零基础智能入口：自动判断建档、复盘、改指令、�
 4. 如果用户输入了自然语言，直接识别意图并无缝路由到 `SKILL.md` 的对应状态：选模型/调思考、整理目录、会话交接、模糊指令改写、科研检索、学情复盘、方向切换或毕业去向。
 5. 科研必须联网附真实 URL；无法联网时显式标注离线学科基线，不编造论文或 DOI。
 
-完成后实际运行 `scripts/render_dashboard.py`，报告画像与 `dashboard.html` 路径。不得把用户画像、密钥或完整聊天记录带出工作区。
+完成后按当前平台实际运行：
+
+- Windows：`py -B <skill-root>/scripts/render_dashboard.py --profile <workspace>/user_profile.json --out <workspace>/dashboard.html`
+- macOS / Linux：`python3 -B <skill-root>/scripts/render_dashboard.py --profile <workspace>/user_profile.json --out <workspace>/dashboard.html`
+
+然后报告画像与 `dashboard.html` 路径。不得把用户画像、密钥或完整聊天记录带出工作区。
