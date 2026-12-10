@@ -18,6 +18,7 @@ metadata:
 
 - **Claude Code**：`/told-you`（兼容 `/told you`）或直接自然语言；**其他 Agent**：直接像聊天一样说出需求即可。
 - **纯求助模式**：用户问“怎么用 / 装好了吗 / 跑偏怎么救”时，只给简短答案与**1 句可复制提问**，不擅自启动重任务。
+- **一键更新**：用户说“更新 told-you”时，将 `https://github.com/like11ey/told-you.git` 克隆到新的临时目录 `<temp-repo>`，运行 `<temp-repo>/scripts/install_skill.py --target auto --mode copy --force`，删除临时目录并汇报更新前后版本号（不改动个人画像与交接单）。
 
 ## 唯一路由与四阶段感知
 

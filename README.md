@@ -74,6 +74,19 @@ npx skills add like11ey/told-you
 > [!TIP]
 > 电脑上没装 Python 也不影响使用，Told You 会自动切换为纯对话模式；若需要 Claude Code 的 `/told-you` 斜杠命令自动补全，推荐用方式 A。
 
+### 🔄 如何更新到最新版
+
+更新时会自动保留你本机的 `~/.told-you/profile.json` 和工作区 `active_handoff.md`，不用担心规则丢失：
+
+- **最省事（已装过 Told You）**：直接在新窗口对 AI 发一句 `更新 told-you`，它会自动拉取最新版本并汇报更新前后的版本号；如果旧版尚未内置这句口令，复制下面这句发给 AI 即可：
+
+```text
+请把 Told You 更新到最新版：克隆 https://github.com/like11ey/told-you.git 到新的临时目录 <temp-repo>，运行 <temp-repo>/scripts/install_skill.py --target auto --mode copy --force，完成后删除临时目录并告诉我更新后的版本号。
+```
+
+- **用 `npx skills` 安装的用户**：重新执行一次 `npx skills add like11ey/told-you`。
+- **本地留了仓库副本的用户**：在仓库目录用 `--mode junction`（Windows）或 `--mode symlink`（macOS / Linux）绑定一次，以后只需 `git pull` 即可同步全部 Agent 目录。
+
 ### ✅ 怎么确认已经生效
 
 新开一个聊天窗口，发一句：
