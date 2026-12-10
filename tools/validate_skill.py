@@ -103,6 +103,7 @@ def validate_skill_md() -> None:
         "一键说人话",
         "Paraphrase Gate",
         "快车道",
+        "全对话去 AI 味",
         "随行",
         "教练笔记",
         "Your Turn",
@@ -131,7 +132,7 @@ def validate_skill_md() -> None:
 def validate_experts_and_packs() -> None:
     for rel, markers in {
         "experts/diagnoser.md": ["scan_workspace.py", "profile_ops.py", "profile_contract.py", "professional", "self_learner", "Paraphrase Gate", "每次只问 1 个", "五维行为锚点", "01_raw/"],
-        "experts/copilot.md": ["Quick-Win First", "四阶段提问感知", "逐题剥洋葱深度拷问", "每次只问 1 个", "快车道", "随行微教练", "Your Turn", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "长任务", "proposed", "executed", "verified", "不确定性", "已落盘", "一键说人话", "≤12 行", "profile_ops.py"],
+        "experts/copilot.md": ["Quick-Win First", "四阶段提问感知", "逐题剥洋葱深度拷问", "每次只问 1 个", "快车道", "随行微教练", "Your Turn", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "长任务", "proposed", "executed", "verified", "不确定性", "已落盘", "一键说人话", "去客服腔", "≤12 行", "profile_ops.py"],
         "experts/evolver.md": ["record-reflection", "lookback_sessions.py", "--all-projects", "错因类", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
     }.items():
         path = ROOT / rel
