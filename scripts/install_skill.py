@@ -122,11 +122,12 @@ def copy_managed(source: Path, destination: Path) -> None:
         shutil.rmtree(backup_dir, ignore_errors=True)
 
 
-def target_path(target: str, home: Path, workspace: Path) -> Path:
+def target_path(target: str, home: Path, workspace: Path, cursor_scope: str = "user") -> Path:
+    cursor_root = (workspace / ".cursor") if cursor_scope == "project" else (home / ".cursor")
     mapping = {
         "claude": home / ".claude" / "skills" / SKILL_NAME,
         "antigravity": home / ".gemini" / "config" / "skills" / SKILL_NAME,
-        "cursor": workspace / ".cursor" / "skills" / SKILL_NAME,
+        "cursor": cursor_root / "skills" / SKILL_NAME,
         "codex": home / ".agents" / "skills" / SKILL_NAME,
         "pi": home / ".pi" / "agent" / "skills" / SKILL_NAME,
         "workbuddy": home / ".workbuddy" / "skills" / SKILL_NAME,
@@ -134,22 +135,24 @@ def target_path(target: str, home: Path, workspace: Path) -> Path:
     return mapping[target]
 
 
-def resolve_targets(target: str, home: Path, workspace: Path) -> list[str]:
+def resolve_targets(target: str, home: Path, workspace: Path, cursor_scope: str = "user") -> list[str]:
     if target == "all":
         return list(INSTALL_TARGETS)
     if target != "auto":
         return [target]
     detected: list[str] = []
     for name in INSTALL_TARGETS:
-        destination = target_path(name, home, workspace)
-        if destination.parent.parent.exists():
+        destination = target_path(name, home, workspace, cursor_scope=cursor_scope)
+        if destination.parent.parent.exists() or (name == "codex" and (home / ".codex").exists()):
             detected.append(name)
     return detected
 
 
-def install_one(source: Path, destination: Path, mode: str, force: bool) -> None:
+def install_one(source: Path, destination: Path, mode: str, force: bool, skip_links: bool = False) -> str:
     src = source.resolve()
     dest_is_link = is_link(destination)
+    if dest_is_link and skip_links:
+        return "skipped-link"
     dst = (destination.parent.resolve() / destination.name) if dest_is_link else destination.resolve()
     if dst == src or src.is_relative_to(dst) or dst.is_relative_to(src):
         raise ValueError(f"Refusing overlapping source and destination paths: {source} -> {destination}")
@@ -162,7 +165,7 @@ def install_one(source: Path, destination: Path, mode: str, force: bool) -> None
         remove_path(destination)
     if mode == "copy":
         copy_managed(source, destination)
-        return
+        return "installed"
     if destination.exists():
         if not force:
             raise FileExistsError(
@@ -181,18 +184,21 @@ def install_one(source: Path, destination: Path, mode: str, force: bool) -> None
         )
         if result.returncode != 0:
             raise RuntimeError((result.stderr or result.stdout).strip() or "mklink /J failed")
-        return
+        return "installed"
     os.symlink(source, destination, target_is_directory=True)
+    return "installed"
 
 
 def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", choices=TARGETS, default="auto")
     parser.add_argument("--mode", choices=("copy", "junction", "symlink"), default="copy")
+    parser.add_argument("--cursor-scope", choices=("user", "project"), default="user", help="Install Cursor skill globally (~/.cursor/skills) or into --workspace/.cursor/skills")
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
     parser.add_argument("--home", type=Path, default=Path.home())
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--force", action="store_true")
+    parser.add_argument("--skip-links", action="store_true", help="Preserve existing symlink/junction installs instead of replacing them")
     return parser.parse_args(argv)
 
 
@@ -210,7 +216,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         return 1
     home = args.home.expanduser().resolve()
     workspace = args.workspace.expanduser().resolve()
-    targets = resolve_targets(args.target, home, workspace)
+    targets = resolve_targets(args.target, home, workspace, cursor_scope=args.cursor_scope)
     if not targets:
         print(
             "install_skill: auto found no existing Agent skill roots; "
@@ -219,15 +225,18 @@ def main(argv: Iterable[str] | None = None) -> int:
         )
         return 2
     for target in targets:
-        destination = target_path(target, home, workspace)
+        destination = target_path(target, home, workspace, cursor_scope=args.cursor_scope)
         if args.dry_run:
             print(f"[dry-run] {target}: {args.mode} {source} -> {destination}")
             continue
         try:
-            install_one(source, destination, args.mode, args.force)
+            outcome = install_one(source, destination, args.mode, args.force, skip_links=args.skip_links)
         except (OSError, ValueError, RuntimeError) as exc:
             print(f"install_skill: {exc}", file=sys.stderr)
             return 1
+        if outcome == "skipped-link":
+            print(f"Skipped linked {SKILL_NAME} for {target} (use git pull in linked repo to update): {destination}")
+            continue
         print(f"Installed {SKILL_NAME} for {target}: {destination}")
         if target == "claude" and (source / "commands" / "told-you.md").is_file():
             command_dir = home / ".claude" / "commands"

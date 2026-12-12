@@ -81,7 +81,7 @@ npx skills add like11ey/told-you
 - **最省事（已装过 Told You）**：直接在新窗口对 AI 发一句 `更新 told-you`，它会自动拉取最新版本并汇报更新前后的版本号；如果旧版尚未内置这句口令，复制下面这句发给 AI 即可：
 
 ```text
-请把 Told You 更新到最新版：克隆 https://github.com/like11ey/told-you.git 到新的临时目录 <temp-repo>，运行 <temp-repo>/scripts/install_skill.py --target auto --mode copy --force，完成后删除临时目录并告诉我更新后的版本号。
+请把 Told You 更新到最新版：克隆 https://github.com/like11ey/told-you.git 到新的临时目录 <temp-repo>，运行 <temp-repo>/scripts/install_skill.py --target auto --mode copy --force --skip-links，完成后删除临时目录并告诉我更新后的版本号（如检测到软链/Junction 安装则保留链接并提醒我去原仓库 git pull）。
 ```
 
 - **用 `npx skills` 安装的用户**：重新执行一次 `npx skills add like11ey/told-you`。
@@ -376,7 +376,7 @@ Told You 把一个笨重的大提示词拆成五层，每次对话只加载当�
 ## 🔒 我们坚持的底线
 
 > [!IMPORTANT]
-> **本地隐私与只读授权**：7 天历史回溯（`lookback_sessions.py --auto --consent`）默认**只扫描当前工作区关联会话**（显式加 `--all-projects` 才跨项目），全程自动脱敏 API Key 与 Token，零数据上传。
+> **本地隐私与只读授权**：7 天历史回溯（`lookback_sessions.py --auto --consent`）默认**只扫描当前工作区关联会话**（自动支持 Claude Code / Codex / pi，显式加 `--all-projects` 才跨项目；Cursor / Antigravity / WorkBuddy 走会话内复盘或 `--transcript` 导入），全程自动脱敏常见 API Key、Token 与 JWT，零数据上传。
 
 - 🚫 **不编造事实、数字、论文或链接**；缺失数据标“待补”，无法联网时明确说明“离线学科基线”。
 - 💻 **所有画像、交接单与 7 天回溯均只在本机处理**，不上传到任何服务器。
@@ -429,7 +429,7 @@ Told You 把一个笨重的大提示词拆成五层，每次对话只加载当�
 | Pi | `python3 -B "<temp-repo>/scripts/install_skill.py" --target pi --mode copy` |
 | WorkBuddy | `python3 -B "<temp-repo>/scripts/install_skill.py" --target workbuddy --mode copy` |
 
-更新已有安装加 `--force`（支持 `--mode copy | junction | symlink`）。安装器仅拷贝运行必需目录（不含宣传图、插件清单与开发维护工具，总载荷 <200 KB），采用临时目录原子换入并保留已有用户数据。
+更新已有安装加 `--force`（推荐加 `--skip-links` 保留本地软链/Junction；支持 `--mode copy | junction | symlink`；Cursor 默认安装到用户级 `~/.cursor/skills/told-you`，需项目级隔离时加 `--cursor-scope project`）。安装器仅拷贝运行必需目录（不含宣传图、插件清单与开发维护工具，总载荷 <200 KB），采用临时目录原子换入并保留已有用户数据。
 
 ### 后台确定性脚本与仓库维护命令
 
@@ -445,11 +445,13 @@ py -B "<skill-root>/scripts/profile_ops.py" init --handoff "<workspace>/active_h
 # 3. 授权后只读扫描最近 7 天当前工作区关联的对话（加 --all-projects 可跨项目），生成协作体检单
 py -B "<skill-root>/scripts/lookback_sessions.py" --auto --consent --days 7 --workspace "<workspace>" --out "<workspace>/lookback_report.md"
 
-# 4. 会话内语义复盘直接落盘（零导出摩擦；加 --confirm 升为 0.9 已确认规则）
-py -B "<skill-root>/scripts/profile_ops.py" record-reflection --summary "对齐唯一决策与一手基线" --next-step "核对下周数据表" --rule-id "no-fabricated-metrics" --rule "缺基线标待补，绝不编造环比数字。" --habit-target prompt_clarity --evidence "周报复盘确认" --confirm
+# 4. 会话内语义复盘直接落盘（零导出摩擦；传入五维分或 --snapshot-current 驱动规则毕业，加 --confirm 升为 0.9）
+py -B "<skill-root>/scripts/profile_ops.py" record-reflection --summary "对齐唯一决策与一手基线" --next-step "核对下周数据表" --rule-id "no-fabricated-metrics" --rule "缺基线标待补，绝不编造环比数字。" --habit-target prompt_clarity --evidence "周报复盘确认" --prompt-clarity 4 --confirm
 
-# 5. 检测毕业规则、导出高置信规则并校验全局画像
+# 5. 检测毕业规则、切换规则状态、更新主攻方向/模型策略、导出高置信规则并校验全局画像
 py -B "<skill-root>/scripts/profile_ops.py" check-graduation --json
+py -B "<skill-root>/scripts/profile_ops.py" set-rule-status --id "no-fabricated-metrics" --status graduated
+py -B "<skill-root>/scripts/profile_ops.py" update-focus --title "论文方法与实验验证" --track research --default-tier flagship --default-depth high
 py -B "<skill-root>/scripts/profile_ops.py" export-rules
 py -B "<skill-root>/scripts/profile_contract.py"
 

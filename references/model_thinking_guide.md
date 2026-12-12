@@ -85,15 +85,17 @@
 1. 是否把高思考深度用在了低价值任务上。
 2. 是否在缺来源时让模型“凭记忆 research”。
 
-更新 `user_profile.json` 的 `prescription.model_policy` 后，从实际工作区运行画像校验（将 `<skill-root>` 与 `<workspace>` 替换为绝对路径）：
+更新全局画像 `~/.told-you/profile.json` 的 `prescription.model_policy` 后，优先用确定性脚本落盘并校验（将 `<skill-root>` 替换为绝对路径）：
 Windows：
 
 ```powershell
-py -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"
+py -B "<skill-root>/scripts/profile_ops.py" update-focus --default-tier balanced --default-depth medium --upgrade-when "长链推理、复杂排错或高风险决策时升级"
+py -B "<skill-root>/scripts/profile_contract.py"
 ```
 
 macOS / Linux：
 
 ```bash
-python3 -B "<skill-root>/scripts/profile_contract.py" --profile "<workspace>/user_profile.json"
+python3 -B "<skill-root>/scripts/profile_ops.py" update-focus --default-tier balanced --default-depth medium --upgrade-when "长链推理、复杂排错或高风险决策时升级"
+python3 -B "<skill-root>/scripts/profile_contract.py"
 ```

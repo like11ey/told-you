@@ -459,13 +459,15 @@ def cmd_record_reflection(args: argparse.Namespace) -> int:
     }
 
     habit_overrides = {habit: getattr(args, habit) for habit in HABITS if getattr(args, habit) is not None}
-    if habit_overrides:
+    if habit_overrides or args.snapshot_current:
         base_radar = dict(profile.get("habits_radar") or {})
         snapshot = {habit: int(habit_overrides.get(habit, base_radar.get(habit, 3))) for habit in HABITS}
         reflection["habits_snapshot"] = snapshot
         profile["habits_radar"] = snapshot
 
     reflections = list(profile.get("daily_reflections") or [])
+    if len(reflections) >= 200:
+        reflections = reflections[-199:]
     reflections.append(reflection)
     profile["daily_reflections"] = reflections
 
@@ -499,7 +501,127 @@ def cmd_record_reflection(args: argparse.Namespace) -> int:
 
     profile["updated_at"] = now_iso()
     save_validated_profile(profile_path, profile)
-    print(f"OK: recorded reflection ({reflect_date}); rule={rule_status}; profile={profile_path}")
+    snapshot_count = sum(
+        1
+        for item in (profile.get("daily_reflections") or [])
+        if isinstance(item, dict) and isinstance(item.get("habits_snapshot"), dict)
+    )
+    print(f"OK: recorded reflection ({reflect_date}); rule={rule_status}; snapshots={snapshot_count}; profile={profile_path}")
+    return 0
+
+
+def cmd_set_rule_status(args: argparse.Namespace) -> int:
+    """Update status/confidence of an existing rule without overwriting rule text or added_at."""
+    profile_path = resolve_profile_path(args.profile)
+    profile = load_profile(profile_path)
+    rules = list(profile.get("learned_rules") or [])
+    target_id = args.id.strip()
+    matched = None
+    for rule in rules:
+        if isinstance(rule, dict) and rule.get("id") == target_id:
+            matched = rule
+            break
+    if matched is None:
+        print(f"profile_ops: rule not found: {target_id}", file=sys.stderr)
+        return 1
+    matched["status"] = args.status
+    if args.confidence is not None:
+        matched["confidence"] = float(args.confidence)
+    if args.evidence_type:
+        matched["evidence_type"] = args.evidence_type
+    if args.evidence:
+        matched["source_evidence"] = args.evidence.strip()[:200]
+    profile["learned_rules"] = rules
+    profile["updated_at"] = now_iso()
+    save_validated_profile(profile_path, profile)
+    print(f"OK: rule '{target_id}' -> status={matched['status']} (confidence={matched.get('confidence', 'default')})")
+    return 0
+
+
+def cmd_update_focus(args: argparse.Namespace) -> int:
+    """Update active_focus, maturity_level, and/or model_policy while preserving history."""
+    profile_path = resolve_profile_path(args.profile)
+    profile = load_profile(profile_path)
+    changed: list[str] = []
+    today = date.today().isoformat()
+    milestones = list(profile.get("milestones") or [])
+
+    if any((args.title, args.track, args.horizon)):
+        focus = dict(profile.get("active_focus") or {})
+        prev_title = str(focus.get("title") or profile.get("sub_direction") or "未设置")
+        new_title = (args.title.strip()[:120] if args.title else prev_title) or "当前主攻"
+        if args.track:
+            norm_track = NORMALIZED_TRACK[args.track]
+            focus["custom_track"] = norm_track
+            tracks = list(profile.get("focus_tracks") or [])
+            if norm_track not in tracks and len(tracks) < 6:
+                tracks.append(norm_track)
+                profile["focus_tracks"] = tracks
+            presc = dict(profile.get("prescription") or {})
+            if presc:
+                presc["primary_track"] = norm_track
+                presc["active_pack"] = TRACK_TO_PACK[args.track]
+                profile["prescription"] = presc
+        elif not focus.get("custom_track"):
+            focus["custom_track"] = (profile.get("focus_tracks") or ["learning"])[0]
+        focus["title"] = new_title
+        focus["horizon"] = (args.horizon.strip()[:60] if args.horizon else str(focus.get("horizon") or "本阶段"))
+        if args.reason:
+            focus["switch_reason"] = args.reason.strip()[:200]
+        focus["updated_at"] = now_iso()
+        profile["active_focus"] = focus
+        changed.append(f"focus={new_title}")
+        if args.title and new_title != prev_title:
+            if len(milestones) >= 30:
+                milestones = milestones[-29:]
+            milestones.append(
+                {
+                    "date": today,
+                    "event_type": "direction_pivot",
+                    "title": f"方向切换：{new_title}"[:120],
+                    "detail": (args.reason.strip() or f"由「{prev_title}」切换至「{new_title}」，保留历史习惯与规则。")[:240],
+                    "status": "done",
+                }
+            )
+
+    if args.maturity:
+        prev_level = str(profile.get("maturity_level") or "L1_starter")
+        profile["maturity_level"] = args.maturity
+        changed.append(f"maturity={args.maturity}")
+        if args.maturity != prev_level:
+            if len(milestones) >= 30:
+                milestones = milestones[-29:]
+            milestones.append(
+                {
+                    "date": today,
+                    "event_type": "level_up",
+                    "title": f"阶段跃迁：{prev_level} -> {args.maturity}"[:120],
+                    "detail": (args.reason.strip() or f"通过真实复盘与规则沉淀跃迁至 {args.maturity}。")[:240],
+                    "status": "done",
+                }
+            )
+
+    if any((args.default_tier, args.default_depth, args.upgrade_when)):
+        presc = dict(profile.get("prescription") or {})
+        policy = dict(presc.get("model_policy") or {})
+        if args.default_tier:
+            policy["default_tier"] = args.default_tier
+        if args.default_depth:
+            policy["default_depth"] = args.default_depth
+        if args.upgrade_when:
+            policy["upgrade_when"] = args.upgrade_when.strip()[:500]
+        presc["model_policy"] = policy
+        profile["prescription"] = presc
+        changed.append(f"model_policy={policy.get('default_tier')}/{policy.get('default_depth')}")
+
+    if not changed:
+        print("profile_ops: update-focus requires at least one field to update.", file=sys.stderr)
+        return 1
+
+    profile["milestones"] = milestones
+    profile["updated_at"] = now_iso()
+    save_validated_profile(profile_path, profile)
+    print(f"OK: updated ({', '.join(changed)}); profile={profile_path}")
     return 0
 
 
@@ -546,9 +668,31 @@ def build_parser() -> argparse.ArgumentParser:
     p_reflect.add_argument("--habit-target", choices=HABITS, default="prompt_clarity")
     p_reflect.add_argument("--evidence", default="in-session reflection")
     p_reflect.add_argument("--confirm", action="store_true", help="Mark rule as user_confirmed (confidence 0.9)")
+    p_reflect.add_argument("--snapshot-current", action="store_true", help="Record current habits_radar as habits_snapshot even when no per-habit score override is passed")
     for habit in HABITS:
         p_reflect.add_argument(f"--{habit.replace('_', '-')}", dest=habit, type=int, choices=(1, 2, 3, 4, 5), default=None)
     p_reflect.set_defaults(func=cmd_record_reflection)
+
+    p_status = sub.add_parser("set-rule-status", help="Change an existing rule's status (active/paused/graduated) without overwriting text or added_at")
+    p_status.add_argument("--profile", default=None, help="Profile JSON path (defaults to ~/.told-you/profile.json)")
+    p_status.add_argument("--id", required=True)
+    p_status.add_argument("--status", choices=("active", "paused", "graduated"), required=True)
+    p_status.add_argument("--confidence", type=float, default=None)
+    p_status.add_argument("--evidence-type", choices=("user_confirmed", "coach_inferred"), default="")
+    p_status.add_argument("--evidence", default="")
+    p_status.set_defaults(func=cmd_set_rule_status)
+
+    p_focus = sub.add_parser("update-focus", help="Update active_focus, maturity_level, or model_policy while preserving history")
+    p_focus.add_argument("--profile", default=None, help="Profile JSON path (defaults to ~/.told-you/profile.json)")
+    p_focus.add_argument("--title", default="")
+    p_focus.add_argument("--track", choices=PRIMARY_TRACKS, default="")
+    p_focus.add_argument("--horizon", default="")
+    p_focus.add_argument("--reason", default="")
+    p_focus.add_argument("--maturity", choices=("L1_starter", "L2_builder", "L3_architect", "L3_launch"), default="")
+    p_focus.add_argument("--default-tier", choices=("light", "balanced", "flagship"), default="")
+    p_focus.add_argument("--default-depth", choices=("off", "low", "medium", "high"), default="")
+    p_focus.add_argument("--upgrade-when", default="")
+    p_focus.set_defaults(func=cmd_update_focus)
 
     p_merge = sub.add_parser("merge-draft", help="Merge an offline learning_event_draft.json into profile")
     p_merge.add_argument("--profile", default=None, help="Profile JSON path (defaults to ~/.told-you/profile.json)")

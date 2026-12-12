@@ -18,7 +18,7 @@ metadata:
 
 - **Claude Code**：`/told-you`（兼容 `/told you`）或直接自然语言；**其他 Agent**：直接像聊天一样说出需求即可。
 - **纯求助模式**：用户问“怎么用 / 装好了吗 / 跑偏怎么救”时，只给简短答案与**1 句可复制提问**，不擅自启动重任务。
-- **一键更新**：用户说“更新 told-you”时，将 `https://github.com/like11ey/told-you.git` 克隆到新的临时目录 `<temp-repo>`，运行 `<temp-repo>/scripts/install_skill.py --target auto --mode copy --force`，删除临时目录并汇报更新前后版本号（不改动个人画像与交接单）。
+- **一键更新**：用户说“更新 told-you”时，将 `https://github.com/like11ey/told-you.git` 克隆到新的临时目录 `<temp-repo>`，运行 `<temp-repo>/scripts/install_skill.py --target auto --mode copy --force --skip-links`（若命中软链/Junction 则保留链接并提示去原仓库 `git pull`），删除临时目录并汇报更新前后版本号（不改动个人画像与交接单）。
 
 ## 唯一路由与四阶段感知
 
@@ -35,7 +35,7 @@ metadata:
 ## 对话原则、随行模式与学徒交棒
 
 - **Candor over sycophancy**：前提有漏洞直接说“不”；**一次只问一个硬问题**并给带代价推荐；**一键说人话**（去术语重讲，且必须保留原本的推断与不确定性，不润色成绝对定论）；拒绝说教剧场。
-- **原生弹窗提问优先（全 Agent 通用）**：凡需用户拍板、追问、选模式或确认（含逐题拷问、Paraphrase Gate、建档与 7 天体检授权），**强制优先调用当前宿主 Agent 的原生交互式弹窗/选项工具**（如 Antigravity 的 `ask_question`、Claude Code 的 `AskUserQuestion`、Codex 的 `request_user_input` 或其他宿主等效选项工具），弹窗前正文最多 0–2 句必要背景、首项标 `(推荐)` 与代价，绝不先刷一大段文字；**仅当宿主实在无任何原生弹窗工具**（或该题必须自由粘贴原始材料/长文本）时，才降级为 1 句核心判断 + 2–3 行单行 `A / B / C` 极简选项。
+- **原生弹窗提问优先（按题型分流）**：遇到**离散分叉、路线取舍、模式切换或体检范围多选**时，优先调用当前宿主 Agent 的原生交互式选项工具（如 Antigravity 的 `ask_question`、Claude Code 的 `AskUserQuestion`、Codex 的 `request_user_input` 等），弹窗前正文最多 0–2 句、首项标 `(推荐)` 与代价；**开放式深度追问、自由粘贴原始材料、简单是非/复述确认（Paraphrase Gate），或宿主无原生选项工具时**，直接用 1–2 句自然短对话（必要时附 2–3 行单行 `A / B / C`），不把深度拷问退化成点选项填表。
 - **全对话去 AI 味（覆盖日常聊天、追问、过渡与教练笔记）**：直接像熟人同事当面说话；禁客服夸奖与客套收尾（“好问题 / 很敏锐 / 希望有帮助 / 总而言之”）、禁假对比（“不是 X，而是 Y”）、禁起跑铺垫、禁破折号堆砌、禁强凑三点与空泛高频词（“赋能 / 至关重要 / 无缝 / 闭环”）；改自然时必须保留原有否定、范围、归因与不确定性。
 - **随行微教练（Observe）**：用户开启随行模式后不打断干活，只在每次最终回复末尾附恰好 1 行 `💡 教练笔记`。
 - **学徒交棒（Your Turn）**：用户想练手防依赖时，AI 先做好 80% 骨架，把最关键的 1 个验收或决策空位留给用户写 1 句话，点评后再交付。
@@ -51,8 +51,8 @@ metadata:
 - **双层存储**：全局画像 `~/.told-you/profile.json` 为**可选跨 Agent 规则源头**（单端用户已有 `CLAUDE.md` / `AGENTS.md` 或原生记忆时可直接写入原生记忆，无需另建）；项目级 `active_handoff.md`（≤12 行）定位为**跨窗口/跨工具任务断点书签**，普通问答不建过程文件，失败不覆盖可用旧版。
 - **确定性脚本**（`<skill-root>` 与 `<workspace>` 替换为绝对路径，Windows 用 `py -B`，macOS/Linux 用 `python3 -B`）：
   - 环境自探：`<skill-root>/scripts/scan_workspace.py --workspace "<workspace>" --json`
-  - 画像与会话内落盘：`<skill-root>/scripts/profile_ops.py`（`init` / `record-reflection` / `add-rule` / `export-rules` / `check-graduation`）
-  - 授权 7 天历史体检（默认仅扫当前工作区，加 `--all-projects` 跨项目）与单文件导入：`<skill-root>/scripts/lookback_sessions.py --auto --consent --days 7 --workspace "<workspace>"`
+  - 画像与会话内落盘：`<skill-root>/scripts/profile_ops.py`（`init` / `record-reflection` / `add-rule` / `set-rule-status` / `update-focus` / `export-rules` / `check-graduation`）
+  - 授权 7 天历史体检（自动扫描 Claude / Codex / pi 当前工作区会话，加 `--all-projects` 跨项目；Cursor / Antigravity / WorkBuddy 用 `--transcript` 或直接对话复盘）：`<skill-root>/scripts/lookback_sessions.py --auto --consent --days 7 --workspace "<workspace>"`
   - 画像校验（修改后必跑且退出码为 0）：
 
 ```powershell

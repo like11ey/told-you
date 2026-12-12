@@ -112,7 +112,14 @@ def validate_value(value: Any, schema: dict[str, Any], path: str) -> list[str]:
                 errors.extend(validate_value(item, properties[key], f"{path}.{key}"))
     for subschema in schema.get("allOf", []):
         if "if" in subschema:
-            condition_errors = validate_value(value, subschema["if"], path)
+            if_schema = subschema["if"]
+            if_props = if_schema.get("properties") if isinstance(if_schema, dict) else None
+            missing_if_key = (
+                isinstance(value, dict)
+                and isinstance(if_props, dict)
+                and any(key not in value for key in if_props)
+            )
+            condition_errors = ["missing if property"] if missing_if_key else validate_value(value, if_schema, path)
             if not condition_errors:
                 errors.extend(validate_value(value, subschema.get("then", {}), path))
             else:

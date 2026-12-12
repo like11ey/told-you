@@ -12,6 +12,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -134,7 +135,7 @@ def validate_experts_and_packs() -> None:
     for rel, markers in {
         "experts/diagnoser.md": ["scan_workspace.py", "profile_ops.py", "profile_contract.py", "professional", "self_learner", "Paraphrase Gate", "每次只问 1 个", "五维行为锚点", "01_raw/"],
         "experts/copilot.md": ["Quick-Win First", "四阶段提问感知", "逐题剥洋葱深度拷问", "每次只问 1 个", "原生弹窗提问优先", "快车道", "随行微教练", "Your Turn", "任务提深", "问题重命名", "Paraphrase Gate", "Fresh-Eye Check", "长任务", "proposed", "executed", "verified", "不确定性", "已落盘", "一键说人话", "去客服腔", "≤12 行", "profile_ops.py"],
-        "experts/evolver.md": ["record-reflection", "lookback_sessions.py", "--all-projects", "错因类", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
+        "experts/evolver.md": ["record-reflection", "set-rule-status", "update-focus", "lookback_sessions.py", "--all-projects", "错因类", "纠错优先级阶梯", "半年有效期过滤", "profile_ops.py", "merge-draft", "check-graduation", "export-rules", "profile_contract.py", "graduated"],
     }.items():
         path = ROOT / rel
         check(path.is_file(), f"Missing expert: {rel}")
@@ -254,7 +255,74 @@ def validate_schema_and_end_to_end() -> None:
         check(run_py(contract_script, cwd=Path(tmp), extra_env=env_global).returncode == 0, "Global default profile_contract check failed")
         res_global_export = run_py(profile_ops, "export-rules", cwd=Path(tmp), extra_env=env_global)
         check(res_global_export.returncode == 0 and "fast-lane-verified" in res_global_export.stdout, "Global export-rules must include confirmed record-reflection rule")
-        check(run_py(profile_ops, "check-graduation", "--json", cwd=Path(tmp), extra_env=env_global).returncode == 0, "Global check-graduation failed")
+        # End-to-end graduation via record-reflection snapshots + set-rule-status + update-focus
+        check(
+            run_py(
+                profile_ops, "record-reflection",
+                "--summary", "复盘 2", "--next-step", "继续保持", "--prompt-clarity", "4",
+                cwd=Path(tmp), extra_env=env_global,
+            ).returncode == 0,
+            "Second record-reflection with habit score failed",
+        )
+        check(
+            run_py(
+                profile_ops, "record-reflection",
+                "--summary", "复盘 3", "--next-step", "检查毕业", "--snapshot-current",
+                cwd=Path(tmp), extra_env=env_global,
+            ).returncode == 0,
+            "Third record-reflection with --snapshot-current failed",
+        )
+        res_global_grad = run_py(profile_ops, "check-graduation", "--json", cwd=Path(tmp), extra_env=env_global)
+        check(res_global_grad.returncode == 0, "Global check-graduation failed")
+        if res_global_grad.returncode == 0:
+            global_grad_ids = {item["id"] for item in json.loads(res_global_grad.stdout).get("ready_to_graduate", [])}
+            check("fast-lane-verified" in global_grad_ids, "3 reflections with habits_snapshot >=4 must flag rule ready_to_graduate")
+        before_grad = load_json(global_profile)
+        orig_added_at = next(
+            (r.get("added_at") for r in (before_grad or {}).get("learned_rules", []) if r.get("id") == "fast-lane-verified"),
+            None,
+        )
+        res_set_status = run_py(
+            profile_ops, "set-rule-status", "--id", "fast-lane-verified", "--status", "graduated",
+            cwd=Path(tmp), extra_env=env_global,
+        )
+        check(res_set_status.returncode == 0, f"set-rule-status failed: {res_set_status.stderr}")
+        after_grad = load_json(global_profile)
+        grad_rule = next(
+            (r for r in (after_grad or {}).get("learned_rules", []) if r.get("id") == "fast-lane-verified"),
+            {},
+        )
+        check(grad_rule.get("status") == "graduated" and grad_rule.get("added_at") == orig_added_at, "set-rule-status must preserve added_at")
+        res_export_after_grad = run_py(profile_ops, "export-rules", cwd=Path(tmp), extra_env=env_global)
+        check("fast-lane-verified" not in res_export_after_grad.stdout, "Graduated rule must stop exporting")
+        res_update_focus = run_py(
+            profile_ops, "update-focus",
+            "--title", "系统架构与测试体系",
+            "--track", "research",
+            "--default-tier", "flagship",
+            "--default-depth", "high",
+            "--reason", "切换主攻课题",
+            cwd=Path(tmp), extra_env=env_global,
+        )
+        check(res_update_focus.returncode == 0, f"update-focus failed: {res_update_focus.stderr}")
+        # Maturity-only update with --reason must not overwrite active_focus.switch_reason
+        res_level_only = run_py(
+            profile_ops, "update-focus",
+            "--maturity", "L2_builder",
+            "--reason", "连续 3 次复盘达标",
+            cwd=Path(tmp), extra_env=env_global,
+        )
+        check(res_level_only.returncode == 0, f"update-focus maturity-only failed: {res_level_only.stderr}")
+        updated_global = load_json(global_profile)
+        if isinstance(updated_global, dict):
+            check(updated_global.get("maturity_level") == "L2_builder", "update-focus must update maturity_level")
+            check(updated_global.get("active_focus", {}).get("title") == "系统架构与测试体系", "update-focus must update active_focus.title")
+            check(updated_global.get("active_focus", {}).get("switch_reason") == "切换主攻课题", "maturity-only update with --reason must not overwrite active_focus.switch_reason")
+            check(updated_global.get("prescription", {}).get("model_policy", {}).get("default_tier") == "flagship", "update-focus must update model_policy")
+            check(len(updated_global.get("learned_rules", [])) == 1, "update-focus must preserve learned_rules")
+            check(len(updated_global.get("milestones", [])) >= 2, "update-focus must append pivot & level_up milestones")
+        check(run_py(profile_ops, "update-focus", "--reason", "standalone-noop", cwd=Path(tmp), extra_env=env_global).returncode != 0, "update-focus with only --reason must fail as no-op")
+        check(run_py(contract_script, cwd=Path(tmp), extra_env=env_global).returncode == 0, "Global profile after update-focus must pass schema check")
 
         # Negative validation checks
         base = load_json(Path(tmp) / "professional_profile.json")
@@ -315,40 +383,128 @@ def validate_schema_and_end_to_end() -> None:
         res_no_consent = run_py(lookback_script, "--auto", "--home", str(Path(tmp) / "global-home"), cwd=ws)
         check(res_no_consent.returncode == 2, "lookback_sessions --auto without --consent must exit 2")
 
-        # Synthetic 7-day multi-agent history in fake_home (never reads real home): test workspace isolation vs --all-projects
+        # Realistic multi-agent history fixtures in fake_home (Claude / Codex / pi + noise, timestamps, secrets, short dir isolation)
         lb_home = Path(tmp) / "lookback-home"
         ws_alpha = Path(tmp) / "ws-alpha"
         ws_beta = Path(tmp) / "ws-beta"
+        ws_short = Path(tmp) / "src"
         ws_alpha.mkdir()
         ws_beta.mkdir()
-        claude_log = lb_home / ".claude" / "projects" / "ws-alpha" / "sess1.jsonl"
+        ws_short.mkdir()
+        now_utc = datetime.now(timezone.utc)
+        recent_ts = (now_utc - timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%S.5Z")
+        recent_ns_ts = (now_utc - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%S.123456789Z")
+        old_ns_ts = (now_utc - timedelta(days=20)).strftime("%Y-%m-%dT%H:%M:%S.123456789Z")
+
+        # Realistic Claude Code JSONL: metadata headers + isMeta + tool_result + <system-reminder> + real turns + diverse secrets + 1/9-digit fractional timestamps
+        claude_log = lb_home / ".claude" / "projects" / "ws-alpha-encoded" / "sess1.jsonl"
         claude_log.parent.mkdir(parents=True)
-        claude_log.write_text(
-            json.dumps({"type": "user", "message": {"role": "user", "content": "不要编造环比数字，token sk-testsecret1234567890abcdef 请脱敏"}}, ensure_ascii=False) + "\n"
-            + json.dumps({"type": "user", "message": {"role": "user", "content": "帮我验证一下这个测试结果"}}, ensure_ascii=False) + "\n",
+        claude_lines = [
+            json.dumps({"type": "custom-title", "customTitle": "alpha"}, ensure_ascii=False),
+            json.dumps({"type": "attachment", "cwd": str(ws_alpha), "timestamp": recent_ts}, ensure_ascii=False),
+            json.dumps({"type": "user", "isMeta": True, "cwd": str(ws_alpha), "timestamp": recent_ts, "message": {"role": "user", "content": "Do not fall through; 不要直接修改正本"}}, ensure_ascii=False),
+            json.dumps({"type": "user", "cwd": str(ws_alpha), "timestamp": recent_ts, "message": {"role": "user", "content": [{"type": "tool_result", "content": "不要编造数字; do not touch src"}]}}, ensure_ascii=False),
+            json.dumps({"type": "user", "cwd": str(ws_alpha), "timestamp": recent_ts, "message": {"role": "user", "content": [{"type": "text", "text": "<system-reminder>Do not run forbidden command</system-reminder>"}, {"type": "text", "text": "不要编造环比数字，token sk-ant-testsecret1234567890abcdef 和 github_pat_1234567890abcdefghijklmnop 请脱敏"}]}}, ensure_ascii=False),
+            json.dumps({"type": "user", "cwd": str(ws_alpha), "timestamp": recent_ns_ts, "message": {"role": "user", "content": "帮我验证一下这个测试结果，参考 src 目录"}}, ensure_ascii=False),
+            json.dumps({"type": "user", "cwd": str(ws_alpha), "timestamp": old_ns_ts, "message": {"role": "user", "content": "太水了，二十天前的旧消息不应算进最近 7 天"}}, ensure_ascii=False),
+        ]
+        claude_log.write_text("\n".join(claude_lines) + "\n", encoding="utf-8")
+
+        # Broad-root & non-ASCII isolation fixtures: $HOME session and Chinese sibling folders must not leak into other workspaces
+        home_session_log = lb_home / ".pi" / "agent" / "sessions" / "--home-only--" / "home_sess.jsonl"
+        home_session_log.parent.mkdir(parents=True)
+        home_session_log.write_text(
+            json.dumps({"type": "session", "cwd": str(lb_home), "timestamp": recent_ts}, ensure_ascii=False) + "\n"
+            + json.dumps({"type": "message", "timestamp": recent_ts, "message": {"role": "user", "content": [{"type": "text", "text": "主目录测试会话"}]}}, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
-        codex_log = lb_home / ".codex" / "sessions" / "sess2.jsonl"
+        ws_cn_a = lb_home / "项目一"
+        ws_cn_b = lb_home / "项目二"
+        ws_cn_a.mkdir()
+        ws_cn_b.mkdir()
+        cn_fallback_log = lb_home / ".claude" / "projects" / "users-alice" / "cn_sess.jsonl"
+        cn_fallback_log.parent.mkdir(parents=True)
+        cn_fallback_log.write_text(
+            json.dumps({"type": "user", "timestamp": recent_ts, "message": {"role": "user", "content": "无 cwd 字段的旧日志"}}, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+
+        # Realistic Codex rollout-*.jsonl: session_meta + developer + injected AGENTS.md/<environment_context>/<turn_aborted> + real user turn
+        codex_log = lb_home / ".codex" / "sessions" / "2026" / "12" / "rollout-sess2.jsonl"
         codex_log.parent.mkdir(parents=True)
-        codex_log.write_text(
-            json.dumps({"cwd": str(ws_beta), "role": "user", "content": "太水了，重写这一段"}, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
+        codex_lines = [
+            json.dumps({"timestamp": recent_ts, "type": "session_meta", "payload": {"cwd": str(ws_beta), "id": "codex-1"}}, ensure_ascii=False),
+            json.dumps({"timestamp": recent_ts, "type": "response_item", "payload": {"type": "message", "role": "developer", "content": [{"type": "input_text", "text": "You are Codex. Do not lie."}]}}, ensure_ascii=False),
+            json.dumps({"timestamp": recent_ts, "type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "# AGENTS.md instructions for ws-beta\nDo not modify raw files."}, {"type": "input_text", "text": "<environment_context><cwd>ws-beta</cwd></environment_context>"}]}}, ensure_ascii=False),
+            json.dumps({"timestamp": recent_ts, "type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "<turn_aborted>The user interrupted.</turn_aborted>"}]}}, ensure_ascii=False),
+            json.dumps({"timestamp": recent_ts, "type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "太水了，重写这一段，别编数据"}]}}, ensure_ascii=False),
+        ]
+        codex_log.write_text("\n".join(codex_lines) + "\n", encoding="utf-8")
+
+        # Realistic pi JSONL: session cwd + MCP warning noise + real user turn
+        pi_log = lb_home / ".pi" / "agent" / "sessions" / "--ws-beta--" / "sess3.jsonl"
+        pi_log.parent.mkdir(parents=True)
+        pi_lines = [
+            json.dumps({"type": "session", "cwd": str(ws_beta), "timestamp": recent_ts}, ensure_ascii=False),
+            json.dumps({"type": "message", "timestamp": recent_ts, "message": {"role": "user", "content": [{"type": "text", "text": "Warning: MCP servers need attention: do not ignore"}]}}, ensure_ascii=False),
+            json.dumps({"type": "message", "timestamp": recent_ts, "message": {"role": "user", "content": [{"type": "text", "text": "帮我检查这份数据的边界条件"}]}}, ensure_ascii=False),
+        ]
+        pi_log.write_text("\n".join(pi_lines) + "\n", encoding="utf-8")
+
         lb_ws_report = ws / "lookback_ws.md"
         res_lb_ws = run_py(lookback_script, "--auto", "--consent", "--days", "7", "--home", str(lb_home), "--workspace", str(ws_alpha), "--out", str(lb_ws_report), "--json", cwd=ws)
         check(res_lb_ws.returncode == 0 and lb_ws_report.is_file(), f"lookback_sessions workspace-scoped failed: {res_lb_ws.stderr}")
         if res_lb_ws.returncode == 0:
             lb_ws_json = json.loads(res_lb_ws.stdout)
-            check(lb_ws_json.get("scope") == "workspace" and lb_ws_json.get("sessions_scanned") == 1 and lb_ws_json.get("user_messages_count") == 2, "Default lookback must isolate to current workspace")
+            check(lb_ws_json.get("scope") == "workspace" and lb_ws_json.get("sessions_scanned") == 1 and lb_ws_json.get("user_messages_count") == 2, f"Default lookback must isolate to ws_alpha and drop meta/tool_result/old msgs, got {lb_ws_json}")
+            check(lb_ws_json.get("correction_count") == 1, f"Noise injection must not inflate correction_count, got {lb_ws_json.get('correction_count')}")
+
+        # Short workspace name ("src") and Chinese workspace under $HOME must not leak $HOME or unrelated ASCII-stripped sessions
+        res_lb_short = run_py(lookback_script, "--auto", "--consent", "--days", "7", "--home", str(lb_home), "--workspace", str(ws_short), "--json", cwd=ws)
+        check(res_lb_short.returncode == 0, "Short workspace lookback failed")
+        if res_lb_short.returncode == 0:
+            lb_short_json = json.loads(res_lb_short.stdout)
+            check(lb_short_json.get("sessions_scanned") == 0, "Short workspace name 'src' must not match unrelated project sessions")
+
+        res_lb_cn = run_py(lookback_script, "--auto", "--consent", "--days", "7", "--home", str(lb_home), "--workspace", str(ws_cn_a), "--json", cwd=ws)
+        check(res_lb_cn.returncode == 0 and json.loads(res_lb_cn.stdout).get("sessions_scanned") == 0, "Workspace under $HOME with Chinese name must not match $HOME session or ASCII-stripped sibling dir")
+
+        # Codex real format check
+        res_lb_codex = run_py(lookback_script, "--auto", "--consent", "--all-projects", "--source", "codex", "--days", "7", "--home", str(lb_home), "--json", cwd=ws)
+        check(res_lb_codex.returncode == 0, "Codex lookback failed")
+        if res_lb_codex.returncode == 0:
+            lb_codex_json = json.loads(res_lb_codex.stdout)
+            check(lb_codex_json.get("sessions_with_user_messages") == 1 and lb_codex_json.get("user_messages_count") == 1, f"Real Codex payload format must yield 1 clean user turn, got {lb_codex_json}")
 
         lb_report = ws / "lookback_report.md"
         res_lb = run_py(lookback_script, "--auto", "--consent", "--all-projects", "--days", "7", "--home", str(lb_home), "--out", str(lb_report), "--json", cwd=ws)
         check(res_lb.returncode == 0 and lb_report.is_file(), f"lookback_sessions --all-projects failed: {res_lb.stderr}")
         if res_lb.returncode == 0:
             lb_json = json.loads(res_lb.stdout)
-            check(lb_json.get("scope") == "all_projects" and lb_json.get("sessions_scanned") == 2 and lb_json.get("user_messages_count") == 3, "lookback_sessions --all-projects must scan both fake Claude+Codex logs")
-            check(lb_json.get("correction_count", 0) >= 2, "lookback_sessions must count corrections")
-            check("sk-testsecret" not in lb_report.read_text(encoding="utf-8"), "lookback_sessions must redact secrets")
+            check(lb_json.get("scope") == "all_projects" and lb_json.get("sessions_scanned") == 5 and lb_json.get("user_messages_count") == 6, f"lookback_sessions --all-projects must scan all 5 fixtures cleanly, got {lb_json}")
+            check(lb_json.get("correction_count") == 2, f"lookback_sessions must count exactly 2 real corrections, got {lb_json.get('correction_count')}")
+            lb_text = lb_report.read_text(encoding="utf-8")
+            check("sk-ant-testsecret" not in lb_text and "github_pat_123456" not in lb_text, "lookback_sessions must redact Anthropic & GitHub PAT secrets")
+            check("Cursor / Antigravity / WorkBuddy" in lb_text, "Lookback report must disclose auto-scan platform coverage")
+
+        # Plain-text transcript with embedded single-line JSON & JSON-array transcript must still extract user turns
+        mixed_txt = ws / "mixed_session.txt"
+        mixed_txt.write_text(
+            '用户: 接口报错了，返回如下：\n{"error": "timeout", "code": 504}\n请帮我重写重试逻辑。\n助手: 收到。\n',
+            encoding="utf-8",
+        )
+        mixed_out = ws / "mixed_brief.md"
+        res_mixed = run_py(lookback_script, "--transcript", str(mixed_txt), "--profile", str(profile_path), "--date", "2026-12-09", "--out", str(mixed_out), cwd=ws)
+        check(res_mixed.returncode == 0 and "用户消息：1 条" in mixed_out.read_text(encoding="utf-8"), "Plain-text transcript containing single-line JSON must still parse user messages")
+
+        json_arr = ws / "arr_session.json"
+        json_arr.write_text(
+            json.dumps([{"role": "user", "content": "太水了，重写这一段"}, {"role": "assistant", "content": "好的"}], ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        arr_out = ws / "arr_brief.md"
+        res_arr = run_py(lookback_script, "--transcript", str(json_arr), "--profile", str(profile_path), "--date", "2026-12-09", "--out", str(arr_out), cwd=ws)
+        check(res_arr.returncode == 0 and "用户消息：1 条" in arr_out.read_text(encoding="utf-8"), "JSON-array transcript must parse user messages")
 
         res_distill = run_py(
             lookback_script,
@@ -448,7 +604,7 @@ def validate_installer() -> None:
         check((installed / "experts" / "copilot.md").is_file(), "Installed skill missing experts/copilot.md")
         check((fake_home / ".claude" / "commands" / "told-you.md").is_file(), "Claude installer must install /told-you command")
 
-        for excluded in ("assets", "tools", ".claude-plugin", ".codex-plugin", "evals", "examples", "docs", "README.md"):
+        for excluded in (".github", "assets", "tools", ".claude-plugin", ".codex-plugin", "evals", "examples", "docs", "README.md"):
             check(not (installed / excluded).exists(), f"Installer must exclude non-runtime item: {excluded}")
         for excluded_script in ("install_skill.py", "validate_skill.py"):
             check(not (installed / "scripts" / excluded_script).exists(), f"Installer must exclude maintenance script: {excluded_script}")
@@ -468,22 +624,35 @@ def validate_installer() -> None:
         for target in ("claude", "antigravity", "cursor", "codex", "pi", "workbuddy"):
             check(target in res_empty.stderr, f"Auto-miss stderr must mention target: {target}")
 
-        res_inside = run_py(installer, "--target", "cursor", "--mode", "copy", "--workspace", str(ROOT), cwd=fake_ws)
+        # Cursor user-level default & Codex ~/.codex auto-detection
+        multi_home = Path(tmp) / "multi-home"
+        (multi_home / ".cursor").mkdir(parents=True)
+        (multi_home / ".codex").mkdir(parents=True)
+        res_multi = run_py(installer, "--target", "auto", "--mode", "copy", "--home", str(multi_home), "--workspace", str(fake_ws), cwd=fake_ws)
+        check(res_multi.returncode == 0, f"Auto install for ~/.cursor + ~/.codex failed: {res_multi.stderr}")
+        check((multi_home / ".cursor" / "skills" / "told-you" / "SKILL.md").is_file(), "Cursor default install must target user-level ~/.cursor/skills/told-you")
+        check((multi_home / ".agents" / "skills" / "told-you" / "SKILL.md").is_file(), "Codex auto-detection must trigger when ~/.codex exists")
+
+        res_inside = run_py(installer, "--target", "cursor", "--cursor-scope", "project", "--mode", "copy", "--workspace", str(ROOT), cwd=fake_ws)
         check(res_inside.returncode != 0 and "overlapping" in res_inside.stderr.lower(), "Installer must refuse destination inside source")
 
         outer = Path(tmp) / "outer"
         nested_src = outer / ".cursor" / "skills" / "told-you" / "nested-repo"
         shutil.copytree(ROOT / "scripts", nested_src / "scripts", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         shutil.copy2(ROOT / "SKILL.md", nested_src / "SKILL.md")
-        res_parent = run_py(nested_src / "scripts" / "install_skill.py", "--target", "cursor", "--mode", "copy", "--workspace", str(outer), cwd=fake_ws)
+        res_parent = run_py(nested_src / "scripts" / "install_skill.py", "--target", "cursor", "--cursor-scope", "project", "--mode", "copy", "--workspace", str(outer), cwd=fake_ws)
         check(res_parent.returncode != 0 and "overlapping" in res_parent.stderr.lower(), "Installer must refuse source inside destination")
 
         link_home = Path(tmp) / "link-home"
         link_mode = "junction" if os.name == "nt" else "symlink"
-        check(run_py(installer, "--target", "claude", "--mode", link_mode, "--home", str(link_home), "--workspace", str(fake_ws), cwd=fake_ws).returncode == 0, f"install_skill {link_mode} failed")
-        check(run_py(installer, "--target", "claude", "--mode", "copy", "--force", "--home", str(link_home), "--workspace", str(fake_ws), cwd=fake_ws).returncode == 0, f"install_skill --force replacing {link_mode} failed")
         link_dest = link_home / ".claude" / "skills" / "told-you"
-        check(link_dest.is_dir() and not link_dest.is_symlink() and (link_dest / "SKILL.md").is_file(), "Link replaced by --force copy must become a real directory")
+        check(run_py(installer, "--target", "claude", "--mode", link_mode, "--home", str(link_home), "--workspace", str(fake_ws), cwd=fake_ws).returncode == 0, f"install_skill {link_mode} failed")
+        res_skip_link = run_py(installer, "--target", "claude", "--mode", "copy", "--force", "--skip-links", "--home", str(link_home), "--workspace", str(fake_ws), cwd=fake_ws)
+        check(res_skip_link.returncode == 0 and "Skipped linked" in res_skip_link.stdout, f"install_skill --skip-links must preserve {link_mode}: {res_skip_link.stderr}")
+        from install_skill import is_link
+        check(is_link(link_dest), f"install_skill --skip-links must keep {link_dest} as a link")
+        check(run_py(installer, "--target", "claude", "--mode", "copy", "--force", "--home", str(link_home), "--workspace", str(fake_ws), cwd=fake_ws).returncode == 0, f"install_skill --force replacing {link_mode} failed")
+        check(link_dest.is_dir() and not is_link(link_dest) and (link_dest / "SKILL.md").is_file(), "Link replaced by --force copy must become a real directory")
 
 
 def validate_plugin_manifests() -> None:
@@ -604,8 +773,12 @@ def validate_repo_cleanliness() -> None:
         *sorted((ROOT / "experts").glob("*.md")),
     ]
     for doc in checked_docs:
-        matches = bare_script_re.findall(doc.read_text(encoding="utf-8"))
+        doc_text = doc.read_text(encoding="utf-8")
+        matches = bare_script_re.findall(doc_text)
         check(not matches, f"Bare relative script path found in {doc.relative_to(ROOT)}: {matches}")
+        check('--profile "<workspace>/user_profile.json"' not in doc_text, f"Stale legacy workspace profile command found in {doc.relative_to(ROOT)}")
+
+    check((ROOT / ".github" / "workflows" / "ci.yml").is_file(), "Missing cross-platform GitHub Actions CI workflow")
 
     forbidden_patterns = (
         ("render_dashboard" + ".py", "legacy frontend renderer"),

@@ -29,7 +29,7 @@ py -B "<skill-root>/scripts/scan_workspace.py" --workspace "<workspace>" --json
 
 ## 3. 去填表化逐题诊断与五维行为锚点
 
-放弃“一次甩 3–5 题人口学问卷”的填表感，改为**每次只问 1 个最能定位病根的问题**，且**强制优先调用当前宿主的原生弹窗/选项工具**（如 `ask_question` / `AskUserQuestion` / `request_user_input` 等，弹窗前正文最多 0–2 句、首项标 `(推荐)` 与代价）；仅当宿主实在无弹窗工具时，才降级为 2–3 行单行 `A / B / C` 极简选项：
+放弃“一次甩 3–5 题人口学问卷”的填表感，改为**每次只问 1 个最能定位病根的问题**：离散选型（如高频场景、身份阶段、模式或模型档位选择）优先调用宿主原生选项工具（如 `ask_question` / `AskUserQuestion` / `request_user_input` 等，弹窗前正文最多 0–2 句、首项标 `(推荐)` 与代价）；让用户口述最近一次真实翻车、贴材料或做简单确认时，直接用 1–2 句自然短对话：
 
 1. **从最近一次真实翻车切入**：先用一句话复述环境体检发现，再抛出第一问——“最近一次用 AI 最让你烦或返工最惨的是哪件事？主要卡在它写得太泛、胡编事实、改坏原文件，还是聊久了全忘了？”（给出带理由的推荐判断，用户可回“按推荐的来”）。
 2. **顺藤摸瓜敲定场景与身份**：根据痛点追问高频任务类型与身份阶段（支持 `undergrad` / `master` / `phd` / `professional` / `self_learner`），匹配最贴合的一份通用 AI 协作元能力模块（`references/packs/*.md`：`problem-framing` / `prompt-sharpening` / `context-and-handoff` / `verification-and-truth` / `model-and-budget` / `co-working-and-delegation`）与模型/思考档位（详见 `references/model_thinking_guide.md`）。
