@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-18181B?style=flat-square)](LICENSE)
 [![Python 3.9+ Optional](https://img.shields.io/badge/Python-3.9%2B%20Optional-2563EB?style=flat-square)](https://www.python.org/)
-[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-v1.1.0-D97757?style=flat-square)](SKILL.md)
+[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-v1.2.0-D97757?style=flat-square)](SKILL.md)
 [![Works with 6 Agents](https://img.shields.io/badge/Agents-6%20Platforms-10B981?style=flat-square)](#quick-start)
 [![GitHub Stars](https://img.shields.io/github/stars/like11ey/told-you?style=flat-square&label=Stars&color=F59E0B)](https://github.com/like11ey/told-you/stargazers)
 

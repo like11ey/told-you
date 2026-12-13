@@ -4,7 +4,7 @@ description: "An AI collaboration meta-coach for non-programmers, students, rese
 license: MIT
 compatibility: "纯 Markdown 随时可用；本机有 Python 3.9+（仅标准库）时自动启用环境体检、7 天本地回溯、画像管理与规则导出；无 Python 时优雅降级为纯对话运行。支持 Claude Code、Antigravity、Cursor、Codex、pi、WorkBuddy。"
 metadata:
-  version: 1.1.0
+  version: 1.2.0
   category: education
   profile: ~/.told-you/profile.json
   handoff: active_handoff.md

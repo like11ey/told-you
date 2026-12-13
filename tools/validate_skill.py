@@ -93,7 +93,7 @@ def validate_skill_md() -> None:
     check(bool(desc) and len(desc) <= 1024 and not re.search(r"<[^>]+>", desc), "SKILL.md description invalid")
     check("Use when" in desc and "触发词" in desc, "SKILL.md description must include bilingual triggers")
     check(meta.get("license") == "MIT", "SKILL.md license must be MIT")
-    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?1\.1\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 1.1.0")
+    check(bool(re.search(r"(?m)^metadata:\s*\n\s+version:\s*[\"']?1\.2\.0[\"']?\s*$", text)), "SKILL.md metadata.version must be 1.2.0")
     for marker in (
         "CRITICAL",
         "Process-First",
@@ -667,7 +667,7 @@ def validate_plugin_manifests() -> None:
             data = load_json(manifest_path)
             if isinstance(data, dict):
                 check(data.get("name") == "told-you", f"{manifest_path.name} name must be told-you")
-                check(data.get("version") == "1.1.0", f"{manifest_path.name} version must be 1.1.0")
+                check(data.get("version") == "1.2.0", f"{manifest_path.name} version must be 1.2.0")
     if codex_manifest.is_file():
         codex_data = load_json(codex_manifest)
         if isinstance(codex_data, dict):
@@ -762,7 +762,7 @@ def validate_repo_cleanliness() -> None:
         "反幻觉验真",
         "模型与快车道",
         "人机分工",
-        "v1.1.0",
+        "v1.2.0",
     ):
         check(phrase in readme, f"README.md missing: {phrase}")
 
@@ -845,8 +845,8 @@ def main() -> int:
             print(f"- {err}", file=sys.stderr)
         return 1
     print(f"OK: {CHECKS} checks passed")
-    print("- clean v1.1.0 repo layout (6 universal meta-modules, workspace-scoped lookback_sessions.py, tools/ separated)")
-    print("- SKILL.md v1.1.0 Process-First contract: 4-stage coaching, 1-line Observe note, Your Turn, safe pause/pickup")
+    print("- clean v1.2.0 repo layout (6 universal meta-modules, workspace-scoped lookback_sessions.py, tools/ separated)")
+    print("- SKILL.md v1.2.0 Process-First contract: 4-stage coaching, 1-line Observe note, Your Turn, safe pause/pickup")
     print("- 3 orthogonal experts, 6 universal meta-modules, native Claude/Codex manifests, and <=12-line handoff")
     print("- schema v2.0 (v1.0 backward-compatible), record-reflection, and consented 7-day multi-agent lookback")
     print("- lean runtime-only atomic installer (<200 KB) with privacy & overlap protection")
